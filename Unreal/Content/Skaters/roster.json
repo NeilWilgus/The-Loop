@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Neil",
+    "skates": "Speed",
+    "speed": 5,
+    "style": 3,
+    "smoothness": 4,
+    "color": "BC98FF"
+  },
+  {
+    "name": "Billy",
+    "skates": "Speed",
+    "speed": 5,
+    "style": 4,
+    "smoothness": 5,
+    "color": "55E6C6"
+  },
+  {
+    "name": "Scott",
+    "skates": "Speed",
+    "speed": 4,
+    "style": 5,
+    "smoothness": 4,
+    "color": "FFCF57"
+  },
+  {
+    "name": "Mike",
+    "skates": "Rental",
+    "speed": 2,
+    "style": 5,
+    "smoothness": 3,
+    "color": "FF8663"
+  }
+]

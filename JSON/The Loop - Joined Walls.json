@@ -1,0 +1,1178 @@
+{
+  "format": "The Loop",
+  "version": 2,
+  "scene": {
+    "units": "meters",
+    "ceiling": 3.6576,
+    "step": 0.2032,
+    "mirrorBalls": [
+      [
+        10.125,
+        2.95,
+        36.5
+      ],
+      [
+        10.125,
+        2.95,
+        57.75
+      ]
+    ],
+    "spotlights": [
+      [
+        5.3125,
+        3.2676,
+        32.541666666666664
+      ],
+      [
+        14.9375,
+        3.2676,
+        32.541666666666664
+      ],
+      [
+        5.3125,
+        3.2676,
+        47.125
+      ],
+      [
+        14.9375,
+        3.2676,
+        47.125
+      ],
+      [
+        5.3125,
+        3.2676,
+        61.708333333333336
+      ],
+      [
+        14.9375,
+        3.2676,
+        61.708333333333336
+      ]
+    ],
+    "gels": [
+      "#ff315d",
+      "#367aff",
+      "#ffbc32",
+      "#a54bff",
+      "#22e495",
+      "#ff52be"
+    ],
+    "speakers": [
+      [
+        0.4,
+        2.94,
+        29
+      ],
+      [
+        0.4,
+        2.94,
+        39
+      ],
+      [
+        0.4,
+        2.94,
+        49
+      ],
+      [
+        0.4,
+        2.94,
+        59
+      ],
+      [
+        24.6,
+        2.94,
+        29
+      ],
+      [
+        24.6,
+        2.94,
+        39
+      ],
+      [
+        24.6,
+        2.94,
+        49
+      ],
+      [
+        24.6,
+        2.94,
+        59
+      ]
+    ],
+    "logo": {
+      "source": "images/loop.png",
+      "width": 2.4384,
+      "center": [
+        0.104,
+        2.05,
+        44
+      ],
+      "finish": "silver flake / blue rim"
+    },
+    "blacklights": [
+      [
+        1.2,
+        15.8
+      ],
+      [
+        3.8,
+        15.8
+      ],
+      [
+        1.2,
+        17.8
+      ],
+      [
+        3.8,
+        17.8
+      ],
+      [
+        1.2,
+        19.8
+      ],
+      [
+        3.8,
+        19.8
+      ],
+      [
+        1.2,
+        21.6
+      ],
+      [
+        3.8,
+        21.6
+      ]
+    ],
+    "carpet": "images/carpet.png",
+    "rentalTop": [
+      [
+        22,
+        0.948,
+        8.19,
+        0.76,
+        0.067,
+        10.38
+      ],
+      [
+        18.31,
+        0.948,
+        13,
+        6.62,
+        0.067,
+        0.76
+      ]
+    ],
+    "djConsole": [
+      2.48,
+      0.5,
+      24.86
+    ],
+    "snackCounter": [
+      12,
+      9.5
+    ],
+    "ambient": [
+      0.092,
+      0.036
+    ],
+    "materials": {
+      "ceiling": "white acoustic tile",
+      "walls": "brown two-tone carpet",
+      "booths": "orange and pine",
+      "bathrooms": "white tile",
+      "rink": "worn white epoxy"
+    },
+    "stage": {
+      "corner": "bottom-left",
+      "height": 1.2192,
+      "finish": "dark brown wall carpet"
+    },
+    "ramp": {
+      "width": 1.8288,
+      "run": 2.4384,
+      "centerZ": 61.875,
+      "cornerRadius": 0.3048
+    }
+  },
+  "shapes": [
+    {
+      "kind": "Wall",
+      "name": "Full wall 1",
+      "height": "full",
+      "x": 25,
+      "y": 16,
+      "u": 25,
+      "v": 0,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Door",
+      "name": "Door 2",
+      "x": 25,
+      "y": 2,
+      "u": 26,
+      "v": 3,
+      "r": 0,
+      "angle": 270,
+      "flip": false,
+      "c": "#275ac0"
+    },
+    {
+      "kind": "Door",
+      "name": "Door 3",
+      "x": 28.5,
+      "y": 16,
+      "u": 29.5,
+      "v": 17,
+      "r": 0,
+      "angle": 0,
+      "flip": false,
+      "c": "#275ac0"
+    },
+    {
+      "kind": "Door",
+      "name": "Door 4",
+      "x": 28.25,
+      "y": 16,
+      "u": 29.25,
+      "v": 17,
+      "r": 0,
+      "angle": 90,
+      "flip": false,
+      "c": "#275ac0"
+    },
+    {
+      "kind": "Door",
+      "name": "Door 5",
+      "x": 25.25,
+      "y": 10.25,
+      "u": 26.25,
+      "v": 11.25,
+      "r": 0,
+      "angle": 90,
+      "flip": true,
+      "c": "#275ac0"
+    },
+    {
+      "kind": "Door",
+      "name": "Door 6",
+      "x": 25.25,
+      "y": 9.75,
+      "u": 26.25,
+      "v": 10.75,
+      "r": 0,
+      "angle": 270,
+      "flip": false,
+      "c": "#275ac0"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 7",
+      "height": "full",
+      "x": 25,
+      "y": 3,
+      "u": 20,
+      "v": 3,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 8",
+      "height": "full",
+      "x": 20,
+      "y": 3,
+      "u": 20,
+      "v": 11.5,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Half wall",
+      "name": "3 ft wall 9",
+      "height": 0.9144,
+      "x": 22,
+      "y": 3,
+      "u": 22,
+      "v": 13,
+      "r": 0,
+      "c": "#c85a09",
+      "feature": "rentalCounter"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 10",
+      "height": "full",
+      "x": 20,
+      "y": 11.5,
+      "u": 15,
+      "v": 11.5,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Half wall",
+      "name": "3 ft wall 11",
+      "height": 0.9144,
+      "x": 22,
+      "y": 13,
+      "u": 15,
+      "v": 13,
+      "r": 0,
+      "c": "#c85a09",
+      "feature": "rentalCounter"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 12",
+      "height": "full",
+      "x": 15,
+      "y": 9.75,
+      "u": 15,
+      "v": 11.5,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 13",
+      "height": "full",
+      "x": 15,
+      "y": 9.75,
+      "u": 9.25,
+      "v": 5,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 14",
+      "height": "full",
+      "x": 9.25,
+      "y": 5,
+      "u": 0,
+      "v": 5,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 15",
+      "height": "full",
+      "x": 5,
+      "y": 5,
+      "u": 5,
+      "v": 14.75,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 16",
+      "height": "full",
+      "x": 0,
+      "y": 14.75,
+      "u": 5,
+      "v": 14.75,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 17",
+      "height": "full",
+      "x": 0,
+      "y": 10,
+      "u": 5,
+      "v": 10,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Door",
+      "name": "Door 18",
+      "x": 20.5,
+      "y": 3,
+      "u": 21.5,
+      "v": 4,
+      "r": 0,
+      "angle": 0,
+      "flip": false,
+      "c": "#275ac0"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 20",
+      "height": "full",
+      "x": 25,
+      "y": 65,
+      "u": 20,
+      "v": 65,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 21",
+      "height": "full",
+      "x": 20,
+      "y": 70,
+      "u": 20,
+      "v": 65,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Door",
+      "name": "Door 22",
+      "x": 22,
+      "y": 65,
+      "u": 23,
+      "v": 66,
+      "r": 0,
+      "angle": 0,
+      "flip": false,
+      "c": "#275ac0"
+    },
+    {
+      "kind": "Rink",
+      "name": "Rink 23",
+      "x": 0.5,
+      "y": 25.25,
+      "u": 19.75,
+      "v": 69.75,
+      "r": 5,
+      "c": "#215bd2"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 24",
+      "height": "full",
+      "x": 0,
+      "y": 22,
+      "u": 5,
+      "v": 22,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 25",
+      "height": "full",
+      "x": 5,
+      "y": 25.25,
+      "u": 5,
+      "v": 22,
+      "r": 0,
+      "c": "#263e56"
+    },
+    {
+      "kind": "Wall",
+      "name": "Full wall 26",
+      "height": "full",
+      "x": 5,
+      "y": 25.25,
+      "u": 0,
+      "v": 27.25,
+      "r": 0,
+      "c": "#263e56",
+      "feature": "djWindow"
+    },
+    {
+      "kind": "Half wall",
+      "name": "3 ft wall 27",
+      "height": 0.9144,
+      "x": 7,
+      "y": 25,
+      "u": 14.75,
+      "v": 25,
+      "r": 0,
+      "c": "#c85a09"
+    },
+    {
+      "kind": "Half wall",
+      "name": "3 ft wall 28",
+      "height": 0.9144,
+      "x": 20,
+      "y": 32,
+      "u": 20,
+      "v": 30.25,
+      "r": 0,
+      "c": "#c85a09"
+    },
+    {
+      "kind": "Door",
+      "name": "Door 29",
+      "x": 5,
+      "y": 7.25,
+      "u": 6,
+      "v": 8.25,
+      "r": 0,
+      "angle": 90,
+      "flip": false,
+      "c": "#275ac0"
+    },
+    {
+      "kind": "Door",
+      "name": "Door 30",
+      "x": 5,
+      "y": 12,
+      "u": 6,
+      "v": 13,
+      "r": 0,
+      "angle": 90,
+      "flip": false,
+      "c": "#275ac0"
+    },
+    {
+      "kind": "Door",
+      "name": "Door 31",
+      "x": 5,
+      "y": 23,
+      "u": 6,
+      "v": 24,
+      "r": 0,
+      "angle": 90,
+      "flip": false,
+      "c": "#275ac0"
+    },
+    {
+      "kind": "Text",
+      "name": "Back room",
+      "x": 6.75,
+      "y": 1.5,
+      "u": 7.75,
+      "v": 2.5,
+      "r": 0,
+      "c": "#152944",
+      "size": 1.5,
+      "angle": 0
+    },
+    {
+      "kind": "Text",
+      "name": "Mens Bathroom",
+      "x": 2.25,
+      "y": 6,
+      "u": 3.25,
+      "v": 7,
+      "r": 0,
+      "c": "#152944",
+      "size": 0.5,
+      "angle": 0
+    },
+    {
+      "kind": "Text",
+      "name": "Womens Bathroom",
+      "x": 2.5,
+      "y": 11,
+      "u": 3.5,
+      "v": 12,
+      "r": 0,
+      "c": "#152944",
+      "size": 0.5,
+      "angle": 0
+    },
+    {
+      "kind": "Text",
+      "name": "DJ Booth",
+      "x": 2,
+      "y": 23.25,
+      "u": 3,
+      "v": 24.25,
+      "r": 0,
+      "c": "#152944",
+      "size": 0.5,
+      "angle": 0
+    },
+    {
+      "kind": "Text",
+      "name": "Skate Rental ",
+      "x": 20.75,
+      "y": 8.25,
+      "u": 21.75,
+      "v": 9.25,
+      "r": 0,
+      "c": "#152944",
+      "size": 1,
+      "angle": 270
+    },
+    {
+      "kind": "Text",
+      "name": "Ticket Booth",
+      "x": 22.25,
+      "y": 0.75,
+      "u": 23.25,
+      "v": 1.75,
+      "r": 0,
+      "c": "#152944",
+      "size": 0.5,
+      "angle": 0
+    },
+    {
+      "kind": "Text",
+      "name": "Waiting Area",
+      "x": 28.75,
+      "y": 4,
+      "u": 29.75,
+      "v": 5,
+      "r": 0,
+      "c": "#152944",
+      "size": 1,
+      "angle": 0
+    },
+    {
+      "kind": "Text",
+      "name": "Concessions",
+      "x": 10.5,
+      "y": 9.75,
+      "u": 11.5,
+      "v": 10.75,
+      "r": 0,
+      "c": "#152944",
+      "size": 1,
+      "angle": 0
+    },
+    {
+      "kind": "Text",
+      "name": "Storage",
+      "x": 21.25,
+      "y": 67.25,
+      "u": 22.25,
+      "v": 68.25,
+      "r": 0,
+      "c": "#152944",
+      "size": 0.5,
+      "angle": 0
+    },
+    {
+      "kind": "Booth",
+      "name": "Booth 41",
+      "x": 8.25,
+      "y": 10,
+      "u": 10.25,
+      "v": 11.5,
+      "r": 0,
+      "angle": 38,
+      "flip": false,
+      "c": "#087961"
+    },
+    {
+      "kind": "Half wall",
+      "name": "3 ft wall 42",
+      "height": 0.9144,
+      "x": 14.75,
+      "y": 11.5,
+      "u": 9.25,
+      "v": 7.5,
+      "r": 0,
+      "c": "#c85a09"
+    },
+    {
+      "kind": "Booth",
+      "name": "Booth 41 copy",
+      "x": 10.5,
+      "y": 11.75,
+      "u": 12.5,
+      "v": 13.25,
+      "r": 0,
+      "angle": 38,
+      "flip": false,
+      "c": "#087961"
+    },
+    {
+      "kind": "Booth",
+      "name": "Booth 41 copy copy",
+      "x": 13,
+      "y": 13.75,
+      "u": 15,
+      "v": 15.25,
+      "r": 0,
+      "angle": 38,
+      "flip": false,
+      "c": "#087961"
+    },
+    {
+      "kind": "Booth",
+      "name": "Booth 41 copy copy copy",
+      "x": 8,
+      "y": 13,
+      "u": 10,
+      "v": 14.5,
+      "r": 0,
+      "angle": 38,
+      "flip": false,
+      "c": "#087961"
+    },
+    {
+      "kind": "Booth",
+      "name": "Booth 41 copy copy copy copy",
+      "x": 10.25,
+      "y": 15,
+      "u": 12.25,
+      "v": 16.5,
+      "r": 0,
+      "angle": 38,
+      "flip": false,
+      "c": "#087961"
+    },
+    {
+      "kind": "Booth",
+      "name": "Booth 41 copy copy copy copy copy",
+      "x": 12.5,
+      "y": 17,
+      "u": 14.5,
+      "v": 18.5,
+      "r": 0,
+      "angle": 38,
+      "flip": false,
+      "c": "#087961"
+    },
+    {
+      "kind": "Arcade",
+      "name": "Arcade 1",
+      "x": 23.9,
+      "y": 18.549999999999997,
+      "u": 24.6,
+      "v": 19.450000000000003,
+      "r": 0,
+      "angle": 0,
+      "c": "#7538b5"
+    },
+    {
+      "kind": "Arcade",
+      "name": "Arcade 2",
+      "x": 23.9,
+      "y": 20.799999999999997,
+      "u": 24.6,
+      "v": 21.700000000000003,
+      "r": 0,
+      "angle": 0,
+      "c": "#7538b5"
+    },
+    {
+      "kind": "Arcade",
+      "name": "Arcade 3",
+      "x": 1.15,
+      "y": 15.05,
+      "u": 1.85,
+      "v": 15.95,
+      "r": 0,
+      "angle": 0,
+      "c": "#7538b5"
+    },
+    {
+      "kind": "Arcade",
+      "name": "Arcade 4",
+      "x": 0.15000000000000002,
+      "y": 17.05,
+      "u": 0.85,
+      "v": 17.95,
+      "r": 0,
+      "angle": 0,
+      "c": "#7538b5"
+    },
+    {
+      "kind": "Arcade",
+      "name": "Arcade 5",
+      "x": 3.15,
+      "y": 15.05,
+      "u": 3.85,
+      "v": 15.95,
+      "r": 0,
+      "angle": 0,
+      "c": "#7538b5"
+    },
+    {
+      "kind": "Arcade",
+      "name": "Arcade 6",
+      "x": 0.4,
+      "y": 19.049999999999997,
+      "u": 1.1,
+      "v": 19.950000000000003,
+      "r": 0,
+      "angle": 0,
+      "c": "#7538b5"
+    },
+    {
+      "kind": "Half wall",
+      "name": "Rink corner - 3 ft",
+      "height": 0.9144,
+      "x": 14.75,
+      "y": 25,
+      "u": 20,
+      "v": 30.25,
+      "r": 0,
+      "c": "#c85a09",
+      "bend": 0.20710678118654757
+    },
+    {
+      "kind": "Light bar",
+      "name": "Ball 1 \u00c3\u201a\u00c2\u00b7 Bar 1",
+      "x": 10.605,
+      "y": 36.5,
+      "u": 13.9578,
+      "v": 36.5,
+      "r": 0,
+      "c": "#562799",
+      "bulbs": 11,
+      "colors": [
+        "#ff304b",
+        "#ffb42b",
+        "#22ed8e",
+        "#398aff",
+        "#da4aff"
+      ],
+      "effect": "Chase",
+      "phase": 0
+    },
+    {
+      "kind": "Light bar",
+      "name": "Ball 1 \u00c3\u201a\u00c2\u00b7 Bar 2",
+      "x": 10.365,
+      "y": 36.91569219381653,
+      "u": 12.041400000000001,
+      "v": 39.819302167625,
+      "r": 0,
+      "c": "#562799",
+      "bulbs": 11,
+      "colors": [
+        "#ff304b",
+        "#ffb42b",
+        "#22ed8e",
+        "#398aff",
+        "#da4aff"
+      ],
+      "effect": "Chase",
+      "phase": 1
+    },
+    {
+      "kind": "Light bar",
+      "name": "Ball 1 \u00c3\u201a\u00c2\u00b7 Bar 3",
+      "x": 9.885,
+      "y": 36.91569219381653,
+      "u": 8.2086,
+      "v": 39.819302167625,
+      "r": 0,
+      "c": "#562799",
+      "bulbs": 11,
+      "colors": [
+        "#ff304b",
+        "#ffb42b",
+        "#22ed8e",
+        "#398aff",
+        "#da4aff"
+      ],
+      "effect": "Chase",
+      "phase": 2
+    },
+    {
+      "kind": "Light bar",
+      "name": "Ball 1 \u00c3\u201a\u00c2\u00b7 Bar 4",
+      "x": 9.645,
+      "y": 36.5,
+      "u": 6.292199999999999,
+      "v": 36.5,
+      "r": 0,
+      "c": "#562799",
+      "bulbs": 11,
+      "colors": [
+        "#ff304b",
+        "#ffb42b",
+        "#22ed8e",
+        "#398aff",
+        "#da4aff"
+      ],
+      "effect": "Chase",
+      "phase": 3
+    },
+    {
+      "kind": "Light bar",
+      "name": "Ball 1 \u00c3\u201a\u00c2\u00b7 Bar 5",
+      "x": 9.885,
+      "y": 36.08430780618347,
+      "u": 8.208599999999999,
+      "v": 33.180697832375,
+      "r": 0,
+      "c": "#562799",
+      "bulbs": 11,
+      "colors": [
+        "#ff304b",
+        "#ffb42b",
+        "#22ed8e",
+        "#398aff",
+        "#da4aff"
+      ],
+      "effect": "Chase",
+      "phase": 4
+    },
+    {
+      "kind": "Light bar",
+      "name": "Ball 1 \u00c3\u201a\u00c2\u00b7 Bar 6",
+      "x": 10.365,
+      "y": 36.08430780618347,
+      "u": 12.041400000000001,
+      "v": 33.180697832375,
+      "r": 0,
+      "c": "#562799",
+      "bulbs": 11,
+      "colors": [
+        "#ff304b",
+        "#ffb42b",
+        "#22ed8e",
+        "#398aff",
+        "#da4aff"
+      ],
+      "effect": "Chase",
+      "phase": 5
+    },
+    {
+      "kind": "Light bar",
+      "name": "Ball 2 \u00c3\u201a\u00c2\u00b7 Bar 1",
+      "x": 10.605,
+      "y": 57.75,
+      "u": 13.9578,
+      "v": 57.75,
+      "r": 0,
+      "c": "#562799",
+      "bulbs": 11,
+      "colors": [
+        "#ff304b",
+        "#ffb42b",
+        "#22ed8e",
+        "#398aff",
+        "#da4aff"
+      ],
+      "effect": "Chase",
+      "phase": 0
+    },
+    {
+      "kind": "Light bar",
+      "name": "Ball 2 \u00c3\u201a\u00c2\u00b7 Bar 2",
+      "x": 10.365,
+      "y": 58.16569219381653,
+      "u": 12.041400000000001,
+      "v": 61.069302167625,
+      "r": 0,
+      "c": "#562799",
+      "bulbs": 11,
+      "colors": [
+        "#ff304b",
+        "#ffb42b",
+        "#22ed8e",
+        "#398aff",
+        "#da4aff"
+      ],
+      "effect": "Chase",
+      "phase": 1
+    },
+    {
+      "kind": "Light bar",
+      "name": "Ball 2 \u00c3\u201a\u00c2\u00b7 Bar 3",
+      "x": 9.885,
+      "y": 58.16569219381653,
+      "u": 8.2086,
+      "v": 61.069302167625,
+      "r": 0,
+      "c": "#562799",
+      "bulbs": 11,
+      "colors": [
+        "#ff304b",
+        "#ffb42b",
+        "#22ed8e",
+        "#398aff",
+        "#da4aff"
+      ],
+      "effect": "Chase",
+      "phase": 2
+    },
+    {
+      "kind": "Light bar",
+      "name": "Ball 2 \u00c3\u201a\u00c2\u00b7 Bar 4",
+      "x": 9.645,
+      "y": 57.75,
+      "u": 6.292199999999999,
+      "v": 57.75,
+      "r": 0,
+      "c": "#562799",
+      "bulbs": 11,
+      "colors": [
+        "#ff304b",
+        "#ffb42b",
+        "#22ed8e",
+        "#398aff",
+        "#da4aff"
+      ],
+      "effect": "Chase",
+      "phase": 3
+    },
+    {
+      "kind": "Light bar",
+      "name": "Ball 2 \u00c3\u201a\u00c2\u00b7 Bar 5",
+      "x": 9.885,
+      "y": 57.33430780618347,
+      "u": 8.208599999999999,
+      "v": 54.430697832375,
+      "r": 0,
+      "c": "#562799",
+      "bulbs": 11,
+      "colors": [
+        "#ff304b",
+        "#ffb42b",
+        "#22ed8e",
+        "#398aff",
+        "#da4aff"
+      ],
+      "effect": "Chase",
+      "phase": 4
+    },
+    {
+      "kind": "Light bar",
+      "name": "Ball 2 \u00c3\u201a\u00c2\u00b7 Bar 6",
+      "x": 10.365,
+      "y": 57.33430780618347,
+      "u": 12.041400000000001,
+      "v": 54.430697832375,
+      "r": 0,
+      "c": "#562799",
+      "bulbs": 11,
+      "colors": [
+        "#ff304b",
+        "#ffb42b",
+        "#22ed8e",
+        "#398aff",
+        "#da4aff"
+      ],
+      "effect": "Chase",
+      "phase": 5
+    },
+    {
+      "kind": "Locker row",
+      "name": "Locker row 1",
+      "x": 24.5,
+      "y": 59.25,
+      "u": 24.5,
+      "v": 64.5,
+      "r": 0,
+      "c": "#474749",
+      "depth": 0.4572,
+      "columns": 17,
+      "reverse": false
+    },
+    {
+      "kind": "Bench",
+      "name": "Bench 1",
+      "x": 21.75,
+      "y": 58,
+      "u": 24.5,
+      "v": 58,
+      "r": 0,
+      "c": "#78432c",
+      "depth": 0.9144,
+      "columns": 1,
+      "reverse": false
+    },
+    {
+      "kind": "Bench",
+      "name": "Bench 2",
+      "x": 24.5,
+      "y": 58,
+      "u": 24.25,
+      "v": 32.75,
+      "r": 0,
+      "c": "#78432c",
+      "depth": 0.9144,
+      "columns": 1,
+      "reverse": false
+    },
+    {
+      "kind": "Bench",
+      "name": "Bench 3",
+      "x": 24.5,
+      "y": 53,
+      "u": 22.25,
+      "v": 53,
+      "r": 0,
+      "c": "#78432c",
+      "depth": 0.9144,
+      "columns": 1,
+      "reverse": false
+    },
+    {
+      "kind": "Bench",
+      "name": "Bench 4",
+      "x": 24.5,
+      "y": 48,
+      "u": 22.25,
+      "v": 48,
+      "r": 0,
+      "c": "#78432c",
+      "depth": 0.9144,
+      "columns": 1,
+      "reverse": false
+    },
+    {
+      "kind": "Bench",
+      "name": "Bench 5",
+      "x": 24.5,
+      "y": 43,
+      "u": 22,
+      "v": 43,
+      "r": 0,
+      "c": "#78432c",
+      "depth": 0.9144,
+      "columns": 1,
+      "reverse": false
+    },
+    {
+      "kind": "Locker row",
+      "name": "Locker row 2",
+      "x": 24.5,
+      "y": 25,
+      "u": 24.5,
+      "v": 30.25,
+      "r": 0,
+      "c": "#474749",
+      "depth": 0.4572,
+      "columns": 17,
+      "reverse": false
+    },
+    {
+      "kind": "Bench",
+      "name": "Bench 6",
+      "x": 24.25,
+      "y": 38,
+      "u": 22,
+      "v": 38,
+      "r": 0,
+      "c": "#78432c",
+      "depth": 0.9144,
+      "columns": 1,
+      "reverse": false
+    },
+    {
+      "kind": "Bench",
+      "name": "Bench 7",
+      "x": 24.5,
+      "y": 33,
+      "u": 22,
+      "v": 33,
+      "r": 0,
+      "c": "#78432c",
+      "depth": 0.9144,
+      "columns": 1,
+      "reverse": false
+    },
+    {
+      "name": "Concession return",
+      "kind": "Half wall",
+      "height": 0.9144,
+      "x": 14.75,
+      "y": 11.5,
+      "u": 15,
+      "v": 11.5,
+      "r": 0,
+      "c": "#c85a09"
+    }
+  ]
+}

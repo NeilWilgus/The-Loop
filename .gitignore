@@ -1,0 +1,40 @@
+# Local music library and Unreal imports
+/Music/
+*.mp3
+*.m4a
+*.wma
+*.wav
+*.flac
+*.ogg
+/Unreal/Content/Loop/Songs/
+/Unreal/Content/Meters/
+/Unreal/Content/LoopPlaylist.json
+
+# Local settings, caches and diagnostics
+.env
+.env.*
+__pycache__/
+*.pyc
+*.log
+/Unreal/DerivedDataCache/
+/Unreal/Intermediate/
+/Unreal/Saved/
+/Unreal/Binaries/
+/Unreal/Tools/*.txt
+/Unreal/Tools/verified.json
+/blender-source/neil_check.txt
+
+# Backup copies and local reference footage
+*.blend[0-9]*
+*.zip
+*.mp4
+/blender-source/neil-frames/
+/blender-source/First pass.blend
+/The Loop - Before*.blend
+
+# Generated previews, test screenshots and server controls
+/walkthrough-source/*.jpg
+/walkthrough-source/Before details.html
+/walkthrough-source/preview.html
+/walkthrough-source/classic-preview.html
+/walkthrough-source/stop-server.flag

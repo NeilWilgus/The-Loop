@@ -1,0 +1,23 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.9",
+  "Category": "",
+  "Description": "The Loop Family Skating Center - Valparaiso",
+  "Modules": [],
+  "Plugins": [
+    {
+      "Name": "ModelingToolsEditorMode",
+      "Enabled": true,
+      "TargetAllowList": [
+        "Editor"
+      ]
+    },
+    {
+      "TargetAllowList": [
+        "Editor"
+      ],
+      "Name": "PythonScriptPlugin",
+      "Enabled": true
+    }
+  ]
+}

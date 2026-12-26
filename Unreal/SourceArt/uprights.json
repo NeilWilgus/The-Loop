@@ -1,0 +1,599 @@
+{
+ "materials": {
+  "M_Cab_Laminate": {
+   "name": "Laminate",
+   "color": [
+    0.006040593654849813,
+    0.006040593654849813,
+    0.009021491898012131
+   ],
+   "metal": 0,
+   "glow": 0.06,
+   "rough": 0.4,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Shadow": {
+   "name": "Shadow",
+   "color": [
+    0.0003671362698159426,
+    0.0003671362698159426,
+    0.0012017395224384016
+   ],
+   "metal": 0,
+   "glow": 0.06,
+   "rough": 0.55,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Tband": {
+   "name": "Tband",
+   "color": [
+    0.030256518852388652,
+    0.030256518852388652,
+    0.04455262731642138
+   ],
+   "metal": 0,
+   "glow": 0.06,
+   "rough": 0.24,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Nickel": {
+   "name": "Nickel",
+   "color": [
+    0.5295232224172772,
+    0.5668097348966382,
+    0.6253447208024265
+   ],
+   "metal": 0.82,
+   "glow": 0.06,
+   "rough": 0.23,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Gunmetal": {
+   "name": "Gunmetal",
+   "color": [
+    0.08464151072542946,
+    0.08464151072542946,
+    0.10363409665513738
+   ],
+   "metal": 0.57,
+   "glow": 0.06,
+   "rough": 0.33,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Cherry": {
+   "name": "Cherry",
+   "color": [
+    0.9573695761995268,
+    0.012663720031582098,
+    0.006584957382581685
+   ],
+   "metal": 0,
+   "glow": 0.32,
+   "rough": 0.21,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Honey": {
+   "name": "Honey",
+   "color": [
+    1.0,
+    0.4313402138074096,
+    0.002262953160706434
+   ],
+   "metal": 0,
+   "glow": 0.42,
+   "rough": 0.22,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Blue": {
+   "name": "Blue",
+   "color": [
+    0.003302703032003638,
+    0.0697270844425988,
+    0.598941789493296
+   ],
+   "metal": 0,
+   "glow": 0.27,
+   "rough": 0.22,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_BlueShell": {
+   "name": "BlueShell",
+   "color": [
+    0.03423020656508195,
+    0.3250369625210763,
+    0.5113978188848795
+   ],
+   "metal": 0,
+   "glow": 0.14,
+   "rough": 0.37,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ivory": {
+   "name": "Ivory",
+   "color": [
+    0.8512516451845149,
+    0.7817506777739623,
+    0.6186857274987796
+   ],
+   "metal": 0,
+   "glow": 0.06,
+   "rough": 0.28,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Green": {
+   "name": "Green",
+   "color": [
+    0.017936433339950233,
+    0.38891025653905886,
+    0.06575388026033009
+   ],
+   "metal": 0,
+   "glow": 0.28,
+   "rough": 0.22,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_CoinLight": {
+   "name": "CoinLight",
+   "color": [
+    1.0,
+    0.03155139140022645,
+    0.0009923743040743253
+   ],
+   "metal": 0,
+   "glow": 2.5,
+   "rough": 0.24,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Gold": {
+   "name": "Gold",
+   "color": [
+    1.0,
+    0.7299188933520705,
+    0.1390224537347025
+   ],
+   "metal": 0,
+   "glow": 0.6,
+   "rough": 0.28,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Glass": {
+   "name": "Glass",
+   "color": [
+    0.002585825596234168,
+    0.004116177093282753,
+    0.016067700890886875
+   ],
+   "metal": 0.32,
+   "glow": 0.06,
+   "rough": 0.12,
+   "tex": "",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkBike_122": {
+   "name": "InkBike_122",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 1.22,
+   "rough": 0.21,
+   "tex": "ArcadeBike.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink8_48": {
+   "name": "Ink8_48",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.48,
+   "rough": 0.32,
+   "tex": "T_Loop_008.jpg",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkVs_61": {
+   "name": "InkVs_61",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.61,
+   "rough": 0.32,
+   "tex": "ArcadeVs.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink8_185": {
+   "name": "Ink8_185",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 1.85,
+   "rough": 0.21,
+   "tex": "T_Loop_008.jpg",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkPlate_118": {
+   "name": "InkPlate_118",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 1.18,
+   "rough": 0.21,
+   "tex": "ArcadePlate.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkPlate_65": {
+   "name": "InkPlate_65",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.65,
+   "rough": 0.32,
+   "tex": "ArcadePlate.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink9_145": {
+   "name": "Ink9_145",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 1.45,
+   "rough": 0.21,
+   "tex": "T_Loop_009.jpg",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink10_46": {
+   "name": "Ink10_46",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.46,
+   "rough": 0.32,
+   "tex": "T_Loop_010.jpg",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink9_58": {
+   "name": "Ink9_58",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.58,
+   "rough": 0.32,
+   "tex": "T_Loop_009.jpg",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink9_72": {
+   "name": "Ink9_72",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.72,
+   "rough": 0.32,
+   "tex": "T_Loop_009.jpg",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkSword_61": {
+   "name": "InkSword_61",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.61,
+   "rough": 0.32,
+   "tex": "ArcadeSword.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkCastle_185": {
+   "name": "InkCastle_185",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 1.85,
+   "rough": 0.21,
+   "tex": "ArcadeCastle.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkReference_128": {
+   "name": "InkReference_128",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 1.28,
+   "rough": 0.21,
+   "tex": "ArcadeReference.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkReference_50": {
+   "name": "InkReference_50",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.5,
+   "rough": 0.32,
+   "tex": "ArcadeReference.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkFlight_61": {
+   "name": "InkFlight_61",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.61,
+   "rough": 0.32,
+   "tex": "ArcadeFlight.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink11_40": {
+   "name": "Ink11_40",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.4,
+   "rough": 0.32,
+   "tex": "T_Loop_011.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkFleet_185": {
+   "name": "InkFleet_185",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 1.85,
+   "rough": 0.21,
+   "tex": "ArcadeFleet.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink13_175": {
+   "name": "Ink13_175",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 1.75,
+   "rough": 0.21,
+   "tex": "T_Loop_013.jpg",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink14_58": {
+   "name": "Ink14_58",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.58,
+   "rough": 0.32,
+   "tex": "T_Loop_014.jpg",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink13_52": {
+   "name": "Ink13_52",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.52,
+   "rough": 0.32,
+   "tex": "T_Loop_013.jpg",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkCircuit_61": {
+   "name": "InkCircuit_61",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.61,
+   "rough": 0.32,
+   "tex": "ArcadeCircuit.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink13_40": {
+   "name": "Ink13_40",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.4,
+   "rough": 0.32,
+   "tex": "T_Loop_013.jpg",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkOrbit_185": {
+   "name": "InkOrbit_185",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 1.85,
+   "rough": 0.21,
+   "tex": "ArcadeOrbit.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink15_82": {
+   "name": "Ink15_82",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.82,
+   "rough": 0.32,
+   "tex": "T_Loop_015.jpg",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink16_53": {
+   "name": "Ink16_53",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.53,
+   "rough": 0.32,
+   "tex": "T_Loop_016.jpg",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_Ink15_52": {
+   "name": "Ink15_52",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.52,
+   "rough": 0.32,
+   "tex": "T_Loop_015.jpg",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkDungeon_61": {
+   "name": "InkDungeon_61",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 0.61,
+   "rough": 0.32,
+   "tex": "ArcadeDungeon.png",
+   "alpha": 1,
+   "mask": false
+  },
+  "M_Cab_InkMaze_185": {
+   "name": "InkMaze_185",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "metal": 0,
+   "glow": 1.85,
+   "rough": 0.21,
+   "tex": "ArcadeMaze.png",
+   "alpha": 1,
+   "mask": false
+  }
+ },
+ "models": {
+  "SM_Excitebike": "SM_Upright_Excitebike_Deluxe",
+  "SM_Dragon_s_Lair": "SM_Upright_Dragon_s_Lair_Deluxe",
+  "SM_Galaga": "SM_Upright_Galaga_Deluxe",
+  "SM_Sinistar": "SM_Upright_Sinistar_Deluxe",
+  "SM_Gauntlet_II": "SM_Upright_Gauntlet_II_Deluxe"
+ }
+}

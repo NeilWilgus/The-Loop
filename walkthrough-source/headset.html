@@ -1,0 +1,44 @@
+<style>
+#foot,#dot{display:none}
+#goNav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#171126ed;padding:7px;display:flex;gap:5px;border-radius:14px;white-space:nowrap}
+#goNav button{font-size:16px;padding:12px;touch-action:none}
+#goNav button:active{background:#c96129}
+#msg{bottom:148px}#soundbar{bottom:96px}#bar{max-width:96vw;flex-wrap:wrap;justify-content:center;width:max-content;top:5px}
+#bar button{padding:8px}#bar label:has(#loadRink){display:none}#dimmer{bottom:96px} @media(max-width:900px){#dimmer{display:none}}#bar b{font-size:17px}
+body.lock #goNav{display:none}
+</style>
+<div id="goNav">
+<button data-key="ArrowLeft">↶ Left</button><button data-key="KeyW">▲ Walk</button><button data-key="KeyS">▼ Back</button><button data-key="ArrowRight">Right ↷</button>
+<button id="lookUp">Look up</button><button id="lookDown">Look down</button><button id="act">Use</button>
+</div>
+<script>
+(function(){
+ var nav=document.getElementById('goNav')
+ if(!headsetMode){nav.previousElementSibling.remove();nav.remove();return}
+ if(typeof keys==='undefined'||typeof renderer==='undefined'||typeof x==='undefined'){
+  nav.textContent='The server is connected. This browser could not start 3D graphics.';return
+ }
+ view.onmousedown=null;view.style.touchAction='none'
+ var held=null,started=0,timer,dragPoint
+ function release(){
+  if(!held)return
+  var k=held;held=null;clearTimeout(timer)
+  setTimeout(function(){if(held!==k)keys.delete(k)},Math.max(0,225-(Date.now()-started)))
+ }
+ nav.querySelectorAll('[data-key]').forEach(function(btn){
+  btn.onpointerdown=function(e){
+   release();held=btn.dataset.key;started=Date.now();keys.add(held)
+   timer=setTimeout(release,6000);btn.setPointerCapture(e.pointerId)
+  }
+  btn.onpointerup=btn.onpointercancel=btn.onlostpointercapture=release
+  btn.onclick=function(e){if(!started||Date.now()-started>6500){var k=btn.dataset.key;keys.add(k);setTimeout(function(){keys.delete(k)},230)}started=0}
+ })
+ window.addEventListener('blur',release)
+ view.onpointerdown=function(e){dragPoint=[e.clientX,e.clientY];view.setPointerCapture(e.pointerId)}
+ view.onpointermove=function(e){if(dragPoint){yaw-=(e.clientX-dragPoint[0])*.005;pitch=Math.max(-1.3,Math.min(1.3,pitch-(e.clientY-dragPoint[1])*.005));dragPoint=[e.clientX,e.clientY]}}
+ view.onpointerup=view.onpointercancel=function(){dragPoint=null}
+ document.getElementById('lookUp').onclick=function(){pitch=Math.min(1.3,pitch+.17)}
+ document.getElementById('lookDown').onclick=function(){pitch=Math.max(-1.3,pitch-.17)}
+ document.getElementById('act').onclick=function(){if(typeof pullBottom==='function'&&pullBottom())return;if(onDeck(x,z,1.45))visitStage();else sit()}
+})()
+</script>

@@ -1,0 +1,11 @@
+<style>
+#wallet{position:fixed;z-index:3;right:2vw;bottom:68px;display:flex;align-items:center;gap:10px;background:#181125f5;border:1px solid #fff3;padding:6px 12px;border-radius:12px;font-weight:700;font-variant-numeric:tabular-nums}
+#wallet[hidden],#wallet [hidden]{display:none}
+#pass{display:flex;align-items:center;gap:9px;font-weight:650;background:none;padding:0;color:#ffe5a3}
+#pass img{width:90px;border-radius:3px;transform:rotate(-3deg)}
+#pass:hover{color:white}
+#balance{color:#9defcb}
+body.lock #wallet{bottom:18px}
+@media(max-width:900px){body:not(.lock) #wallet{bottom:119px}body:not(.lock) #msg{bottom:188px}}
+</style>
+<div id="wallet" hidden><button id="pass"><img alt="Yellow free pass"><span>Go to Kim</span></button><span id="balance"></span></div>
