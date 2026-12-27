@@ -731,7 +731,7 @@ for(let t of plan){
    }
    upholsteredLayer(overhang,-.012,.374,.012,'benchBase',.26)
    upholsteredLayer(0,.372,.4655,Math.min(.028,radius*.32),'benchTop',.088)
-   solid.push({x:X,z:Z,w:w/2,d:d/2,c:cos(a),s:sin(a),radius})
+   solid.push({x:X,z:Z,w:w/2,d:d/2,c:cos(a),s:sin(a),radius,low:true})
    const count=Math.max(1,Math.floor(w/.58))
    for(let i=0;i<count;i++){
     let offset=w*((i+.5)/count-.5)

@@ -110,7 +110,7 @@ function createService(friends){
  function request(lane){
   if(customer!==lane&&!queue.includes(lane))queue.push(lane)
  }
- function valid(lane){return lane.activity==='Concessions'&&lane.stop>0&&!lane.carrying&&!lane.returning}
+ function valid(lane){return lane.activity==='Concessions'&&lane.stop>0&&!lane.carrying&&(!lane.returning||lane.slowBreak==='meal')}
  function choose(){
   if(customer&&!valid(customer))clear()
   if(paid&&paid.wallet!==wallet){paid=null;clear();watch=null}

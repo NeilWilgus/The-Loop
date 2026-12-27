@@ -199,11 +199,13 @@ const lockers=(()=>{
   const {group,bubble,pose}=actor
   const travel=Math.hypot(x-lastX,z-lastZ)
   lastX=x;lastZ=z
-  phase=(phase+travel/1.46)%1
+  // Match the other skaters' distance per cycle, including the extra pace from Shift.
+  const onFoot=level(x,z)>=0
+  phase=(phase+travel/(onFoot?1.46:4.9))%1
   bubble.visible=false
   if(!demo.active||slot){
    group.position.set(x,level(x,z),z);group.rotation.y=yaw+pi
-   pose(phase,travel>.0001?1:0,0,dt,0,{walking:level(x,z)>=0})
+   pose(phase,travel>.0001?1:0,0,dt,0,{walking:onFoot})
   }
   const gear=actor.streetGear()
   if(!slot){

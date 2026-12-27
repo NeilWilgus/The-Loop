@@ -168,7 +168,25 @@ const friends=(()=>{
   group.name=profile.name;body.rotation.x=-pi/2;body.scale.setScalar(data.scale)
   if(data.proportions)body.scale.fromArray(data.proportions)
   shadow.position.y=.012;group.add(body,shadow,bubble);scene.add(group)
-  function pose(phase,stride,reach,dt,boost,{walking=false,bite=0,sitting=0,sequence=null,turn=null,jam=false,rearCross=backCross,fall=0}={}){
+  // Player turns follow the direction of travel, independent of where the camera looks.
+  let heading=null,bank=0,race=0
+  function skatePose(phase,stride,dt,walking,dx,dz,sitting=0){
+   const speed=dt>0?Math.hypot(dx,dz)/dt:0
+   const moving=!walking&&!sitting&&speed>1&&speed<12
+   const angle=moving?Math.atan2(dx,dz):null
+   const delta=angle===null||heading===null?0:angle-heading
+   heading=angle
+   const normal=1.85+.62*profile.speed
+   const fast=moving?T.MathUtils.smoothstep(speed,normal*1.02,normal*1.24):0
+   const blend=1-Math.exp(-dt*7)
+   race+=((moving?fast:0)-race)*blend
+   const rotation=Math.atan2(sin(delta),cos(delta))
+   const lean=T.MathUtils.smoothstep(Math.abs(rotation)/Math.max(dt,.001),.12,1.1)
+   bank+=(Math.sign(rotation)*lean*race-bank)*blend
+   if(!moving)bank=race=0
+   pose(phase,stride,0,dt,race,{walking,sitting,banking:bank})
+  }
+  function pose(phase,stride,reach,dt,boost,{walking=false,bite=0,sitting=0,sequence=null,turn=null,jam=false,rearCross=backCross,fall=0,banking=0}={}){
    if(fall){
     phase=fall;stride=1;boost=reach=0;turn=null;sequence=data.fall
    }
@@ -216,6 +234,40 @@ const friends=(()=>{
     pos.sub(pivot.fromArray(rest).applyQuaternion(q))
     bones[j].compose(pos,q,one)
    }
+   const lean=(turn?turn.weight:banking)*stride
+   if(Math.abs(lean)>.005&&!fall)cornerTuck(lean)
+  }
+  // Blender +X is the skater's left. Sink the hips and bank the chest
+  // around the waist, leaving the animated skate and wheel transforms intact.
+  const joint=i=>new T.Vector3().fromArray(data.rest[i]).applyMatrix4(bones[i])
+  function cornerTuck(lean){
+   const depth=Math.abs(lean),waist=joint(1)
+   const shift=new T.Vector3(.105*lean,.035*depth,-.095*depth)
+   const trunk=new T.Matrix4().makeRotationY(.34*lean)
+   trunk.multiply(new T.Matrix4().makeRotationX(.18*depth))
+   trunk.setPosition(waist.clone().add(shift).sub(waist.clone().applyMatrix4(trunk)))
+   for(let j=0;j<10;j++)bones[j].premultiply(trunk)
+   // Solve each knee in its original bend plane, preserving both segment lengths.
+   for(const hip of [10,15]){
+    const a=joint(hip),b=joint(hip+1),c=joint(hip+2)
+    const upper=a.distanceTo(b),lower=b.distanceTo(c)
+    const start=a.clone().add(shift),axis=c.clone().sub(start)
+    const span=Math.max(.001,axis.length())
+    axis.normalize()
+    const along=(upper*upper-lower*lower+span*span)/(2*span)
+    const bend=b.clone().lerpVectors(a,c,.5).sub(b).negate()
+    bend.addScaledVector(axis,-bend.dot(axis)).normalize()
+    const knee=start.clone().addScaledVector(axis,along)
+     .addScaledVector(bend,Math.sqrt(Math.max(0,upper*upper-along*along)))
+    align(hip,a,b,start,knee)
+    align(hip+1,b,c,knee,c)
+   }
+  }
+  function align(index,a,b,start,finish){
+   q.setFromUnitVectors(pos.subVectors(b,a).normalize(),pivot.subVectors(finish,start).normalize())
+   const m=new T.Matrix4().makeRotationFromQuaternion(q)
+   m.setPosition(pos.copy(start).sub(pivot.copy(a).applyQuaternion(q)))
+   bones[index].premultiply(m)
   }
   const neck=new T.Matrix4()
   function glance(angle){
@@ -308,7 +360,7 @@ const friends=(()=>{
    }
   }
 
-  return {profile,group,body,pose,jumpPose,shadow,bend,lace,hold,linkHand,clearance,glance,eye,bubble,streetGear,height:data.scale*1.74,hand:bones[data.hand]}
+  return {profile,group,body,pose,skatePose,jumpPose,shadow,bend,lace,hold,linkHand,clearance,glance,eye,bubble,streetGear,height:data.scale*1.74,hand:bones[data.hand]}
  }
 
  const center=(L+R)/2,north=N+(R-L)/2,south=S-(R-L)/2,straight=south-north

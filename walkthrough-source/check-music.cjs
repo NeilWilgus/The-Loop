@@ -359,26 +359,53 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     return body.localToWorld(new T.Vector3(side*.277,0,.665).applyMatrix4(matrix))
    }
    const pressE=()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE',bubbles:true}))
-   jump(3)
+   const activities=new Set()
+   function step(){
+    attendant?.update(.05)
+    friends.update(.05)
+    for(const g of friends.skaters())if(!g.userData.partner)activities.add(g.userData.activity)
+   }
+   function approachMichelle(){
+    const p=scene.getObjectByName('Michelle').position
+    for(let i=0;i<16;i++){
+     const angle=i*Math.PI/8
+     const u=p.x+1.5*Math.sin(angle),v=p.z+1.5*Math.cos(angle)
+     if(!free(u,v))continue
+     x=u;z=v;yaw=angle;pitch=0
+     if(friends.slow.hint().startsWith('E ·'))return
+    }
+    throw Error('No invitation approaching Michelle at '+p.x+', '+p.z)
+   }
    for(const [roll,style] of [[.1,'Side by side'],[.9,'Face to face']]){
+    jump(5);openStudio()
     shuffleCategory('SLOW SKATE')
     const random=Math.random
     try{Math.random=()=>roll;friends.update(0)}finally{Math.random=random}
-    if(!friends.slow.hint().startsWith(roll<.5?'Neil:':'Michelle:'))throw Error('Wrong invitation')
+    if(!document.querySelector('#slowInvite').hidden)throw Error('Remote invitation at the DJ booth')
+    djPanel.close()
+    for(let i=0;i<600;i++)step()
+    if(friends.skaters().some(g=>!g.userData.partner&&level(g.position.x,g.position.z)<0))
+     throw Error('An unpaired skater stayed on the floor before Neil joined')
+    approachMichelle()
+    if(!friends.slow.hint().includes(roll<.5?'Ask Michelle':'Michelle:'))throw Error('Wrong invitation')
+    yaw+=Math.PI
+    if(friends.slow.toggle())throw Error('Invited Michelle while looking away')
+    yaw-=Math.PI
     pressE()
+    if(!friends.slow.joined)throw Error('Could not join face to face')
     const asker=scene.getObjectByName(roll<.5?'Neil':'Michelle')
     let asked=false
     for(let i=0;i<900;i++){
-     friends.update(.05)
+     step()
      if(asker.children.some(c=>c.isSprite&&c.visible&&c.scale.x>3))asked=true
     }
     if(!asked)throw Error('Missing invitation bubble')
     const singles=friends.skaters().filter(g=>!g.userData.partner)
-    if(singles.length!==6||singles.some(g=>g.userData.activity!=='Watching'||level(g.position.x,g.position.z)<0))
+    if(singles.length!==6||singles.some(g=>level(g.position.x,g.position.z)<0))
      throw Error('An unpaired skater stayed on the floor')
     const beforeStep=pairs.map(names=>names.map(n=>scene.getObjectByName(n).position.clone()))
     friends.update(.05)
-    if(style==='Face to face'){
+    {
      const pace=pairs[0].map((name,i)=>{
       const g=scene.getObjectByName(name)
       return g.position.clone().sub(beforeStep[0][i]).dot(g.getWorldDirection(new T.Vector3()))
@@ -387,9 +414,10 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     }
     for(const [first,second] of pairs){
      const a=scene.getObjectByName(first),b=scene.getObjectByName(second)
-     if(a.userData.partner!==second||b.userData.partner!==first||a.userData.activity!==style||b.userData.activity!==style)
+     const expected=first==='Neil'?'Face to face':style
+     if(a.userData.partner!==second||b.userData.partner!==first||a.userData.activity!==expected||b.userData.activity!==expected)
       throw Error('Wrong Slow Skate pair or style: '+first+' '+a.userData.activity)
-     const side=style==='Side by side'
+     const side=expected==='Side by side'
      if(Math.cos(a.rotation.y-b.rotation.y)*(side?1:-1)<.98)throw Error('Incorrect partner headings')
      if(palm(a,1).distanceTo(palm(b,-1))>.01||!side&&palm(a,-1).distanceTo(palm(b,1))>.01)
       throw Error('Hands separated: '+first+' and '+second)
@@ -401,7 +429,7 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     })
     let previous=angles()
     for(let i=0;i<90;i++){
-     for(let j=0;j<10;j++)friends.update(.05)
+     for(let j=0;j<10;j++)step()
      const now=angles()
      now.forEach((a,k)=>{const delta=a-previous[k];turns[k]+=Math.atan2(Math.sin(delta),Math.cos(delta))})
      previous=now
@@ -414,20 +442,23 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     if(roll===.1){
      pressE()
      if(friends.slow.joined||neil.visible)throw Error('Could not leave Slow Skate')
-     for(let i=0;i<600;i++)friends.update(.05)
+     for(let i=0;i<600;i++)step()
      const partner=scene.getObjectByName('Michelle')
      if(level(x,z)<0||free(R-.5,rampZ)||level(partner.position.x,partner.position.z)<0)
       throw Error('Unpaired player or partner stayed on the floor')
      jump(3)
      if(level(x,z)<0)throw Error('Rink shortcut bypassed couples-only access')
-     pressE()
-     for(let i=0;i<600;i++)friends.update(.05)
-     if(partner.userData.partner!=='Neil'||level(x,z)!==-D)throw Error('Could not rejoin from the ramp')
+     approachMichelle();pressE()
+     for(let i=0;i<900;i++)step()
+     if(partner.userData.partner!=='Neil'||level(x,z)!==-D)throw Error('Could not rejoin after a break')
     }
     requestSong(catalog.find(s=>s.category==='REGULAR'))
     player.onended();friends.update(.05)
     if(friends.slow.joined||[...friends.skaters(),neil].some(g=>g.userData.partner))throw Error('Slow Skate continued after song change')
     if(!free(R-.5,rampZ)||singles.some(g=>g.userData.activity==='Watching'))throw Error('Singles did not return after Slow Skate')
+   }
+   for(const activity of ['Eating','Arcade','Resting','Restroom','Watching']){
+    if(!activities.has(activity))throw Error('Missing Slow Skate outing: '+activity+'; saw '+[...activities])
    }
   })
   console.log('DJ categories, requests, history, house lights, player-only DJ, Slow Skate and Limbo passed',contest)

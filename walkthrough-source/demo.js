@@ -36,7 +36,12 @@ const demo=(()=>{
  function watchSlowSkate(){
   steps=[]
   if(level(x,z)<0)steps.push(walk(R-.65,rampZ,'Leaving the rink'),walk(rampEnd,rampZ,'Leaving the rink'))
-  steps.push(walk(21.5,59.5,'Heading to the sidelines'),wait('Watching Slow Skate',0,pi/2,'watch'))
+  const bathroom=['Michelle','Rhonda','Stephanie'].includes(actor.profile.name)?12.5:7.75
+  const stops=[[20.25,32+Math.random()*24,'Watching Slow Skate',pi/2],
+   [22.67,18.12,'Visiting bubble hockey',-2.079],[3.12,bathroom,'Restroom break',-pi/2],
+   [7.2,8.35,'Browsing the showcase',0]]
+  const [u,v,label,facing]=stops[Math.floor(Math.random()*stops.length)]
+  steps.push(walk(u,v,label),wait(label,8+Math.random()*12,facing,'watch'))
  }
  function outing(){
   onBreak=false
@@ -220,7 +225,8 @@ const demo=(()=>{
    if(food.parent){
     bite=.72+.28*cos((elapsed-2.5)*pi)
    }else if(step.action==='dj'||step.action==='order'||step.action==='pass')reach=.73+.23*sin(elapsed*3)
-   done=step.action==='watch'?!slowSong():step.action==='buzz'?wallet.buzz===0&&rentalDoor.travel===1:elapsed>=step.duration
+   done=step.action==='buzz'?wallet.buzz===0&&rentalDoor.travel===1:elapsed>=step.duration
+   if(step.action==='watch'&&(!slowSong()||friends.slow.hasMatch(actor.profile.name)))done=true
   }
   if(heading!==undefined)yaw+=Math.atan2(sin(heading-yaw),cos(heading-yaw))*(1-Math.exp(-dt*7))
   pitch+=((step.action==='dj'?-.43:step.label.includes('shirts')?.3:-.12)-pitch)*(1-Math.exp(-dt*5))
@@ -292,5 +298,5 @@ const demo=(()=>{
   if(e.target===view&&jamView()&&e.button===0)return
   if(actor&&!limbo.joined&&!lockers.active&&(e.target===view||e.target.closest('[data-room],#look,#pass,#msg')))stop()
  },true)
- return {start,stop,update,camera,recall,clear,get skatingLane(){return actor&&step?.action==='lap'?lane:null},get jamView(){return jamView()},get active(){return !!actor},get caption(){return caption+' · Esc for Free Roam'}}
+ return {start,stop,update,camera,recall,clear,route,get skatingLane(){return actor&&step?.action==='lap'?lane:null},get jamView(){return jamView()},get active(){return !!actor},get caption(){return caption+' · Esc for Free Roam'}}
 })()

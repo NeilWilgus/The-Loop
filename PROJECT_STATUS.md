@@ -16,9 +16,11 @@ Open the same server address on each device on the private network. Pick differe
 
 Every joined player can hear the live song and press **R** at the DJ booth to browse the server library, change music, queue requests, or start skating modes and games for everyone. No pairing code is needed after joining. Pairing is optional for library access before choosing a character. If autoplay is blocked, tap **Play rink music**. Volume, **Mute music**, and files chosen from an individual device stay local.
 
-Players can see one another move. NPC activity, game results, and couples invitations are still simulated separately. The room is held in memory and resets on server restart. Static hosting and the standalone HTML remain single-player.
+During Slow Skate, put on skates, walk within three metres of your partner, look at them and press **E** to ask or accept. The same action appears on the toolbar when you're facing them. Online partners answer from their own screen. Neil and Michelle skate face to face around the oval. Press **E** to leave. Unpaired skaters visit the arcade, cafeteria, restrooms and benches or watch from the low wall.
 
-After building the web version, `node walkthrough-source/check-rink.cjs` exercises two Chrome browsers against a temporary local server. It requires playable All Skate and Jam Skate tracks, including an opening track longer than 30 seconds.
+Players can see one another move. NPC activity and game results are still simulated separately. The room is held in memory and resets on server restart. Static hosting and the standalone HTML remain single-player.
+
+After building the web version, `node walkthrough-source/check-rink.cjs` exercises two Chrome browsers against a temporary local server. It requires playable All Skate, Jam Skate, Slow Skate and Limbo tracks, including an opening track longer than 30 seconds.
 
 ## Editing with VS Code, Copilot or Codex
 

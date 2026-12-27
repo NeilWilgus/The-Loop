@@ -45,6 +45,9 @@ class Rink:
         if name is not None and (not isinstance(name, str) or name not in names):
             return 400, {}
         pose = data.get('pose')
+        slow = data.get('slow')
+        if slow not in (None, 'asking', 'ready'):
+            return 400, {}
         if pose is not None and not (isinstance(pose, list) and len(pose) == 6
                                      and all(number(v, 150) for v in pose[:3])
                                      and all(type(v) is bool for v in pose[3:])):
@@ -91,12 +94,18 @@ class Rink:
                     if not self.music or self.track != track:
                         self.track = track
                         self.stream = '/rink-audio/' + secrets.token_urlsafe(18)
+                        for p in self.players.values():
+                            p.pop('slow', None)
                     self.music = dict(url=change['url'], category=category,
                                       position=position, paused=change['paused'], requests=requests)
                     self.started = now
+                if data.get('version') == self.version:
+                    member['slow'] = slow
             others = {n: p['pose'] if now - p['seen'] < 3 else None
                       for n, p in self.players.items() if p['key'] != key}
             state = dict(players=others, version=self.version, paired=paired)
+            state['slow'] = {n: self.players[n]['slow'] for n in others
+                             if others[n] and self.players[n].get('slow')}
             if not paired and name and pose and not conflict:
                 state['dj_cookie'] = self.players[name]['dj']
             if self.music and (paired or (name and pose and not conflict)):

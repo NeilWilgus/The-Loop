@@ -65,6 +65,7 @@
     const walking=level(r.x,r.z)>=0
     r.phase=(r.phase+d*fraction/(walking?1.46:4.9))%1
     const {group,bubble,height}=r.actor
+    if(slowSong()&&group.userData.partner)continue
     group.visible=true;group.userData.online=true
     group.position.set(r.x,level(r.x,r.z),r.z);group.rotation.y=r.angle+Math.PI
     r.actor.pose(r.phase,Math.min(1,d*5),0,dt,0,{walking,sitting:Number(sitting)})
@@ -159,7 +160,7 @@
    const pose=active?[x,z,Math.atan2(sin(yaw),cos(yaw)),!!needsLocker(),!!wallet.carrying,!!seat]:null
    const local=playback()
    const sendMusic=active&&paired&&ready&&local&&!blocked&&(!same(last,local)||ended)
-   const message={key,name:claim?.name||name,pose,version}
+   const message={key,name:claim?.name||name,pose,version,slow:active?friends.slow.signal():null}
    if(sendMusic)message.music=local
    const sent=performance.now()
    try{
@@ -187,6 +188,7 @@
      notice.textContent='Your reservation expired. Please choose another Regular.'
     }
     showPlayers(data.players)
+    friends.slow.network(data.players,data.slow)
     // Honor the winning track on simultaneous changes. Otherwise preserve input during transit.
     if(manual)ready=false
     else if(!ready||!active||!local||same(local,playback())||data.version!==version){
