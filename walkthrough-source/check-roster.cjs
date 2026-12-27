@@ -48,7 +48,9 @@ const {pathToFileURL}=require('url'),path=require('path')
   const jeff=scene.getObjectByName('Jeff Barker')
   const crowd=friends.skaters()
   const people=crowd.filter(c=>desk.roster.some(r=>r.name===c.name))
-  let spills=0,fallen=false
+  const diners=new Set(),players=new Set(),orders=new Set(),shared=new Set(),rested=new Set()
+  const chairs=seats.filter(s=>!s.bench)
+  let spills=0,fallen=false,jeffSkating=0
   const visits=people.map(()=>new Set()),angles=people.map(()=>0)
   const poses=people.map(c=>c.children[0].material.uniforms.bones.value.map(m=>m.clone()))
   const rhonda=people.find(c=>c.name==='Rhonda')
@@ -66,7 +68,27 @@ const {pathToFileURL}=require('url'),path=require('path')
    const prev=people.map(c=>c.position.clone())
    friends.update(.05)
    checkSpacing()
+   const seated=new Map()
+   for(const c of crowd){
+    const {activity}=c.userData
+    if(activity==='Resting'&&seats.some(s=>s.bench&&s.reserved&&Math.hypot(s.x-c.position.x,s.z-c.position.z)<.01))
+     rested.add(c.name)
+    if(activity==='Arcade')players.add(c.name)
+    const food=c.children[0].children.find(o=>['Pizza','Soda','Popcorn'].includes(o.name))
+    if(food)orders.add(food.name)
+    if(activity==='Arcade'&&food)throw Error(c.name+' took food to the arcade')
+    if(activity!=='Eating'||!food)continue
+    const chair=chairs.findIndex(s=>Math.hypot(s.x-c.position.x,s.z-c.position.z)<.01)
+    if(chair<0)continue
+    if(!chairs[chair].reserved)throw Error('Diner is using an unreserved seat')
+    diners.add(c.name)
+    if(seated.has(chair^1)){
+     shared.add(seated.get(chair^1));shared.add(c.name)
+    }
+    seated.set(chair,c.name)
+   }
    if(jeff.userData.fall===1&&!fallen){spills++;fallen=true}
+   if(jeff.userData.activity==='Skating')jeffSkating+=.05
    if(!jeff.userData.fall)fallen=false
    const {x:gx,z:gz}=guard.position
    if(!clearFloor(gx,gz))throw Error('Guard left the floor plan')
@@ -82,7 +104,8 @@ const {pathToFileURL}=require('url'),path=require('path')
     if(c.userData.fall===1&&!down.has(c)){
      falls[i]++;down.add(c)
     }else if(!c.userData.fall)down.delete(c)
-    if(!clearFloor(X,Z)||Math.abs(Y-level(X,Z))>.001||prev[i].distanceTo(c.position)>.27)
+    const sitting=seats.some(s=>s.reserved&&activity===(s.bench?'Resting':'Eating')&&Math.hypot(s.x-X,s.z-Z)<=1.06)
+    if(!sitting&&(!clearFloor(X,Z)||Math.abs(Y-level(X,Z))>.001)||prev[i].distanceTo(c.position)>.27)
      throw Error(`${c.name} left the route at ${X},${Z}`)
     visits[i].add(activity)
     if(activity==='Skating'){
@@ -92,10 +115,15 @@ const {pathToFileURL}=require('url'),path=require('path')
     }
    }
   }
+  for(const c of crowd)if(!diners.has(c.name)||!shared.has(c.name)||!players.has(c.name))
+   throw Error(c.name+' missed a shared meal or arcade stop')
+  if(orders.size!==3)throw Error('Missing snacks: '+[...orders])
+  for(const c of crowd)if(!rested.has(c.name))throw Error(c.name+' never rested on a bench')
   if(!cooled)throw Error('Rhonda’s shirt did not warm up on the rink and cool off at the mixer')
   if(!warned||duties.size!==3)throw Error('Incomplete skate guard patrol: '+[...duties])
   const rentals=falls[people.findIndex(c=>c.name==='Mike')]
-  if(spills<35||spills<=rentals)throw Error('Expected frequent falls and recovery for Jeff: '+spills)
+  // Jeff now spends part of the simulation off the rink. Compare falls per skating second.
+  if(spills<35*jeffSkating/1000||spills<=rentals)throw Error('Expected frequent falls and recovery for Jeff: '+spills)
   if(falls.some((n,i)=>!n||people[i].name!=='Mike'&&n>=rentals))
    throw Error('Expected more falls on rentals and recovery between falls: '+falls)
   speedCourse.visible=true
@@ -113,10 +141,11 @@ const {pathToFileURL}=require('url'),path=require('path')
    if(guard.getObjectByName('Guard warning').visible)throw Error('Guard interrupted Speed Skate')
    for(const [i,c] of people.entries()){
     const {x,z}=c.position,pace=prev[i].distanceTo(c.position)/.05
-    if(!clearFloor(x,z)||pace>9)throw Error(`${c.name} jumped or left the route at step ${step}: ${pace} m/s`)
+    if((!clearFloor(x,z)&&c.userData.activity!=='Standing up')||pace>9)throw Error(`${c.name} jumped or left the route at step ${step}: ${pace} m/s`)
+    if(!['Skating','Rolling','Standing up'].includes(c.userData.activity))throw Error(c.name+' stayed on break during Speed Skate')
     if(step<60)continue
     if(c.userData.activity!=='Skating'){
-     if(step>2400)throw Error(`${c.name} missed the speed skate`)
+     if(step>600)throw Error(`${c.name} missed the speed skate`)
      continue
     }
     const clearance=Math.hypot(Math.max(0,Math.abs(x-(L+R)/2)-insideEdge),Math.max(0,north-z,z-south))

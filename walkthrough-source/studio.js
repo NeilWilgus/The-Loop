@@ -9,9 +9,9 @@ categoryButtons.forEach(button=>button.onclick=()=>shuffleCategory(button.datase
 const guestNotice=document.querySelector('#guestDJ')
 let guestTimer
 function guestPick(name){
- if(!current||player.paused||player.error||djPanel.open||speedCourse.visible||guestPlaying)return
+ if(!current||player.paused||player.error||djPanel.open||speedCourse.visible||slowSong()||guestPlaying)return
  const pick=items=>items[Math.floor(Math.random()*items.length)]
- if(requests.length||future.length)next()
+ if(requests.length||future.length||musicCategory==='ALL SKATE'&&allSkateSongs.length)next()
  else{
   const alternatives=catalog.filter(song=>song!==current)
   if(!alternatives.length)return
@@ -145,7 +145,7 @@ function studioTarget(e){
  if(hit.object===readoutMesh)return {label:'Browse songs',run:openStudio}
  if(hit.object===categoriesFace){
   const button=categoryButtons[Math.min(categoryButtons.length-1,Math.floor(hit.uv.x*categoryButtons.length))]
-  const action=button.dataset.category==='ALL SKATE'?'Keep playing':button.disabled?'No songs':'Shuffle'
+  const action=button.dataset.category==='ALL SKATE'&&!allSkateSongs.length?'Keep playing':button.disabled?'No songs':'Shuffle'
   return {label:button.textContent+' · '+action,run:()=>shuffleCategory(button.dataset.category)}
  }
  if(hit.object===deckFace){

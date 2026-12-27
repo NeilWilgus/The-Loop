@@ -20,6 +20,10 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    assert.equal(await page.evaluate(()=>wallet.pass),true)
    assert.equal(await page.evaluate(()=>free(23.5,3)),debug)
    if(!search){
+    await page.keyboard.press('v')
+    await page.waitForFunction(()=>cam.position.x===x&&!friends.actorFor(desk.skater()).group.visible)
+    await page.getByRole('button',{name:'Follow cam · V'}).click()
+    await page.waitForFunction(()=>cam.position.x!==x&&friends.actorFor(desk.skater()).group.visible)
     await page.evaluate(()=>{
      lockers.update(0)
      const actor=scene.getObjectByName('Stephanie')
@@ -65,6 +69,9 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     assert(await page.evaluate(()=>needsLocker()&&!needsRental()&&wallet.cents===400))
     await page.keyboard.press('c');await page.keyboard.press('4')
     assert(await page.evaluate(key=>wallet.key===key&&wallet.cents===375&&!needsLocker(),key))
+    await page.waitForFunction(()=>cam.position.x!==x&&friends.actorFor(desk.skater()).group.visible)
+    await page.keyboard.press('v')
+    await page.waitForFunction(()=>cam.position.x===x&&!friends.actorFor(desk.skater()).group.visible)
     await page.keyboard.press('c');await page.keyboard.press('8')
    }
    await page.evaluate(()=>jump(5))
@@ -82,7 +89,15 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    }else{
     const admitted=await page.evaluate(()=>{
      jump(28)
-     return givePass()&&!needsPass()&&!wallet.pass&&free(23.5,3)
+     if(!givePass()||needsPass()||wallet.pass||free(23.5,3))return false
+     for(let i=0;i<50;i++)swingDoors(.05)
+     if(rentalDoor.travel!==1||!free(23.5,3)||doorTravel||free(25,10))return false
+     x=23.5;z=3
+     for(let i=0;i<35;i++)swingDoors(.05)
+     if(rentalDoor.travel!==1)return false
+     z=4.5
+     for(let i=0;i<35;i++)swingDoors(.05)
+     return !rentalDoor.travel&&!free(23.5,3)&&!doorTravel
     })
     assert.equal(admitted,true)
    }

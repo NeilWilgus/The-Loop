@@ -10,22 +10,46 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
   const url=pathToFileURL(path.resolve(__dirname,'../The Loop Walkthrough.html')).href
   for(const admission of [false,true]){
    await page.goto(url+(admission?'?admission=1':''))
-   await page.click('#optionsRink')
-   await page.check('#deskDemo')
-   await page.click('#deskBack')
-   await page.click('#startRink')
+   await page.getByRole('button',{name:'Automatic Mode',exact:true}).click()
    await page.click('#cards button:'+(admission?'last':'first')+'-child')
+   assert(await page.evaluate(()=>demo.active))
+   await page.keyboard.press('Home')
+   await page.click('#automaticRink')
+   assert(await page.evaluate(()=>demo.active&&!desk.visible()))
    const result=await page.evaluate(admission=>{
     const actor=scene.getObjectByName(desk.skater().name)
     const visits=new Set(),views=new Set()
     if(admission)wallet.cents=25
-    let played=false,ate=false,breakTaken=false,glanced=false
-    for(let i=0;i<6000&&demo.active;i++){
+    let played=false,ate=false,breakTaken=false,glanced=false,handed=false,buzzed=false,crossed=false,closed=false
+    const rolls=admission?[.1,.8,.95]:[.05,.5,.2],random=Math.random
+    let breaks=0,leaving=false
+    for(let i=0;i<12000&&demo.active;i++){
      const a=x,b=z
-     swingDoors(.05);demo.update(.05);friends.update(.05);lockers.update(.05)
+     swingDoors(.05)
+     if(leaving)Math.random=()=>rolls[breaks]
+     try{demo.update(.05)}finally{Math.random=random}
+     attendant?.update(.05);friends.update(.05);lockers.update(.05)
      if(!demo.active)throw Error('Demo stopped at '+demo.caption+' '+x+','+z)
      if(!clearFloor(x,z)||Math.hypot(x-a,z-b)>.46)throw Error('Blocked or jumped at '+x+','+z)
      visits.add(demo.caption.split(' · ')[0])
+     if(leaving&&!demo.caption.startsWith('Leaving the rink'))breaks++
+     leaving=demo.caption.startsWith('Leaving the rink')
+     if(wallet.key&&!visits.has('Skating')&&!/^(Changing into skates|Heading to the ramp|At the ramp|Rolling onto the rink)/.test(demo.caption))
+      throw Error('Expected skating first, got '+demo.caption)
+     if(!handed&&!wallet.pass){
+      if(!nearKim()||doorTravel||!wallet.buzz)throw Error('Expected ticket handoff at Kim’s window before the doors open')
+      handed=true
+     }
+     if(!closed&&doorTravel)throw Error('Kim opened the wooden exit doors')
+     if(rentalDoor.travel&&!buzzed){
+      if(!handed||wallet.buzz!==0)throw Error('Rental door opened before Kim buzzed')
+      buzzed=true
+     }
+     if(b<3&&z>=3&&Math.abs(x-23.5)<.5){
+      if(!buzzed||rentalDoor.travel!==1)throw Error('Crossed before rental door opened')
+      crossed=true
+     }
+     if(crossed&&!rentalDoor.travel)closed=true
      if(hockey.open){
       if(!played){
        const rod=scene.getObjectByName('Hockey skater 10'),start=rod.position.y
@@ -39,17 +63,21 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
       if(actor.visible&&demo.caption.startsWith('Eating'))ate=true
      }
      if(x<4&&Math.abs(z-(admission?12.5:7.75))<.4)breakTaken=true
-     if(breakTaken&&visits.has('Checking out the shirts')&&demo.caption.startsWith('Heading to the arcade'))break
+     if(breaks===rolls.length&&demo.caption.startsWith('Heading to the ramp'))break
     }
+    if(!closed)throw Error('Demo did not enter through the rental door and let it close')
     return {played,ate,breakTaken,glanced,views:views.size,visits:[...visits],balance:wallet.cents,orders:wallet.orders,needsPass:needsPass(),key:wallet.key}
    },admission)
-   assert(result.played&&result.breakTaken&&result.glanced&&!result.needsPass&&result.views===2,JSON.stringify(result))
-   for(const label of ['Skating','At the mixer','At the counter','Checking out the shirts'])assert(result.visits.includes(label),label)
+   assert(!result.needsPass&&result.views===2,JSON.stringify(result))
+   assert.equal(result.played,!admission)
+   assert.equal(result.breakTaken,admission)
+   for(const label of ['Skating','At the counter',admission?'Checking out the shirts':'At the mixer'])assert(result.visits.includes(label),label)
    assert(result.key&&result.visits.includes('Changing into skates'),JSON.stringify(result))
    assert.equal(result.orders.length,admission?0:1)
    if(admission)assert.equal(result.balance,0)
    else assert(result.ate&&result.balance===375-Math.round(Number(result.orders[0].split('$')[1])*100))
-   await page.keyboard.press('t')
+   await page.keyboard.press('Home')
+   await page.getByRole('button',{name:'Free Roam',exact:true}).click()
    assert(await page.evaluate(()=>!demo.active&&!scene.getObjectByName(desk.skater().name).visible))
    await page.keyboard.press('t')
    await page.keyboard.press('w')

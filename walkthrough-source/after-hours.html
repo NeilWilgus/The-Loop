@@ -62,7 +62,7 @@ body:has(#hockey[open]) :is(#dot,#wallet,#bar,#foot,#msg,#soundbar){display:none
 #hockey strong{color:#ffda62}
 body.demo #dot{display:none}
 body.demo #hockey p{display:none}
-body.demo #hockey header::before{content:"Demo · T to take over";color:#ffda62}
+body.demo #hockey header::before{content:"Automatic Mode · T to take over";color:#ffda62}
 body.demo #bar [aria-pressed=true]{background:#f6b461;color:#271731}
 </style>
 <!--ADMISSION-->
@@ -84,12 +84,12 @@ body.demo #bar [aria-pressed=true]{background:#f6b461;color:#271731}
 <div id="djNow"></div>
 <div id="transport"><button>Previous</button><button>Play</button><button>Pause</button><button>Next</button></div>
 <div id="musicCategories" role="group" aria-label="Music folders and skating mode">
-<button data-category="" aria-pressed="true" disabled>All music</button>
+<button data-category="" aria-pressed="false" disabled>All music</button>
 <button data-category="GAME" aria-pressed="false" disabled>Game</button>
 <button data-category="SPEED SKATE" aria-pressed="false" disabled>Speed Skate</button>
 <button data-category="JAM SKATE" aria-pressed="false" disabled>Jam Skate</button>
 <button data-category="SLOW SKATE" aria-pressed="false" disabled>Slow Skate</button>
-<button data-category="ALL SKATE" aria-pressed="false" title="Keep the music playing with regular skating and lighting">All Skate</button>
+<button data-category="ALL SKATE" aria-pressed="true" title="Shuffle the All Skate folder with regular skating and lighting">All Skate</button>
 </div>
 <div id="djStatus"></div><div id="records"></div></dialog>
 <dialog id="printView" aria-labelledby="printTitle"><header><strong id="printTitle"></strong><button id="printClose">Close</button></header><img id="printImage" alt=""></dialog>
@@ -899,10 +899,12 @@ function detailZoom(zoom){
 }
 function jump(i){
  if(document.body.classList.contains('changing'))return
- if(wallet)friends.leaveJam()
- if(needsPass()&&i!==0&&i!==28)i=28
+ if(wallet){friends.leaveJam();friends.slow.leave()}
+ if((needsPass()||wallet?.buzz>0)&&i!==0&&i!==28)i=28
  if(i>=1&&i<=8&&needsLocker())wallet.skipLocker=true
- glideX=glideZ=0;detailZoom(i===shirtView?1.95:i===27?2.48:i===26?1.89:i===25?1.23:i>=20&&i<=22?2.95:i===19?2.1:i===15?.72:1);pulling=null;[x,z,yaw]=places[i];pitch=i===shirtView?.37:i===28?.07:i===29?-.14:i===27?-.05:i===26?.184:i===25?-.45:i===24?-.413:i===23?-.44:i>=20?-.571:i===18?-.166:i===19?-.747:i===17?-.16:i===16?-.448:i===15?-.94:i===14?-.094:i===5?-.42:i===9?-.25:i===10?-.149:i===11?-.145:i===12?-.145:i===8?-.45:i===6?-.145:i===1?-.22:-.08;eye=1.62+level(x,z);seat=null;keys.clear()}
+ glideX=glideZ=0;detailZoom(i===shirtView?1.95:i===27?2.48:i===26?1.89:i===25?1.23:i>=20&&i<=22?2.95:i===19?2.1:i===15?.72:1);pulling=null
+ ;[x,z,yaw]=wallet&&slowSong()&&(i===3||i===8)?[rampEnd,rampZ,pi/2]:places[i]
+ pitch=i===shirtView?.37:i===28?.07:i===29?-.14:i===27?-.05:i===26?.184:i===25?-.45:i===24?-.413:i===23?-.44:i>=20?-.571:i===18?-.166:i===19?-.747:i===17?-.16:i===16?-.448:i===15?-.94:i===14?-.094:i===5?-.42:i===9?-.25:i===10?-.149:i===11?-.145:i===12?-.145:i===8?-.45:i===6?-.145:i===1?-.22:-.08;eye=1.62+level(x,z);seat=null;keys.clear()}
 if(plan.some(s=>s.name==='3 ft wall 81')){
  for(const [name,place] of [['Ticket window',[24.18,1.59,1.53]],['Behind the register',[20.51,2.37,-.41]]]){
   document.querySelector('#look').add(new Option(name,places.length))
@@ -915,8 +917,8 @@ const shirtView=places.length-1
 jump(location.hash==="#benches"?6:0)
 document.querySelectorAll('#bar button').forEach((el,i)=>{if(i<9){el.dataset.room=i;el.onclick=()=>{jump(i);el.blur()}}})
 function free(X,Z,margin=0){
- if(needsPass()&&X<25&&(Z>2.92||X<22))return false
- if(needsLocker()&&level(X,Z)<0)return false
+ if((needsPass()||wallet?.buzz!=null&&rentalDoor.travel<1)&&X<25&&(Z>2.92||X<22))return false
+ if((needsLocker()||slowSong()&&!demo.active)&&level(X,Z)<0)return false
  if(!sweepClear(X,Z))return false
  if(onDeck(x,z)?!onDeck(X,Z,-.12):onDeck(X,Z,.19))return false
  return clearFloor(X,Z,margin)
@@ -939,7 +941,7 @@ function visitStage(){
 function sit(){
  if(needsPass())return
  if(seat){[x,z,yaw]=returnPos;seat=null}
- else if(near){returnPos=[x,z,yaw];seat=near;({x,z,yaw}=seat);pitch=-.17}
+ else if(near&&!near.reserved){returnPos=[x,z,yaw];seat=near;({x,z,yaw}=seat);pitch=-.17}
 }
 /*HOCKEY*/
 /*DETAILS*/
@@ -947,6 +949,7 @@ function sit(){
 /*FRONT_DESK*/
 /*FRIENDS*/
 /*DEMO*/
+const attendant=snackWall?createService(friends):null
 /*LIMBO*/
 onkeydown=e=>{
  if(desk.paused){desk.key(e);return}
@@ -955,6 +958,8 @@ onkeydown=e=>{
  if(hockey.open||djPanel.open||printView.open||shop.open)return
  if(e.ctrlKey||e.metaKey||e.altKey)return
  if(limbo.joined){limbo.key(e);return}
+ if(!demo.active&&!e.repeat&&e.code==='KeyE'&&friends.slow.toggle())return
+ if(friends.slow.joined&&['Escape','KeyA','KeyD','KeyS','ArrowLeft','ArrowRight','ArrowDown'].includes(e.code))friends.slow.leave()
  if(friends.jamming&&!e.repeat&&['Escape','KeyE','KeyA','KeyD','KeyS','ArrowLeft','ArrowRight','ArrowDown'].includes(e.code)){
   friends.leaveJam()
   if(e.code==='Escape'||e.code==='KeyE')return
@@ -966,6 +971,7 @@ onkeydown=e=>{
  if(e.repeat)return
  if(/^Digit[1-9]$/.test(e.code))jump(Number(e.key)-1)
  if(e.code==='KeyF')sit()
+ if(e.code==='KeyV'&&!demo.active)lockers.toggleCamera()
  if(e.code==='KeyR'&&inStudio())openStudio()
  if(e.code==='KeyE'&&!hockey.start()&&!givePass()&&!lockers.use()&&!orderSnacks()&&!openPrint()&&!studioAction()&&!(e.shiftKey&&pullBottom())&&!openDoubleDoors())visitStage()
 
@@ -1008,12 +1014,13 @@ function frame(){
  const steps=Math.max(1,Math.ceil(Math.min(elapsed,1)/.05))
  for(let i=0;i<steps;i++)limbo.update(Math.min(elapsed,1)/steps)
  if(demo.active&&!limbo.joined)demo.update(dt)
+ if(!desk.visible())attendant?.update(Math.min(elapsed,.1))
  if(hockey.open){if(!limbo.active)friends.update(dt);hockey.update(dt);requestAnimationFrame(frame);return}
  spin.value=(clock.elapsedTime*.106)%(2*pi)
  for(const ball of balls)ball.rotation.y=-spin.value
  yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*1.85
  let turning=false,fall=0
- if(!friends.jamming&&!limbo.joined&&!demo.active&&!lockers.active&&!seat&&!pulling&&!desk.visible()){
+ if(!friends.jamming&&!friends.slow.joined&&!limbo.joined&&!demo.active&&!lockers.active&&!seat&&!pulling&&!desk.visible()){
  let f=key('KeyW')+key('ArrowUp')-key('KeyS')-key('ArrowDown'),s=key('KeyD')-key('KeyA')
  let speed=(key('ShiftLeft')||key('ShiftRight')?4.6:1.92)*dt/Math.max(1,Math.hypot(f,s))
  let dx=(cos(yaw)*s-sin(yaw)*f)*speed,dz=(-sin(yaw)*s-cos(yaw)*f)*speed
@@ -1050,19 +1057,22 @@ function frame(){
  near=null
  let closest=1.23
  for(const o of seats){
+  if(o.reserved)continue
   let distance=Math.hypot(o.x-x,o.z-z)
   if(distance<closest){closest=distance;near=o}
  }
  const prompt=hockey.near()?'E  ·  Play bubble hockey':snackHint()||admissionHint()||printHint()||studioHint()||doorHint()||(onDeck(x,z)?'E  ·  Return to rink':onDeck(x,z,1.45)?'E  ·  Go on stage':seat?'F  ·  Stand up':near?.bench?'F  ·  Sit on bench':near?'F  ·  Sit in booth':'')
  const jamHint=friends.jamming?'Jam Skate · Drag to orbit · Scroll to zoom · E to leave':playingCategory()==='JAM SKATE'&&level(x,z)===-D?'Skate up behind the last jam skater to join':''
- const message=lockers.active?lockers.hint():demo.active?demo.caption:fall?'You slipped! Getting back up…':prompt||lockers.hint()||jamHint
+ const message=lockers.active?lockers.hint():friends.slow.hint()||(demo.active?demo.caption:fall?'You slipped! Getting back up…':prompt||lockers.hint()||jamHint)
  if(msg.textContent!==message)msg.textContent=message
  eye+=((seat?1.17:1.62)+level(x,z)-eye)*(1-Math.exp(-dt*18))
  cam.position.set(x,eye-.86*fall,z);cam.rotation.set(pitch+.15*fall,yaw,.14*fall,'YXZ')
  if(limbo.joined)limbo.camera()
+ else if(friends.slow.joined)friends.slow.camera()
  else if(demo.active)demo.camera()
  else if(friends.jamming)friends.jamCamera()
  lockers.camera()
+ attendant?.camera(dt)
  desk.animate(clock.elapsedTime)
  // From this side of the closed doors the only sightline is into the ticket booth.
  interiorProps.visible=!(cam.position.x>25.12&&cam.position.z>3&&doorTravel===0&&project===original)

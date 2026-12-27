@@ -218,17 +218,18 @@ function begin(){
  if(!current){next();return}
  player.play().catch(()=>{play.textContent='Play'})
 }
-let catalog=[],past=[],future=[],requests=[],musicCategory='',guestPlaying=false
+let catalog=[],allSkateSongs=[],past=[],future=[],requests=[],musicCategory='ALL SKATE',guestPlaying=false
 function shuffleCategory(category){
- if(category==='ALL SKATE'){
+ if(category==='ALL SKATE'&&!allSkateSongs.length){
   musicCategory=category
   limbo.reset()
   friends.leaveJam()
+  friends.slow.end()
   updateHouseLights()
   refreshStudio()
   return
  }
- const selected=catalog.filter(song=>!category||song.category===category)
+ const selected=category==='ALL SKATE'?allSkateSongs.slice():catalog.filter(song=>!category||song.category===category)
  if(!selected.length){alert('No playable songs in this music folder.');return}
  player.pause();list=selected;musicCategory=category;failed=0
  past=[];future=[];requests=[]
@@ -256,6 +257,12 @@ scene.add(speedCourse)
 function playingCategory(){
  return musicCategory!=='ALL SKATE'&&!player.paused&&!player.ended&&!player.error?current?.category:null
 }
+function slowSong(){
+ return musicCategory!=='ALL SKATE'&&current?.category==='SLOW SKATE'&&!player.ended&&!player.error
+}
+function rinkEvent(){
+ return speedCourse.visible||playingCategory()==='GAME'||limbo.active||slowSong()
+}
 function updateHouseLights(){
  const category=playingCategory()
  speedCourse.visible=category==='SPEED SKATE'
@@ -264,6 +271,7 @@ function updateHouseLights(){
 }
 function spinSong(song,remember=true){
  if(!song)return
+ friends.slow.end()
  limbo.reset()
  guestPlaying=false
  guestNotice.textContent=''
@@ -300,7 +308,8 @@ function requestSong(song,now=false){
 }
 function queue(files,auto=false){
  if(!files.length)return
- player.pause();list=files;current=null;failed=0;musicCategory='';shuffle()
+ allSkateSongs=files.filter(song=>song.category?.toUpperCase()==='ALL SKATE')
+ player.pause();list=allSkateSongs.length?allSkateSongs.slice():files;current=null;failed=0;musicCategory='ALL SKATE';shuffle()
  past=[];future=[];requests=[]
  catalog=files.slice().sort((a,b)=>songLabel(a).localeCompare(songLabel(b)))
  buildLibrary();catalogTags(catalog)
@@ -331,7 +340,7 @@ async function discover(){
   locked=!!data.locked;hostCode=data.pin||''
   pairButton.hidden=!(locked||hostCode)
   pairButton.textContent=locked?'Pair music':'Pair code'
-  if(data.tracks?.length&&!current&&data.tracks.length!==list.length)queue(data.tracks)
+  if(data.tracks?.length&&!current&&data.tracks.length!==catalog.length)queue(data.tracks)
  }catch{}
 }
 pairButton.onclick=async()=>{

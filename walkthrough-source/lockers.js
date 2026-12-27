@@ -108,6 +108,16 @@ const lockers=(()=>{
  gearPart(key,new T.BoxGeometry(.015,.085,.012),0xffcd56,0,-.064,0)
  gearPart(key,new T.BoxGeometry(.03,.015,.012),0xffcd56,.011,-.1,0)
  let slot=null,time=0,actor=null,phase=0,lastX,lastZ
+ let follow
+ const cameraButton=document.createElement('button')
+ cameraButton.title='Switch between first-person and follow cameras'
+ document.querySelector('#bar').prepend(cameraButton)
+ function following(){return follow??needsLocker()}
+ function toggleCamera(){
+  follow=!following()
+  cameraButton.blur()
+ }
+ cameraButton.onclick=toggleCamera
  let bench,arrive,depart,back
  const nearRental=()=>x>longTop[0]&&x<longTop[0]+1.95&&Math.abs(z-longTop[2])<longTop[5]/2
  function nearest(){
@@ -125,12 +135,12 @@ const lockers=(()=>{
  function benchFor(s){
   let best
   for(const seat of seats){
-   if(!seat.bench)continue
+   if(!seat.bench||seat.reserved)continue
    for(const facing of [seat.yaw,seat.yaw+pi]){
     const offset=seat.depth/2+.36
     const stand={x:seat.x-offset*sin(facing),z:seat.z-offset*cos(facing)}
     const distance=Math.hypot(s.x-stand.x,s.z-stand.z)
-    if((!best||distance<best.distance)&&demo.clear(s,stand))best={...stand,facing,distance}
+    if((!best||distance<best.distance)&&demo.clear(s,stand))best={...stand,facing,distance,seat}
    }
   }
   return best
@@ -146,6 +156,7 @@ const lockers=(()=>{
   if(!s||wallet.cents<25)return false
   bench=benchFor(s)
   if(!bench){alert('No clear path to a bench. Try another locker.');return true}
+  bench.seat.reserved=true
   const walkTime=Math.max(.55,bench.distance/1.9)
   arrive=1.5+walkTime;depart=arrive+4.7;back=depart+walkTime
   slot=s;time=0
@@ -169,14 +180,18 @@ const lockers=(()=>{
  function release(){
   if(!actor)return
   actor.streetGear().wearSkates()
-  if(!demo.active&&actor.profile===desk.skater())actor.group.visible=false
+  if(!demo.active&&!friends.jamming&&!friends.slow.joined&&!limbo.joined&&actor.profile===desk.skater())actor.group.visible=false
   actor=null
  }
  function update(dt){
+  cameraButton.hidden=demo.active||friends.jamming||friends.slow.joined
+  const action=following()?'First person · V':'Follow cam · V'
+  if(cameraButton.textContent!==action)cameraButton.textContent=action
   const status=!wallet||slot?'':wallet.key?'Key #'+wallet.key:needsRental()?'Street shoes':needsLocker()?'Shoes · Carrying skates':''
   if(label.textContent!==status)label.textContent=status
-  if(actor&&(!needsLocker()||actor.profile!==desk.skater()))release()
-  if(!needsLocker()||desk.visible())return
+  const manualFollow=wallet&&following()&&!demo.active&&!friends.jamming&&!friends.slow.joined&&!limbo.joined
+  if(actor&&(actor.profile!==desk.skater()||!needsLocker()&&!manualFollow))release()
+  if((!needsLocker()&&!manualFollow)||desk.visible())return
   if(!actor){
    actor=friends.actorFor(desk.skater())
    lastX=x;lastZ=z
@@ -187,12 +202,13 @@ const lockers=(()=>{
   phase=(phase+travel/1.46)%1
   bubble.visible=false
   if(!demo.active||slot){
-   group.position.set(x,0,z);group.rotation.y=yaw+pi
-   pose(phase,travel>.0001?1:0,0,dt,0,{walking:true})
+   group.position.set(x,level(x,z),z);group.rotation.y=yaw+pi
+   pose(phase,travel>.0001?1:0,0,dt,0,{walking:level(x,z)>=0})
   }
   const gear=actor.streetGear()
   if(!slot){
-   gear.dress(wallet.carrying)
+   if(needsLocker())gear.dress(wallet.carrying)
+   else gear.wearSkates()
    return
   }
   const previous=time
@@ -241,6 +257,7 @@ const lockers=(()=>{
    shoe.position.lerp(new T.Vector3(i?.067:-.067,-slot.pitch/2+.01,-.23),ease(back,back+.95))
   })
   if(time>=back+2.6){
+   bench.seat.reserved=false
    wallet.key=slot.number;wallet.carrying=false
    changingLight.value.z=0
    slot.taken=true;slot.root.remove(coin,key);slot=null
@@ -261,7 +278,7 @@ const lockers=(()=>{
    }
   }else if(!demo.active){
    let d=0
-   if(!seat&&!pulling&&cam.zoom===1&&!nearKim()&&!document.querySelector('dialog[open]')){
+   if(following()&&!seat&&!pulling&&cam.zoom===1&&!nearKim()&&!document.querySelector('dialog[open]')){
     for(let n=.15;n<=2.56;n+=.15){
      if(!clearFloor(x+sin(yaw)*n,z+cos(yaw)*n))break
      d=n
@@ -269,11 +286,11 @@ const lockers=(()=>{
    }
    actor.group.visible=d>1
    if(actor.group.visible){
-    cam.position.set(x+sin(yaw)*d,1.83,z+cos(yaw)*d)
+    cam.position.set(x+sin(yaw)*d,level(x,z)+1.83,z+cos(yaw)*d)
     cam.rotation.set(pitch-.41,yaw,0,'YXZ')
    }
   }
  }
  msg.addEventListener('click',()=>{if(!demo.active)use()})
- return {use,update,hint,camera,nearest,get active(){return !!slot}}
+ return {use,update,hint,camera,toggleCamera,nearest,get active(){return !!slot}}
 })()

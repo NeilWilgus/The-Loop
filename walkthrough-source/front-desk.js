@@ -1,7 +1,7 @@
 const desk=(()=>{
  const roster=/*ROSTER*/[]
  const $=id=>document.getElementById(id),root=$('desk'),home=root.querySelector('.home'),layer=root.querySelector('.layer')
- let opening=true,screen='home',chosen=null,autoStart=false,attempted=false,manualPause=false,resuming=false,resumeZoom=1
+ let opening=true,screen='home',chosen=null,autoStart=false,automatic=false,attempted=false,manualPause=false,resuming=false,resumeZoom=1
  document.body.classList.add('atDesk')
  const switcher=document.createElement('button')
  const menu=document.createElement('button')
@@ -38,16 +38,19 @@ const desk=(()=>{
   dragging=false;keys.clear();glideX=glideZ=0
   resumeZoom=cam.zoom
   opening=resuming=true;autoStart=false;shape=''
-  $('deskDemo').checked=demo.active
-  $('deskDemo').disabled=lockers.active||limbo.joined
+  automatic=demo.active
+  $('automaticRink').disabled=!automatic&&(lockers.active||limbo.joined)
+  $('startRink').disabled=automatic&&(lockers.active||limbo.joined)
   $('pickRink').disabled=lockers.active
-  $('startRink').textContent='Resume skating'
+  $('startRink').textContent=automatic?'Free Roam':'Resume Free Roam'
+  $('automaticRink').textContent=automatic?'Resume Automatic Mode':'Automatic Mode'
   document.body.classList.add('atDesk');root.hidden=false;show('home')
   wash.visible=true
  }
  menu.onclick=$('limboMenu').onclick=$('hockeyMenu').onclick=mainMenu
  function picker(start=false){
   friends.leaveJam()
+  friends.slow.leave()
   if(!opening)demo.stop()
   autoStart=start
   if(document.pointerLockElement)document.exitPointerLock()
@@ -61,7 +64,7 @@ const desk=(()=>{
   const changed=selectWallet(chosen)
   if(!resuming||changed)jump(0)
   resuming=false
-  if($('deskDemo').checked)demo.start();else demo.stop()
+  if(automatic)demo.start();else demo.stop()
  }
  function choose(r){
   if(chosen!==r&&resuming)demo.stop()
@@ -90,7 +93,8 @@ const desk=(()=>{
  })
  $('deskBack').onclick=back;switcher.onclick=$('pickRink').onclick=()=>picker()
  $('optionsRink').onclick=()=>show('preferences');$('storyRink').onclick=()=>show('story')
- $('startRink').onclick=start
+ $('startRink').onclick=()=>{automatic=false;start()}
+ $('automaticRink').onclick=()=>{automatic=true;start()}
  $('deskGraphics').innerHTML=graphics.innerHTML
  for(const [id,control] of [['deskVolume',volumeKnob],['deskMouse',mouseSpeed],['deskGraphics',graphics]]){
   for(const type of ['input','change'])$(id).addEventListener(type,()=>{
@@ -135,7 +139,9 @@ const desk=(()=>{
    const r=roster[Number(e.code.slice(-1))-1];if(r)choose(r)
   }else if(e.code==='Escape'||e.code==='Backspace')back()
   else if(screen==='home'){
-   if(e.code==='Enter'&&!e.target.matches('button'))start()
+   if(e.code==='Enter'&&!e.target.matches('button')){
+    if(resuming)start();else $('startRink').click()
+   }
    if(e.code==='KeyC'&&!$('pickRink').disabled)picker()
    if(e.code==='KeyM')toggle()
    if(e.code==='KeyN')$('titleNext').click()

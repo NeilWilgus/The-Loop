@@ -1,11 +1,11 @@
 const demo=(()=>{
  const button=document.createElement('button'),panel=document.querySelector('#hockey')
- button.textContent='Demo · T'
- button.title='Watch your skater explore and spend their in-game cash at Eddie’s'
+ button.textContent='Automatic Mode · T'
+ button.title='Watch your skater explore and spend their in-game cash at the snack bar'
  button.setAttribute('aria-pressed','false')
  document.querySelector('#bar').prepend(button)
  const food=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshBasicMaterial({color:0xffcb59}))
- let actor=null,steps=[],path=[],step,elapsed,phase,time,lane,caption,following
+ let actor=null,steps=[],path=[],step,elapsed,phase,time,lane,caption,following,onBreak=false
  let gaze=0,interest,lookUntil,lookAgain
  const counter={x:snackView[0],z:snackView[1]}
  function visibleAngle(target){
@@ -34,18 +34,29 @@ const demo=(()=>{
  const walk=(x,z,label)=>({x,z,label})
  const wait=(label,duration,facing,action)=>({label,duration,facing,action})
  const ramp=[walk(21.6,rampZ-1.6,'Heading to the ramp'),walk(rampEnd,rampZ,'At the ramp'),walk(R-.5,rampZ,'Rolling onto the rink')]
+ function watchSlowSkate(){
+  steps=[]
+  if(level(x,z)<0)steps.push(walk(R-.65,rampZ,'Leaving the rink'),walk(rampEnd,rampZ,'Leaving the rink'))
+  steps.push(walk(21.5,59.5,'Heading to the sidelines'),wait('Watching Slow Skate',0,pi/2,'watch'))
+ }
  function outing(){
+  onBreak=false
+  if(slowSong()&&!friends.slow.hasMatch(actor.profile.name))return watchSlowSkate()
   lane=friends.demoLane(actor)
-  const bathroom=['Michelle','Rhonda','Stephanie'].includes(actor.profile.name)?12.5:7.75
-  steps.push(
-   walk(22.67,18.12,'Heading to the arcade'),wait('Bubble hockey',25,-2.079,'hockey'),
-   walk(21,23.5,'Heading to the ramp'),...ramp,walk(lane.x,lane.z,'Rolling onto the rink'),
+  if(level(x,z)>=0)steps.push(...ramp)
+  steps.push(walk(lane.x,lane.z,'Rolling onto the rink'),
    {label:'Skating',action:'lap'},walk(R-.5,rampZ,'Leaving the rink'),walk(rampEnd,rampZ,'Leaving the rink'),
-   walk(21,23.5,'Heading to the DJ booth'),walk(7,23.5,'Heading to the DJ booth'),
-   walk(2.9,24.03,'Visiting the DJ booth'),wait('At the mixer',6,-2.76,'dj'),
-   walk(10.92,9.58,'Visiting Eddie'),wait('At the counter',3,places[10][2],'order'),
-   walk(3.12,bathroom,'Restroom break'),wait('Restroom break',4,-pi/2),
-   walk(7.2,8.35,'Browsing the showcase'),wait('Checking out the shirts',4,0))
+   {...walk(21,23.5,'Leaving the rink'),action:'break'})
+ }
+ function takeBreak(){
+  const roll=Math.random()
+  const bathroom=['Michelle','Rhonda','Stephanie'].includes(actor.profile.name)?12.5:7.75
+  if(roll<.1)steps.push(walk(22.67,18.12,'Heading to the arcade'),wait('Bubble hockey',25,-2.079,'hockey'))
+  else if(roll<.4)steps.push(walk(10.92,9.58,'Visiting Amy'),wait('At the counter',3,places[10][2],'order'))
+  else if(roll<.7)steps.push(walk(7,23.5,'Heading to the DJ booth'),walk(2.9,24.03,'Visiting the DJ booth'),wait('At the mixer',6,-2.76,'dj'))
+  else if(roll<.85)steps.push(walk(3.12,bathroom,'Restroom break'),wait('Restroom break',4,-pi/2))
+  else steps.push(walk(7.2,8.35,'Browsing the showcase'),wait('Checking out the shirts',4,0))
+  steps.push(walk(21,23.5,'Heading to the ramp'))
  }
  // Search only when the straight walk is blocked. Shorten the grid route to
  // unobstructed sight lines so the character doesn't turn at every tile.
@@ -79,6 +90,7 @@ const demo=(()=>{
  function start(){
   if(actor||!desk.skater()||desk.visible()||pulling||document.querySelector('dialog[open]'))return
   friends.leaveJam()
+  friends.slow.leave()
   if(seat)sit()
   if(onDeck(x,z))visitStage()
   if(document.pointerLockElement)document.exitPointerLock()
@@ -86,31 +98,39 @@ const demo=(()=>{
   actor=friends.actorFor(desk.skater())
   actor.bubble.visible=false
   document.body.classList.add('demo')
-  button.textContent='Stop demo · T';button.setAttribute('aria-pressed','true')
-  time=phase=gaze=lookAgain=lookUntil=0;step=null;steps=[];interest=null
-  if(needsPass())steps.push(walk(24.18,1.59,'Going to Kim'),wait('Handing over the free pass',2,1.53,'pass'))
-  if(needsPass()||x>25||x>22&&z<3)steps.push(walk(27,10,'Entering the rink'),wait('Opening the doors',1.7,pi/2,'doors'),walk(23.5,10,'Entering the rink'))
+  button.textContent='Free Roam · T';button.setAttribute('aria-pressed','true')
+  time=phase=gaze=lookAgain=lookUntil=0;step=null;steps=[];interest=null;onBreak=false
+  if(wallet.pass&&ticketDesk&&(x>25||x>22&&z<2.92)){
+   wallet.checkIn=true
+   showAdmission()
+  }
+  if(needsPass())steps.push(walk(24.18,1.59,'Going to Kim'),wait('Handing over the free pass',1,1.53,'pass'))
+  if(needsPass()||wallet.buzz!=null){
+   const {x:doorX,z:doorZ}=rentalDoor
+   steps.push(wait('Waiting for Kim to buzz you in',0,pi,'buzz'),
+    walk(doorX,doorZ-.55,'Kim buzzed you in'),walk(doorX,doorZ+1.4,'Entering Skate Rental'))
+  }else if(x>25||x>22&&z<3)steps.push(walk(27,10,'Entering the rink'),wait('Opening the doors',1.7,pi/2,'doors'),walk(23.5,10,'Entering the rink'))
   if(needsRental())steps.push(walk(23.25,8.19,'Skate rental'),wait('Picking up rentals',1.2,pi/2,'rent'))
   if(needsLocker()){
    const slot=lockers.nearest()
    if(!slot){stop();alert('No free lockers available.');return}
    steps.push(walk(slot.x,slot.z,'Walking to the lockers'),wait('Changing into skates',0,-slot.a,'locker'))
   }
-  if(level(x,z)<0)steps.push(walk(R-.5,rampZ,'Leaving the rink'),walk(rampEnd,rampZ,'Leaving the rink'),walk(21,23.5,'Heading to the arcade'))
-  caption='Starting demo'
+  caption='Starting Automatic Mode'
  }
  function stop(){
   if(!actor)return
+  friends.slow.leave()
   jamOrbit.reset()
   actor.group.visible=false;food.removeFromParent()
   document.body.classList.remove('demo')
-  actor=null;keys.clear();pitch=-.08
-  button.textContent='Demo · T';button.setAttribute('aria-pressed','false')
+  actor=null;lane=null;keys.clear();pitch=-.08
+  button.textContent='Automatic Mode · T';button.setAttribute('aria-pressed','false')
  }
  function fail(){
-  console.error('Demo could not complete',step.label,x,z)
+  console.error('Automatic Mode could not complete',step.label,x,z)
   stop()
-  alert('Demo stopped: could not complete '+step.label+'. You have control.')
+  alert('Automatic Mode stopped: could not complete '+step.label+'. You have control.')
  }
  function advance(){
   food.removeFromParent()
@@ -128,17 +148,37 @@ const demo=(()=>{
  function order(){
   if(!inServiceArea())return fail()
   const options=[0,1,2].filter(i=>snackMenu[i][1]<=wallet.cents)
-  if(!options.length){caption='Out of cash · Just saying hi to Eddie';return}
+  if(!options.length){caption='Out of cash · Just saying hi to Amy';return}
   const item=options[Math.floor(Math.random()*options.length)]
-  if(!buySnacks(snackMenu.map((_,i)=>Number(i===item))))return fail()
-  const [name,cost]=snackMenu[item]
-  caption=`Eating ${name.toLowerCase()} · ${priceText(cost)} · ${priceText(wallet.cents)} left`
-  step.duration=8
+  const visit=step
+  if(!buySnacks(snackMenu.map((_,i)=>Number(i===item)),()=>{
+   if(step!==visit||!actor)return
+   step.duration=elapsed+5
+   actor.body.add(food)
+   caption='Eating '+snackMenu[item][0].toLowerCase()+' · '+priceText(wallet.cents)+' left'
+  }))return
+  step.duration=Infinity
+  caption='Waiting for '+snackMenu[item][0].toLowerCase()
   food.scale.set(...[[.068,.085,.015],[.032,.096,.03],[.032,.035,.006]][item])
   food.material.color.set([0xff9c36,0xc66737,0xffcb59][item])
-  actor.body.add(food)
+ }
+ function recall(){
+  if(!onBreak)return
+  if(panel.open)panel.close()
+  food.removeFromParent()
+  steps=[];step=null;onBreak=false
  }
  function update(dt){
+  if(lane?.paired)return
+  if(lane?.rejoin){
+   steps.unshift(walk(lane.routeX,lane.routeZ,'Rejoining the rink'),step)
+   lane.rejoin=false;step=null
+  }
+  if(rinkEvent())recall()
+  if(slowSong()&&!friends.slow.hasMatch(actor.profile.name)&&(step?.action==='lap'||steps.some(s=>s.action==='lap'))){
+   watchSlowSkate()
+   step=null
+  }
   if(!step)advance()
   if(!actor)return
   if(step.action==='locker'){
@@ -159,7 +199,8 @@ const demo=(()=>{
    friends.move(lane,dt)
    x=lane.x;z=lane.z;heading=lane.yaw+pi
    caption=lane.fall?'Getting back up':lane.jam?'Jam skating':speedCourse.visible?'Speed skating':'Skating · Lap '+Math.min(2,lane.laps+1)
-   done=!lane.fall&&lane.laps>=2&&lane.distance<lane.length/2
+   done=!rinkEvent()&&!lane.fall&&lane.laps>=2&&lane.distance<lane.length/2
+   if(done)onBreak=true
   }else if(path.length){
    const p=path[0],dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz)
    speed=level(x,z)<0?3.65:1.82
@@ -177,7 +218,7 @@ const demo=(()=>{
    if(food.parent){
     bite=.72+.28*cos((elapsed-2.5)*pi)
    }else if(step.action==='dj'||step.action==='order'||step.action==='pass')reach=.73+.23*sin(elapsed*3)
-   done=elapsed>=step.duration
+   done=step.action==='watch'?!slowSong():step.action==='buzz'?wallet.buzz===0&&rentalDoor.travel===1:elapsed>=step.duration
   }
   if(heading!==undefined)yaw+=Math.atan2(sin(heading-yaw),cos(heading-yaw))*(1-Math.exp(-dt*7))
   pitch+=((step.action==='dj'?-.43:step.label.includes('shirts')?.3:-.12)-pitch)*(1-Math.exp(-dt*5))
@@ -194,6 +235,7 @@ const demo=(()=>{
   following=!!food.parent||time%18<10
   if(done){
    if(skating)jamOrbit.reset()
+   if(step.action==='break')takeBreak()
    step=null
   }
  }
@@ -236,5 +278,5 @@ const demo=(()=>{
   if(e.target===view&&jamView()&&e.button===0)return
   if(actor&&!limbo.joined&&!lockers.active&&(e.target===view||e.target.closest('[data-room],#look,#pass,#msg')))stop()
  },true)
- return {start,stop,update,camera,food,clear,get jamView(){return jamView()},get active(){return !!actor},get caption(){return caption+' · T to take over'}}
+ return {start,stop,update,camera,recall,clear,get skatingLane(){return actor&&step?.action==='lap'?lane:null},get jamView(){return jamView()},get active(){return !!actor},get caption(){return caption+' · T to take over'}}
 })()

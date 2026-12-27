@@ -1,16 +1,20 @@
 const lobbyShift=6*.3048
 const wallets=new Map(),walletHUD=document.querySelector('#wallet'),passButton=document.querySelector('#pass')
 const bypassAdmission=new URLSearchParams(location.search).get('admission')!=='1'
+const admissionNotice=document.createElement('span')
 if(bypassAdmission){
- const notice=document.createElement('span')
- notice.id='debugAdmission';notice.textContent='DEBUG: no ticket required'
- document.querySelector('#bar').append(notice)
+ admissionNotice.id='debugAdmission';admissionNotice.textContent='DEBUG: no ticket required'
+ document.querySelector('#bar').append(admissionNotice)
 }
 let wallet=null,welcomeUntil=0
 function needsLocker(){return !!wallet&&!wallet.key&&!wallet.skipLocker}
 function needsRental(){return needsLocker()&&!wallet.carrying}
 function spendingCash(){return wallet.cents-(needsLocker()?25:0)}
-function needsPass(){return !bypassAdmission&&!!(wallet?.pass&&ticketDesk)}
+function needsPass(){return !!(wallet?.pass&&ticketDesk&&(!bypassAdmission||wallet.checkIn))}
+function showAdmission(){
+ admissionNotice.hidden=!!wallet.checkIn
+ passButton.hidden=!needsPass()
+}
 function nearKim(){return ticketDesk&&x>ticketDesk.X&&x<=ticketDesk.X+2.35&&Math.abs(z-ticketDesk.Z)<1.15}
 function selectWallet(skater){
  if(!wallets.has(skater))wallets.set(skater,{name:skater.name,pass:true,cents:400,orders:[],carrying:skater.skates!=='Rental',key:null,skipLocker:false})
@@ -20,20 +24,42 @@ function selectWallet(skater){
  walletHUD.hidden=false
  passButton.querySelector('img').src=printFaces.find(m=>m.userData.print.name==='FreePass.png').userData.print.src
  document.querySelector('#balance').textContent='$'+(wallet.cents/100).toFixed(2)
- passButton.hidden=!needsPass()
+ showAdmission()
  return true
 }
 function givePass(){
  if(!needsPass()||!nearKim())return false
  wallet.pass=false
+ wallet.buzz=1.2
  passButton.hidden=true
- welcomeUntil=performance.now()+7500
+ connectMeters()
  return true
+}
+function updateAdmission(dt){
+ if(wallet?.buzz==null)return
+ if(wallet.buzz>0){
+  wallet.buzz=Math.max(0,wallet.buzz-dt)
+  if(wallet.buzz)return
+  if(masterGain){
+   const tone=context.createOscillator(),gain=context.createGain(),now=context.currentTime
+   tone.type='sawtooth';tone.frequency.value=115
+   gain.gain.setValueAtTime(.14,now)
+   gain.gain.exponentialRampToValueAtTime(.001,now+.55)
+   tone.connect(gain).connect(masterGain)
+   tone.start();tone.stop(now+.55)
+  }
+ }
+ if(x<25&&z>rentalDoor.z+1.25){
+  delete wallet.buzz
+  welcomeUntil=performance.now()+2500
+ }
 }
 passButton.onclick=()=>{if(!givePass())jump(28);passButton.blur()}
 function admissionHint(){
  if(!wallet)return ''
- if(performance.now()<welcomeUntil)return 'Kim: “Thanks, '+wallet.name+'! Welcome to The Loop!”   ·   Go left through the opening to skate rental.'
+ if(wallet.buzz>0)return 'Kim: “Thanks, '+wallet.name+'! Let me buzz you in.”'
+ if(wallet.buzz===0)return 'Kim buzzed you in! Go through the door beside her window to Skate Rental.'
+ if(performance.now()<welcomeUntil)return 'Kim: “Welcome to The Loop, '+wallet.name+'!”'
  if(!needsPass())return ''
  const close=nearKim(),label=close?'Give pass (E)':'Go to Kim'
  const caption=passButton.querySelector('span')

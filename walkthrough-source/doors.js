@@ -1,3 +1,37 @@
+const rentalDoor=(()=>{
+ const opening=doors.find(d=>d.name==='Door 80')
+ const X=opening?(opening.x+opening.u)/2:23.5,Z=opening?.y??3
+ const width=opening?opening.u-opening.x-.08:.92
+ const hinge=new T.Group()
+ hinge.name='Skate rental admission door'
+ hinge.position.set(X-width/2,0,Z)
+ const hit={x:X,z:Z,w:width/2,d:.04,c:1,s:0}
+ if(opening&&ticketDesk){
+  const panel=(w,h,d,y,finish)=>{
+   const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material(finish,'furniture'))
+   mesh.position.set(width/2,y,0)
+   hinge.add(mesh)
+  }
+  panel(width,2.08,.05,1.06,pine)
+  panel(width-.1,.2,.057,.14,'#968568')
+  panel(width-.15,.065,.09,.98,'#c79554')
+  const label=new T.Mesh(new T.PlaneGeometry(width-.14,.19),material(sign('SKATE RENTAL'),'glow'))
+  label.position.set(width/2,1.56,-.03);label.rotation.y=pi
+  hinge.add(label);scene.add(hinge);solid.push(hit)
+ }
+ let travel=0
+ function swing(dt){
+  hinge.visible=!bypassAdmission||!!wallet?.checkIn
+  const occupied=Math.abs(x-X)<width/2+.2&&z>Z-.25&&z<Z+width+.25
+  const open=wallet?.buzz===0||travel>0&&occupied
+  travel=hinge.visible?clamp01(travel+(open?dt/.85:-dt/1.2)):0
+  hinge.rotation.y=-pi/2*T.MathUtils.smoothstep(travel,0,1)
+  hit.c=cos(hinge.rotation.y);hit.s=-sin(hinge.rotation.y)
+  hit.x=hinge.visible?hinge.position.x+hit.w*hit.c:-10
+  hit.z=Z+hit.w*hit.s
+ }
+ return {x:X,z:Z,swing,get travel(){return travel}}
+})()
 // The two slabs swing onto the lobby tile. The carpet side is the normal exit.
 const doorLeaves=[]
 let doorTravel=0,doorHold=0,openedSide=0
@@ -9,7 +43,7 @@ function registerDoor(item,matrix,key){
  solid.push(hit)
 }
 function bottomEdge(){
- if(needsPass()||doorTravel>0||seat||x<=25||x>26.28||Math.abs(z-10)>1.16||sin(yaw)<.48)return 0
+ if(needsPass()||wallet?.buzz!=null||doorTravel>0||seat||x<=25||x>26.28||Math.abs(z-10)>1.16||sin(yaw)<.48)return 0
  const d=(x-25)/sin(yaw),target=z-d*cos(yaw)
  if(Math.abs(target-10)>1.19||pitch> -Math.min(1.16,Math.atan2(eye-.46,d)))return 0
  return target<=10?1:-1
@@ -23,7 +57,7 @@ function pullBottom(){
  return true
 }
 function nearDoubleDoors(){
- return !needsPass()&&!seat&&!pulling&&Math.abs(x-25)<=4&&Math.abs(z-10)<1.55&&
+ return !needsPass()&&wallet?.buzz==null&&!seat&&!pulling&&Math.abs(x-25)<=4&&Math.abs(z-10)<1.55&&
   (Math.abs(x-25)<1.35||(x>25?sin(yaw):-sin(yaw))>.55)
 }
 function openDoubleDoors(){
@@ -41,6 +75,8 @@ function doorHint(){
  return 'E · Open double doors'+(bottomEdge()?'   /   Shift + E · Pull bottom edge':'')
 }
 function swingDoors(dt){
+ updateAdmission(dt)
+ rentalDoor.swing(dt)
  const approach=x>23.74&&x<25&&Math.abs(z-10)<1.28
  const occupied=x>24.35&&x<26.63&&Math.abs(z-10)<1.52
  if(!doorTravel&&!pulling&&approach)openedSide=0

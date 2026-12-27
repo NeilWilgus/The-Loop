@@ -16,6 +16,8 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
   assert.equal(await page.locator('#due').textContent(),'Total $3.50')
   await page.click('#buy')
   assert.deepEqual(await page.evaluate(()=>[wallet.cents,wallet.orders.length]),[50,1])
+  assert.equal(await page.evaluate(()=>shop.open||orderSnacks()),false)
+  await page.evaluate(()=>{for(let j=0;j<2000&&attendant.busy;j++)attendant.update(.05);orderSnacks()})
   assert.equal(await page.getByRole('button',{name:'Add Chips',exact:true}).isEnabled(),true)
   assert.equal(await page.getByRole('button',{name:'Add Slushie',exact:true}).isDisabled(),true)
   assert.deepEqual(errors,[])

@@ -4,7 +4,7 @@ const jamOrbit=(()=>{
   angle=Math.atan2(-1.9,4.9);height=2.35;distance=Math.hypot(4.9,1.9)
  }
  reset()
- function active(){return friends.jamming||demo.jamView}
+ function active(){return friends.jamming||friends.slow.joined||demo.jamView}
  function rotate(e){
   angle-=e.movementX*sensitivity*2
   height=T.MathUtils.clamp(height+e.movementY*sensitivity*3,-D+.35,H-.45)
@@ -16,8 +16,7 @@ const jamOrbit=(()=>{
   distance=T.MathUtils.clamp(distance*Math.exp(delta*.0015),1.6,10)
  },{passive:false})
  view.addEventListener('dblclick',()=>{if(active())reset()})
- function camera(){
-  const X=x-sin(yaw)*1.8,Z=z-cos(yaw)*1.8
+ function camera(X=x-sin(yaw)*1.8,Z=z-cos(yaw)*1.8){
   const dx=sin(yaw+angle),dz=cos(yaw+angle)
   // Keep the viewpoint inside the rink as the line rounds the ends.
   let radius=0
@@ -96,8 +95,8 @@ const friends=(()=>{
   else logoArt.addEventListener('load',addLogo,{once:true})
   return map
  }
- function makeSkater(profile){
-  const data=models[profile.name],geometry=new T.BufferGeometry()
+ function makeSkater(profile,data=models[profile.name]){
+  const geometry=new T.BufferGeometry()
   const buffer=bytes(data.vertices),floats=new T.InterleavedBuffer(new Float32Array(buffer),9)
   const packed=new T.InterleavedBuffer(new Uint8Array(buffer),36)
   geometry.setAttribute('position',new T.InterleavedBufferAttribute(floats,3,0))
@@ -169,7 +168,7 @@ const friends=(()=>{
   group.name=profile.name;body.rotation.x=-pi/2;body.scale.setScalar(data.scale)
   if(data.proportions)body.scale.fromArray(data.proportions)
   shadow.position.y=.012;group.add(body,shadow,bubble);scene.add(group)
-  function pose(phase,stride,reach,dt,boost,{walking=false,bite=0,sequence=null,turn=null,jam=false,rearCross=backCross,fall=0}={}){
+  function pose(phase,stride,reach,dt,boost,{walking=false,bite=0,sitting=0,sequence=null,turn=null,jam=false,rearCross=backCross,fall=0}={}){
    if(fall){
     phase=fall;stride=1;boost=reach=0;turn=null;sequence=data.fall
    }
@@ -205,6 +204,14 @@ const friends=(()=>{
      pos.lerp(pivot.fromArray(data.eating[j]),bite)
      q.slerp(end.fromArray(data.eating[j],3),bite)
     }
+    if(sitting){
+     // The midpoint of the shoe-changing animation is seated upright. Keep the arms free to eat.
+     const seated=data.lacing[(data.lacing.length-1)/2]
+     if(j>=10){
+      pos.lerp(pivot.fromArray(seated[j]),sitting)
+      q.slerp(end.fromArray(seated[j],3),sitting)
+     }else pos.z+=(seated[1][2]-data.rest[1][2])*sitting
+    }
     // Rotate around the rest joint, then translate it to the sampled Blender pose.
     pos.sub(pivot.fromArray(rest).applyQuaternion(q))
     bones[j].compose(pos,q,one)
@@ -225,6 +232,26 @@ const friends=(()=>{
    const angle=Math.acos(T.MathUtils.clamp((1.12-height/data.scale)/.456,-1,1))
    pose(angle/pi,1,0,0,0,{sequence:data.holds})
    return new T.Vector3(.275,0,.664).applyMatrix4(bones[data.hand]).multiplyScalar(data.scale)
+  }
+  function linkHand(side,target){
+   const first=side<0?4:7
+   const shoulder=new T.Vector3().fromArray(data.rest[first]).applyMatrix4(bones[first])
+   const palm=body.worldToLocal(target.clone())
+   const axis=palm.clone().sub(shoulder),length=axis.length()
+   axis.normalize()
+   // Bend the elbow down and slightly out, keeping the two palms on the same world point.
+   const bend=new T.Vector3(.4*side,.55,-1)
+   bend.addScaledVector(axis,-bend.dot(axis)).normalize()
+   const along=(length*length+.214**2-.26**2)/(2*Math.max(.001,length))
+   const elbow=shoulder.clone().addScaledVector(axis,along).addScaledVector(bend,Math.sqrt(Math.max(0,.214**2-along**2)))
+   const restElbow=new T.Vector3().fromArray(data.rest[first+1])
+   const restPalm=new T.Vector3(side*.277,0,.665)
+   const upper=new T.Vector3().fromArray(data.rest[first])
+   q.setFromUnitVectors(pivot.subVectors(restElbow,upper).normalize(),pos.subVectors(elbow,shoulder).normalize())
+   bones[first].compose(shoulder.sub(upper.applyQuaternion(q)),q,one)
+   q.setFromUnitVectors(pivot.subVectors(restPalm,restElbow).normalize(),pos.subVectors(palm,elbow).normalize())
+   bones[first+1].compose(elbow.sub(restElbow.applyQuaternion(q)),q,one)
+   bones[first+2].compose(palm.sub(restPalm.applyQuaternion(q)),q,one)
   }
   // Match the shader's three bone weights, including hair, glasses and clothing.
   function clearance(){
@@ -253,7 +280,7 @@ const friends=(()=>{
    if(!gear)gear=makeStreetGear(body,data,bones)
    return gear
   }
-  return {profile,group,body,pose,bend,lace,hold,clearance,glance,eye,bubble,streetGear,height:data.scale*1.74,hand:bones[data.hand]}
+  return {profile,group,body,pose,bend,lace,hold,linkHand,clearance,glance,eye,bubble,streetGear,height:data.scale*1.74,hand:bones[data.hand]}
  }
 
  const center=(L+R)/2,north=N+(R-L)/2,south=S-(R-L)/2,straight=south-north
@@ -273,11 +300,8 @@ const friends=(()=>{
   return [center+side*((first?offset:-offset)+radius*cos(a)),endZ-side*radius*sin(a),yaw+a]
  }
  const studio=[2.9,24.03,'DJ booth',3.36,25.18,16]
- const game=[1.3,19.38,'Arcade',.5,19.5,13]
- const snacks=[10.92,9.58,'Concessions',...counterPoint(2.56,-.52),10]
- const hall=[21,23.5],crossing=[7,23.5],door=[3.2,23.5],aisle=[7,18.12],corner=[7,9.5],booths=[9.25,9.6]
- const route=[[21,rampZ],hall,crossing,door,studio,door,crossing,aisle,[2,18.12],game,
-  [2,18.12],aisle,corner,booths,snacks,booths,corner,aisle,crossing,hall,[21,rampZ]]
+ const hall=[21,23.5],crossing=[7,23.5],door=[3.2,23.5],aisle=[7,18.12],corner=[7,9.5]
+ const route=[[21,rampZ],hall,crossing,door,studio,door,crossing,hall,[21,rampZ]]
  function clearPath(from,to){
   const dx=to[0]-from[0],dz=to[1]-from[1],steps=Math.ceil(Math.hypot(dx,dz)/.08)
   for(let i=0;i<=steps;i++){
@@ -300,6 +324,7 @@ const friends=(()=>{
   lane.offset=0
   lane.boost=0
   lane.exit=length-.58*radius
+  lane.stamina=100+Math.random()*200
   lane.path=[...route,lap(lane,2).slice(0,2)]
   lane.canVisit=visits&&clearPath(lap(lane,lane.exit),route[0])&&clearPath(route.at(-1),lane.path.at(-1))
   ;[lane.x,lane.z,lane.yaw]=lap(lane,lane.distance)
@@ -341,6 +366,108 @@ const friends=(()=>{
   return lane
  })
  const racers=[...lanes,...guestLanes],crowd=[...racers,guard]
+ const dining=seats.filter(s=>!s.bench)
+ const games=[[1.3,19.38,'Arcade',.5,19.5,18],[1.34,17.25,'Arcade',.5,17.25,18],
+  [2,16.07,'Arcade',2,15.25,18],[23.45,21.25,'Arcade',24.25,21.25,18]]
+ function socialRoute(chair,side,game){
+  const order=[side?10.12:10.92,9.58,'Concessions',...counterPoint(2.56,-.52),4]
+  const edge=[chair.x+1.05*cos(chair.yaw),chair.z-1.05*sin(chair.yaw)]
+  const meal=[...edge,'Eating',edge[0]-sin(chair.yaw),edge[1]-cos(chair.yaw),19]
+  const approach=side?[corner,[7,12.2]]:[]
+  const back=side?[[7,12.2]]:[order.slice(0,2),corner]
+  const arcade=game[0]>20?[crossing,hall,game,hall]:[[2,18.12],game,[2,18.12],aisle,crossing,hall]
+  return [route[0],hall,crossing,aisle,corner,order,...approach,meal,...back,aisle,...arcade,route[0]]
+ }
+ const tables=[]
+ for(let i=0;i<4&&i+1<dining.length;i+=2){
+  const chairs=[dining[i+1],dining[i]]
+  const paths=chairs.map((chair,side)=>socialRoute(chair,side,games[i+side]))
+  if(paths.every(path=>path.every((p,j)=>!j||clearPath(path[j-1],p))))tables.push({chairs,paths,members:[]})
+ }
+ let outingNumber=0
+ function invite(table){
+  if(table.members.length||table.chairs.includes(seat))return
+  // Skipping a tired skater for one outing shouldn't send them to the back of the queue.
+  const available=list=>list.filter(l=>l.canVisit&&!l.chair&&l.point<0&&l!==lanes[turn])
+   .sort((a,b)=>(a.lastOuting||0)-(b.lastOuting||0))[0]
+  const regular=available(lanes),guest=available(guestLanes)
+  if(!regular||!guest)return
+  outingNumber++
+  table.members=[regular,guest]
+  table.members.forEach((lane,i)=>{
+   lane.lastOuting=outingNumber
+   lane.table=table
+   lane.chair=table.chairs[i]
+   lane.chair.reserved=true
+   lane.path=[...table.paths[i],lane.path.at(-1)]
+   lane.snack=lane.snack===undefined?Math.floor(Math.random()*3):(lane.snack+1+Math.floor(Math.random()*2))%3
+  })
+ }
+ const rests=[]
+ for(const chair of seats){
+  if(!chair.bench)continue
+  const offset=chair.depth/2+.36
+  const edge=[chair.x-offset*sin(chair.yaw),chair.z-offset*cos(chair.yaw)]
+  const approach=[route[0][0],edge[1]]
+  if(clearPath(route[0],approach)&&clearPath(approach,edge))rests.push({chair,approach,edge})
+ }
+ function rest(lane){
+  if(racers.filter(l=>l.chair?.bench).length>=2)return
+  const free=rests.filter(({chair})=>!chair.reserved&&chair!==seat&&
+   !seats.some(s=>(s===seat||s.reserved)&&Math.hypot(s.x-chair.x,s.z-chair.z)<1.2))
+  if(!free.length)return
+  const {chair,approach,edge}=free[Math.floor(Math.random()*free.length)]
+  lane.chair=chair;chair.reserved=true
+  lane.path=[route[0],approach,[...edge,'Resting',2*edge[0]-chair.x,2*edge[1]-chair.z,12+Math.random()*8],
+   approach,route[0],lane.path.at(-1)]
+  lane.point=0
+ }
+ function endVisit(lane){
+  if(lane.chair)lane.chair.reserved=false
+  if(lane.table)lane.table.members=lane.table.members.filter(m=>m!==lane)
+  if(lane===visitor)visitor=null
+  lane.table=lane.chair=null
+  lane.path=[...route,lane.path.at(-1)]
+  lane.carrying=lane.returning=lane.watching=false
+  lane.stamina=180+Math.random()*140
+ }
+ function recall(lane,dt){
+  if(lane.point<0){
+   if(lane.table)endVisit(lane)
+   return
+  }
+  lane.carrying=false
+  if(lane.sitting){
+   lane.activity='Standing up'
+   lane.stop=lane.sitting+dt
+   return
+  }
+  // Keep the ramp and rink re-entry point, skipping any remaining stops with a clear shortcut.
+  const path=lane.path.slice(lane.point,-1).map(p=>p.slice(0,2))
+  let from=[lane.x,lane.z]
+  const back=[]
+  while(path.length){
+   const i=path.findLastIndex(p=>clearPath(from,p))
+   from=path.splice(0,Math.max(0,i)+1).at(-1)
+   back.push(from)
+  }
+  lane.path=[...back,lane.path.at(-1)]
+  lane.returning=true;lane.stop=0;lane.point=0
+  if(lane.chair)lane.chair.reserved=false
+ }
+ function gatherForLimbo(){
+  slow.end()
+  for(const lane of racers){
+   if(lane.point<0&&!lane.table)continue
+   endVisit(lane)
+   lane.point=-1;lane.stop=lane.sitting=0
+   lane.activity='Skating'
+   ;[lane.x,lane.z,lane.yaw]=lap(lane,lane.distance)
+   lane.bodyX=lane.routeX=lane.x;lane.bodyZ=lane.routeZ=lane.z
+   lane.food?.removeFromParent();lane.food=null
+   if(lane.actor)lane.actor.group.userData.activity=lane.activity
+  }
+ }
  const booth=[2,23.75,'DJ booth',3.36,25.18,19]
  const staffDoor=[[7,9.5],[8,8],[9.02,7.6],[9.15,7.25],[9.15,6.2],[10.15,6],[10.15,5.6],[10.5,5],[9,3]]
  guard.path=[route[0],hall,crossing,door,booth,door,crossing,aisle,...staffDoor,
@@ -390,13 +517,22 @@ const friends=(()=>{
   }else if(++lane.point===lane.path.length){
    lane.point=-1;lane.distance=2
    if(lane===guard)lane.laps=0
-   else visitor=null
+   else endVisit(lane)
   }
  }
  if(lanes[2].canVisit){
   visitor=lanes[2];visitor.point=route.indexOf(studio);arrive(visitor)
   visitor.yaw=visitor.facing;visitor.stride=0
  }
+ tables.forEach((table,i)=>{
+  invite(table)
+  for(const lane of table.members){
+   lane.point=lane.path.findIndex(p=>p[2]===(i?'Arcade':'Concessions'))
+   if(i)lane.chair.reserved=false
+   arrive(lane)
+   lane.yaw=lane.facing;lane.stride=0
+  }
+ })
  function changeLane(lane,offset){
   // Preserve progress through each end as the curve centers move out to the cones.
   const half=lane.length/2,second=lane.distance>=half,d=lane.distance%half
@@ -422,11 +558,8 @@ const friends=(()=>{
   const team=session&&(lane===rider?rider.team:jamLines.find(line=>line.includes(profile)))
   const solo=session&&profile.soloJam
   const wantsJam=solo||!!team
-  if(wantsJam&&lane.point>=0){
-   // Return from the booth via the hall instead of finishing the arcade and snack stops.
-   if(lane.stop){lane.stop=0;lane.point++}
-   if(lane.point===route.indexOf(aisle))lane.point=route.lastIndexOf(hall)
-  }
+  const called=session||rinkEvent()
+  if(lane!==guard&&!lane.returning&&(called||lane.activity==='Standing up'))recall(lane,dt)
   lane.jam=wantsJam&&lane.point<0
   let targetRadius=lane.homeRadius
   if(lane.jam&&!solo)targetRadius=jamRadius
@@ -477,9 +610,13 @@ const friends=(()=>{
    }
    if((lane.demo||lane===guard)&&next>=lane.length)lane.laps++
    if(lane===guard&&!lane.fall&&lane.laps>=2&&lane.canVisit&&lane.distance<lane.exit&&next>=lane.exit)lane.point=0
-   if(!racing&&!session&&!shifting&&!lane.offset&&!lane.fall&&!visitor&&lane===lanes[turn]&&lane.distance<lane.exit&&next>=lane.exit){
-    turn=(turn+1)%lanes.length
-    if(lane.canVisit){visitor=lane;lane.point=0}
+   if(lane!==guard&&!lane.demo)lane.stamina-=travel
+   if(!called&&!shifting&&!lane.offset&&!lane.fall&&lane.distance<lane.exit&&next>=lane.exit){
+    if(lane.table)lane.point=0
+    else if(!visitor&&lane===lanes[turn]){
+     turn=(turn+1)%lanes.length
+     if(lane.canVisit){visitor=lane;lane.point=0}
+    }else if(lane!==guard&&!lane.demo&&lane!==lanes[turn]&&lane.stamina<=0&&lane.canVisit)rest(lane)
    }
    lane.distance=next%lane.length
    if(racing&&lane.boost){
@@ -500,12 +637,25 @@ const friends=(()=>{
   }else if(lane.stop>0){
    direction=lane.facing
    if(!session&&lane!==guard&&lane.activity==='DJ booth'&&lane.stop>10&&lane.stop-dt<=10)guestPick(lane.actor.profile.name)
-   lane.stop=Math.max(0,lane.stop-dt)
-   if(!lane.stop)lane.point++
+   if(lane.activity==='Concessions'&&!session&&!racing&&attendant&&!lane.carrying){
+    attendant.request(lane)
+    lane.stop=.65
+   }
+   const waiting=lane.activity==='Eating'&&lane.stop>17&&!session&&!racing&&
+    lane.table.members.some(m=>m!==lane&&m.point<m.path.findIndex(p=>p[2]==='Eating'))
+   if(!lane.watching&&(!waiting||lane.stop>18))lane.stop=Math.max(0,lane.stop-dt)
+   if(!lane.stop){
+    if(lane.activity==='Concessions')lane.carrying=!session&&!racing
+    if(lane.activity==='Eating'){
+     lane.carrying=false
+     lane.chair.reserved=false
+    }
+    lane.point++
+   }
   }else{
    const [u,v]=lane.path[lane.point],dx=u-lane.x,dz=v-lane.z,d=Math.hypot(dx,dz)
    direction=Math.atan2(dx,dz);lane.activity='Rolling'
-   pace=d>3&&lane!==guard?2.65:1.65
+   pace=lane.returning?3.6:d>3&&lane!==guard?2.65:1.65
    if(d<=pace*dt)arrive(lane)
    else{lane.x+=dx*pace*dt/d;lane.z+=dz*pace*dt/d}
   }
@@ -514,8 +664,12 @@ const friends=(()=>{
   const phase=lane.phase+dt*pace/4.9
   if(solo&&phase>=1)lane.rearCross=Math.random()<.25
   lane.phase=lane.jam&&!solo?(jamDistance/strideLength)%1:phase%1
-  lane.stride+=(Math.min(1,pace/3.6)-lane.stride)*(1-Math.exp(-dt*9))
-  const gesture=lane.stop ? .8+.19*sin(lane.stop*(lane.activity==='Arcade'?5:1.8)) : 0
+  if(lane.jam&&!solo)lane.stride=1
+  else lane.stride+=(Math.min(1,pace/3.6)-lane.stride)*(1-Math.exp(-dt*9))
+  let gesture=lane.stop?.8+.19*sin(lane.stop*1.8):0
+  if(lane.watching||lane.activity==='Resting'||lane.activity==='Standing up')gesture=0
+  if(lane.carrying)gesture=.79
+  if(lane.activity==='Arcade')gesture=.82+.18*sin(lane.stop*9)
   lane.reach+=(gesture-lane.reach)*(1-Math.exp(-dt*6))
   const {group,pose,bubble,height}=lane.actor
   if(lane.demo)return pose(lane.phase,lane.stride,lane.reach,dt,lane.boost,{turn:corner,jam:lane.jam,fall:lane.fall})
@@ -541,12 +695,52 @@ const friends=(()=>{
   if(!actors.has(profile))actors.set(profile,makeSkater(profile))
   return actors.get(profile)
  }
+ function makeSnack(kind){
+  const food=new T.Group()
+  food.name=['Soda','Pizza','Popcorn'][kind]
+  function piece(geometry,color,u=0,v=0,h=0){
+   const part=new T.Mesh(geometry,new T.MeshBasicMaterial({color}))
+   part.position.set(u,v,h);food.add(part)
+  }
+  function cup(top,bottom,height,color,z){
+   piece(new T.CylinderGeometry(top,bottom,height,12).rotateX(pi/2),color,0,0,z)
+  }
+  if(kind===1){
+   piece(new T.CylinderGeometry(.17,.17,.024,12,1,-.45,.9).rotateX(pi/2),0xffbf50,0,.09)
+   for(const u of [-.032,.032])piece(new T.CircleGeometry(.019,10),0xc83820,u,-.035,.013)
+  }else{
+   cup(.065,.042,.145,0xe33e35,0)
+   cup(.059,.054,.04,0xfff5d7,0)
+   if(!kind){
+    cup(.069,.069,.012,0xffffff,.076)
+    cup(.006,.006,.085,0xfcef82,.12)
+   }else{
+    for(let i=0;i<10;i++)piece(new T.IcosahedronGeometry(.023),i%2?0xffdf76:0xfff7cb,.046*sin(i*2.4),.046*cos(i*2.4),.076+.017*sin(i))
+    piece(new T.SphereGeometry(.043,8,6),0xffeda4,0,0,.078)
+   }
+  }
+  return food
+ }
+ const snacks=[0,1,2].map(makeSnack)
+ function serveSnack(lane){
+  if(!lane.carrying){
+   lane.food?.removeFromParent()
+   lane.food=null
+   return
+  }
+  const {body,hand}=lane.actor
+  if(!lane.food)lane.food=snacks[lane.snack].clone()
+  if(lane.food.parent!==body)body.add(lane.food)
+  lane.food.visible=true
+  lane.food.position.set(.277,0,.65).applyMatrix4(hand)
+ }
  function demoLane(actor){
   const lane=makeLane(0)
   Object.assign(lane,{demo:true,actor,laps:0,distance:2,yaw:pi,raceRadius:2.06})
   ;[lane.x,lane.z]=lap(lane,lane.distance)
   return lane
  }
+ /*SLOW_SKATE*/
  function leaveJam(){
   if(!rider)return
   rider.actor.group.visible=false
@@ -614,6 +808,7 @@ const friends=(()=>{
   push(lane,X-p.x,Z-p.z)
  }
  function push(lane,dx,dz){
+  if(lane.paired)return
   const p=lane.actor.group.position
   let X=p.x+dx,Z=p.z+dz
   if(lane.offset===coneOffset&&lane.point<0){
@@ -655,6 +850,7 @@ const friends=(()=>{
  }
  function passLimbo(dt){
   leaveJam()
+  for(const lane of racers)if(lane.food)lane.food.visible=false
   if(guard.actor){staffBooth(dt);patrol(dt)}
   if(limbo.joined||seat||pulling||demo.active)return
   for(const [profile,{group}] of actors){
@@ -676,6 +872,7 @@ const friends=(()=>{
   if(closing>=5.5)balance.set(chosen,{remaining:0,elapsed:dt})
  }
  function brush(a,b,dt){
+  if(a.paired&&(b?.paired||!b&&slow.joined))return false
   const p=a.actor.group.position,q=b?b.actor.group.position:{x,z}
   let dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz)
   if(d>=spacing)return false
@@ -686,7 +883,7 @@ const friends=(()=>{
   // Give square hits a sideways component so following skaters can pass.
   const side=Math.sign(oldX*nz-oldZ*nx)||1
   const slide=side*Math.min(dt*1.5,spacing-d)
-  const share=b ? .5 : rider||demo.active||seat||pulling||hockey.open||lockers.active ? 1 : .55
+  const share=b ? .5 : rider||slow.joined||demo.active||seat||pulling||hockey.open||lockers.active ? 1 : .55
   if(!b&&share<1)impact(a,nx,nz,dt)
   const gap=spacing-(p.x-q.x)*nx-(p.z-q.z)*nz
   push(a,(nx*gap-nz*slide)*share,(nz*gap+nx*slide)*share)
@@ -703,7 +900,9 @@ const friends=(()=>{
  }
  function update(dt){
   if(desk.visible()||!desk.skater())return
+  if(!rinkEvent()&&!playingCategory())tables.forEach(invite)
   if(chosen!==desk.skater()){
+   slow.end()
    chosen=desk.skater()
    const available=desk.roster.filter(r=>r!==chosen&&!lanes.some(l=>l.actor?.profile===r))
    for(const lane of lanes){
@@ -730,9 +929,11 @@ const friends=(()=>{
     frontsLeft=backCross?2+Math.floor(Math.random()*3):frontsLeft-1
    }
   }
-  if(speedCourse.visible)staffBooth(dt)
-  const moving=speedCourse.visible?racers:crowd
-  for(const lane of moving){move(lane,dt);follow(lane,dt)}
+  const offDuty=speedCourse.visible||slowSong()
+  if(offDuty)staffBooth(dt)
+  slow.update(dt)
+  const moving=offDuty?racers:crowd
+  for(const lane of moving)if(!lane.paired){move(lane,dt);follow(lane,dt)}
   rideJam(dt)
   for(let pass=0;pass<8;pass++){
    let contact=false
@@ -747,6 +948,7 @@ const friends=(()=>{
    if(d<spacing)slidePlayer(d?dx/d:1,d?dz/d:0,spacing-d,0)
   }
   for(const lane of moving){
+   if(lane.paired)continue
    lane.bodyX=lane.actor.group.position.x;lane.bodyZ=lane.actor.group.position.z
    // A brush can carry the body across a bend boundary before its route does.
    let turn=lane.corner
@@ -758,10 +960,22 @@ const friends=(()=>{
     }
    }
    const rearCross=lane.actor.profile.soloJam?!!lane.rearCross:backCross
-   lane.actor.pose(lane.phase,lane.stride,lane.reach,dt,lane.boost,{turn,jam:lane.jam,rearCross,fall:lane.fall})
+   const eating=lane.activity==='Eating'
+   if(lane.activity==='Standing up')lane.sitting=Math.max(0,lane.sitting-dt)
+   else lane.sitting=eating||lane.activity==='Resting'?Math.min(1,(lane.sitting||0)+dt,lane.stop):0
+   const sitting=T.MathUtils.smoothstep(lane.sitting,0,1)
+   const bite=eating?sitting*(.81+.19*cos(lane.stop*2.5)):0
+   if(sitting){
+    const {group,body}=lane.actor
+    group.position.x+=sitting*(lane.chair.x-group.position.x)
+    group.position.z+=sitting*(lane.chair.z-group.position.z)
+    group.position.y=sitting*(.45-.35*body.scale.z)
+   }
+   lane.actor.pose(lane.phase,lane.stride,lane.reach,dt,lane.boost,{turn,jam:lane.jam,rearCross,fall:lane.fall,sitting,bite})
+   if(lane.carrying||lane.food)serveSnack(lane)
   }
   patrol(dt)
  }
- return {prepare,update,actorFor,guests,demoLane,move,passLimbo,stumble,leaveJam,jamCamera,get jamming(){return !!rider},
+ return {makeAttendant:()=>makeAttendant(models.Michelle,makeSkater,bytes),snacks,prepare,update,actorFor,guests,demoLane,move,slow,passLimbo,gatherForLimbo,stumble,leaveJam,jamCamera,get jamming(){return !!rider},
   skaters:()=>racers.filter(l=>l.actor).map(l=>l.actor.group)}
 })()

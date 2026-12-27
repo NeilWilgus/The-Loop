@@ -26,6 +26,8 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    openStudio()
   })
   assert.equal(await page.locator('[data-category="SLOW SKATE"]').isDisabled(),true)
+  await page.evaluate(()=>begin())
+  assert.deepEqual(await page.evaluate(()=>[musicCategory,playingCategory(),speedCourse.visible,house.value]),['ALL SKATE',null,false,.1])
   await page.locator('[data-category="GAME"]').click()
   assert.deepEqual(await page.evaluate(()=>[current.name,list.length,player.paused]),['Limbo.mp3',1,false])
   assert.equal(await page.evaluate(()=>house.value),1)
@@ -79,6 +81,24 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
   await page.locator('[data-category=""]').click()
   assert.equal(await page.evaluate(()=>list.length),5)
   await page.evaluate(()=>{
+   queue([
+    {name:'A.mp3',category:'ALL SKATE',url:'https://loop.test/music-fixture/a'},
+    {name:'B.m4a',category:'All Skate',url:'https://loop.test/music-fixture/b'},
+    {name:'Race.mp3',category:'SPEED SKATE',url:'https://loop.test/music-fixture/race'}
+   ],true)
+  })
+  assert.deepEqual(await page.evaluate(()=>[list.length,catalog.length,list.includes(current),speedCourse.visible]),[2,3,true,false])
+  await page.locator('[data-category="SPEED SKATE"]').click()
+  await page.locator('[data-category="ALL SKATE"]').click()
+  assert.deepEqual(await page.evaluate(()=>{
+   const names=[current.name]
+   djPanel.close();guestPick('Neil');names.push(current.name)
+   player.onended();openStudio()
+   return [names.sort(),list.includes(current),house.value,speedCourse.visible]
+  }),[['A.mp3','B.m4a'],true,.1,false])
+  await page.locator('[data-category=""]').click()
+  assert.equal(await page.evaluate(()=>list.length),3)
+  await page.evaluate(()=>{
    queue([{name:'Slow.mp3',category:'SLOW SKATE',url:'https://loop.test/music-fixture/slow'}])
   })
   assert.equal(await page.locator('[data-category="SLOW SKATE"]').isDisabled(),false)
@@ -88,7 +108,7 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    djPanel.close()
    queue([
     {name:'Limbo.mp3',category:'GAME',url:'https://loop.test/music-fixture/limbo'},
-    {name:'Slow.mp3',category:'SLOW SKATE',url:'https://loop.test/music-fixture/slow'}
+    {name:'Regular.mp3',category:'REGULAR',url:'https://loop.test/music-fixture/regular'}
    ])
    x=2.04;z=23.56
    scene.updateMatrixWorld(true)
@@ -100,10 +120,11 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    return [hit?.label,current?.name]
   })
   assert.deepEqual(deskResult,['Game · Shuffle','Limbo.mp3'])
+  // End the mixer test before the first playable frame calls the guest DJ onto the rink.
+  await page.evaluate(()=>shuffleCategory('REGULAR'))
   await page.click('#startRink')
   await page.click('#cards button:first-child')
   const guest=await page.evaluate(()=>{
-   shuffleCategory('SLOW SKATE')
    friends.update(0)
    const dj=scene.children.find(c=>c.userData.activity==='DJ booth')
    for(let i=0;i<130;i++)friends.update(.05)
@@ -113,23 +134,32 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    player.onended()
    return [pick,stillPlaying,current.category,house.value,musicCategory]
   })
-  assert.deepEqual(guest,[['GAME',1,true],'GAME','SLOW SKATE',.1,'SLOW SKATE'])
+  assert.deepEqual(guest,[['GAME',1,true],'GAME','REGULAR',.1,'REGULAR'])
   const contest=await page.evaluate(()=>{
    const pole=scene.getObjectByName('Limbo pole'),banner=document.querySelector('#limboResult')
    const game=catalog.find(song=>song.category==='GAME')
    const advance=n=>{for(let i=0;i<n;i++)limbo.update(.05)}
    spinSong({...game,name:'Other.mp3'});advance(1)
    if(limbo.active)throw Error('Unrelated game started Limbo')
+   for(let i=0;i<600;i++){
+    friends.update(.05)
+    for(const g of friends.skaters()){
+     if(!['Standing up','Rolling','Skating'].includes(g.userData.activity))throw Error(g.name+' stayed on break during a game')
+     if(g.children[0].children.some(o=>['Soda','Pizza','Popcorn'].includes(o.name)))throw Error(g.name+' kept a snack during a game')
+    }
+   }
+   if(friends.skaters().some(g=>g.userData.activity!=='Skating'||level(g.position.x,g.position.z)!==-D))
+    throw Error('All skaters should be on the rink during a game')
    const guard=scene.getObjectByName('Dick')
    for(let i=0;i<320;i++){
     x=guard.position.x+2;z=guard.position.z;glideX=6
     friends.update(.05)
     if(guard.getObjectByName('Guard warning').visible)throw Error('Guard interrupted a game')
    }
-   shuffleCategory('SLOW SKATE');friends.update(.05)
+   shuffleCategory('REGULAR');friends.update(.05)
    if(!guard.getObjectByName('Guard warning').visible)throw Error('Guard ignored fast skating')
    glideX=0
-   jump(0);shuffleCategory('SLOW SKATE');requestSong(game);guestPick('Mike');advance(10)
+   jump(0);shuffleCategory('REGULAR');requestSong(game);guestPick('Mike');advance(10)
    if(limbo.joined||!limbo.active||x!==places[0][0]||z!==places[0][1])throw Error('Guest DJ took over the entrance')
    jump(5);advance(1)
    if(limbo.joined||!inStudio())throw Error('Guest DJ blocked the booth')
@@ -142,7 +172,7 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    begin();advance(55)
    player.onended()
    const early=banner.textContent
-   if(limbo.active||pole.visible||current.category!=='SLOW SKATE')throw Error('Failed to restore shuffle')
+   if(limbo.active||pole.visible||current.category!=='REGULAR')throw Error('Failed to restore shuffle')
    function approach(){
     x=(L+R)/2;z=(N+S)/2+7
     requestSong(game,true);advance(1)
@@ -309,6 +339,86 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    if([...line,...girls,solo].some(c=>c.userData.jam))throw Error('Jam Skate persisted after pause')
   },rig.feet.map(([index])=>({index,point:rig.rest[index].slice(0,3)})))
   assert.deepEqual(errors,[])
-  console.log('DJ categories, requests, history, house lights, guest DJ and Limbo passed',contest)
+  await page.evaluate(()=>{
+   queue([{name:'Slow.mp3',category:'SLOW SKATE',url:'https://loop.test/music-fixture/slow'},
+    {name:'Regular.mp3',category:'REGULAR',url:'https://loop.test/music-fixture/regular'}])
+   const pairs=[['Neil','Michelle'],['Styan','Stephanie'],['Billy','Rhonda'],['Scott','Crissy Riley']]
+   const palm=(g,side)=>{
+    const body=g.children[0],matrix=body.material.uniforms.bones.value[side===1?9:6]
+    return body.localToWorld(new T.Vector3(side*.277,0,.665).applyMatrix4(matrix))
+   }
+   const pressE=()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE',bubbles:true}))
+   jump(3)
+   for(const [roll,style] of [[.1,'Side by side'],[.9,'Face to face']]){
+    shuffleCategory('SLOW SKATE')
+    const random=Math.random
+    try{Math.random=()=>roll;friends.update(0)}finally{Math.random=random}
+    if(!friends.slow.hint().startsWith(roll<.5?'Neil:':'Michelle:'))throw Error('Wrong invitation')
+    pressE()
+    const asker=scene.getObjectByName(roll<.5?'Neil':'Michelle')
+    let asked=false
+    for(let i=0;i<900;i++){
+     friends.update(.05)
+     if(asker.children.some(c=>c.isSprite&&c.visible&&c.scale.x>3))asked=true
+    }
+    if(!asked)throw Error('Missing invitation bubble')
+    const singles=friends.skaters().filter(g=>!g.userData.partner)
+    if(singles.length!==6||singles.some(g=>g.userData.activity!=='Watching'||level(g.position.x,g.position.z)<0))
+     throw Error('An unpaired skater stayed on the floor')
+    const beforeStep=pairs.map(names=>names.map(n=>scene.getObjectByName(n).position.clone()))
+    friends.update(.05)
+    if(style==='Face to face'){
+     const pace=pairs[0].map((name,i)=>{
+      const g=scene.getObjectByName(name)
+      return g.position.clone().sub(beforeStep[0][i]).dot(g.getWorldDirection(new T.Vector3()))
+     })
+     if(pace[0]*pace[1]>=0)throw Error('Partners should glide forward and backward together')
+    }
+    for(const [first,second] of pairs){
+     const a=scene.getObjectByName(first),b=scene.getObjectByName(second)
+     if(a.userData.partner!==second||b.userData.partner!==first||a.userData.activity!==style||b.userData.activity!==style)
+      throw Error('Wrong Slow Skate pair or style: '+first+' '+a.userData.activity)
+     const side=style==='Side by side'
+     if(Math.cos(a.rotation.y-b.rotation.y)*(side?1:-1)<.98)throw Error('Incorrect partner headings')
+     if(palm(a,1).distanceTo(palm(b,-1))>.01||!side&&palm(a,-1).distanceTo(palm(b,1))>.01)
+      throw Error('Hands separated: '+first+' and '+second)
+    }
+    const turns=pairs.map(()=>0)
+    const angles=()=>pairs.map(([name])=>{
+     const p=scene.getObjectByName(name).position
+     return Math.atan2(p.z-(N+S)/2,p.x-(L+R)/2)
+    })
+    let previous=angles()
+    for(let i=0;i<90;i++){
+     for(let j=0;j<10;j++)friends.update(.05)
+     const now=angles()
+     now.forEach((a,k)=>{const delta=a-previous[k];turns[k]+=Math.atan2(Math.sin(delta),Math.cos(delta))})
+     previous=now
+    }
+    if(turns.some(a=>a>-2*Math.PI))throw Error('Couple did not complete a counterclockwise lap: '+style)
+    const neil=scene.getObjectByName('Neil'),before=neil.position.clone()
+    player.pause();friends.update(.05)
+    if(!friends.slow.joined||!before.equals(neil.position))throw Error('Pause broke the couple')
+    begin()
+    if(roll===.1){
+     pressE()
+     if(friends.slow.joined||neil.visible)throw Error('Could not leave Slow Skate')
+     for(let i=0;i<600;i++)friends.update(.05)
+     const partner=scene.getObjectByName('Michelle')
+     if(level(x,z)<0||free(R-.5,rampZ)||level(partner.position.x,partner.position.z)<0)
+      throw Error('Unpaired player or partner stayed on the floor')
+     jump(3)
+     if(level(x,z)<0)throw Error('Rink shortcut bypassed couples-only access')
+     pressE()
+     for(let i=0;i<600;i++)friends.update(.05)
+     if(partner.userData.partner!=='Neil'||level(x,z)!==-D)throw Error('Could not rejoin from the ramp')
+    }
+    requestSong(catalog.find(s=>s.category==='REGULAR'))
+    player.onended();friends.update(.05)
+    if(friends.slow.joined||[...friends.skaters(),neil].some(g=>g.userData.partner))throw Error('Slow Skate continued after song change')
+    if(!free(R-.5,rampZ)||singles.some(g=>g.userData.activity==='Watching'))throw Error('Singles did not return after Slow Skate')
+   }
+  })
+  console.log('DJ categories, requests, history, house lights, guest DJ, Slow Skate and Limbo passed',contest)
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1})

@@ -37,7 +37,7 @@ const limbo=(()=>{
   dragging=false;keys.clear();glideX=glideZ=0;mouseDown=false;duck=0
   if(document.pointerLockElement)document.exitPointerLock()
   document.body.classList.add('limbo')
-  demo.food.visible=false
+  if(automatic)demo.recall()
   entrant=competitor(friends.actorFor(desk.skater()),players.length)
   players.push(entrant)
   prepare(entrant,Math.max(time+.5,line.at(-1).runAt+1.9))
@@ -48,7 +48,6 @@ const limbo=(()=>{
   joined=false;firstPerson=false;keys.clear();mouseDown=false
   entrant.withdrawn=true;entrant.actor.group.visible=false
   document.body.classList.remove('limbo')
-  demo.food.visible=true
   detailZoom(zoom)
  }
  const cm=h=>Math.round(h*100)+' cm'
@@ -93,6 +92,7 @@ const limbo=(()=>{
   line.forEach((p,i)=>prepare(p,i*1.9))
  }
  function start(){
+  friends.gatherForLimbo()
   active=true;round=0;entrant=null;lastDistance=distance()
   pole.visible=true
   const actors=desk.roster.filter(r=>r!==desk.skater()).map(friends.actorFor)
