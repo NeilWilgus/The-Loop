@@ -3,7 +3,7 @@ from library import Library
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import IPv4Address,IPv4Network
-import socket, subprocess
+import socket, subprocess, re, shutil
 from urllib.parse import urlsplit
 root=Path(__file__).resolve().parent.parent
 stop=root/'walkthrough-source'/'stop-server.flag'
@@ -19,30 +19,42 @@ def network():
     mask=re.search(r'(?<![\d.])'+re.escape(addr)+r'\s*\r?\n[^\n]*?\b(255\.\d+\.\d+\.\d+)',details)
     if not mask:raise RuntimeError('No local IPv4 subnet mask found.')
     return addr,IPv4Network(addr+'/'+mask.group(1),strict=False)
+site=root/'web-dist'
+asset=re.compile(r'/(?:data|models|images|audio|css|js)/[a-z0-9-]+-[0-9a-f]{16}\.(?:json|bin|png|jpeg|webp|wav|css|js)')
+mime={'js':'text/javascript','css':'text/css','html':'text/html; charset=utf-8','bin':'application/octet-stream',
+      'png':'image/png','jpeg':'image/jpeg','webp':'image/webp','wav':'audio/wav','json':'application/json'}
 class Page(Library,BaseHTTPRequestHandler):
     def log_message(self,*args):pass
     def do_GET(self):
         if urlsplit(self.path).path.startswith('/music'):return self.music()
-        if urlsplit(self.path).path not in ('/','/index.html'):
+        url=urlsplit(self.path).path
+        index=url in ('/','/index.html')
+        if not index and not asset.fullmatch(url):
             self.send_error(404);return
-        tour=(root/'The Loop Walkthrough.html').read_text('utf-8-sig')
-        controls=(root/'walkthrough-source'/'headset.html').read_text('utf-8-sig')
-        tour=tour.replace('<meta charset="utf-8">','<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">')
-        tour=tour.replace('Math.min(1.4,devicePixelRatio)','Math.min(1,devicePixelRatio,1152/innerWidth)')
-        tour=tour.replace('antialias:true','antialias:false')
-        body=(tour+controls).encode('utf8')
-        self.send_response(200)
-        self.send_header('Content-Type','text/html; charset=utf-8')
-        self.send_header('Content-Length',str(len(body)))
-        self.send_header('Cache-Control','no-store')
-        self.end_headers()
-        if self.command=='GET':self.wfile.write(body)
+        file=site/('index.html' if index else url[1:])
+        ext=file.suffix[1:]
+        zipped=file.with_suffix(file.suffix+'.gz')
+        use_gzip='gzip' in self.headers.get('Accept-Encoding','') and zipped.is_file()
+        if use_gzip:file=zipped
+        if not file.resolve().is_relative_to(site.resolve()) or not file.is_file():
+            self.send_error(404);return
+        with file.open('rb') as stream:
+            self.send_response(200)
+            self.send_header('Content-Type',mime[ext])
+            self.send_header('Content-Length',str(file.stat().st_size))
+            self.send_header('Cache-Control','no-store' if index else 'public, max-age=31536000, immutable')
+            self.send_header('Vary','Accept-Encoding')
+            if use_gzip:self.send_header('Content-Encoding','gzip')
+            self.end_headers()
+            if self.command=='GET':shutil.copyfileobj(stream,self.wfile)
     do_HEAD=do_GET
 class LocalServer(ThreadingHTTPServer):
     allow_reuse_address=False
     def verify_request(self, request, client_address):
         return IPv4Address(client_address[0]) in subnet
 if __name__=='__main__':
+    if shutil.which('node') or not (site/'index.html').exists():
+        subprocess.run(['node',str(root/'walkthrough-source'/'after-hours.cjs'),'--web'],check=True)
     addr,subnet=network()
     with LocalServer((addr,8080),Page) as server:
         stop.unlink(missing_ok=True)

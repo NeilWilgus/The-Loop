@@ -1,4 +1,4 @@
-<style>
+<style id="headsetStyle">
 #foot,#dot{display:none}
 #goNav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#171126ed;padding:7px;display:flex;gap:5px;border-radius:14px;white-space:nowrap}
 #goNav button{font-size:16px;padding:12px;touch-action:none}
@@ -14,7 +14,7 @@ body.lock #goNav{display:none}
 <script>
 (function(){
  var nav=document.getElementById('goNav')
- if(!headsetMode){nav.previousElementSibling.remove();nav.remove();return}
+ if(!headsetMode){document.getElementById('headsetStyle').remove();nav.remove();return}
  if(typeof keys==='undefined'||typeof renderer==='undefined'||typeof x==='undefined'){
   nav.textContent='The server is connected. This browser could not start 3D graphics.';return
  }

@@ -39,3 +39,6 @@ __pycache__/
 /walkthrough-source/preview.html
 /walkthrough-source/classic-preview.html
 /walkthrough-source/stop-server.flag
+
+# Rebuilt by after-hours.cjs --web
+/web-dist/

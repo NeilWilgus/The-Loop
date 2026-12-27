@@ -998,6 +998,7 @@ function rinkVisible(){
  return rinkFrustum.setFromProjectionMatrix(projectionView.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsBox(ice.geometry.boundingBox)
 }
 function frame(){
+ frameMeter()
  const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05)
  swingDoors(dt);sampleMusic(dt);driveProps(clock.elapsedTime);followBeat(clock.elapsedTime,dt)
  if(desk.paused){
@@ -1063,9 +1064,11 @@ function frame(){
  else if(friends.jamming)friends.jamCamera()
  lockers.camera()
  desk.animate(clock.elapsedTime)
+ // From this side of the closed doors the only sightline is into the ticket booth.
+ interiorProps.visible=!(cam.position.x>25.12&&cam.position.z>3&&doorTravel===0&&project===original)
  updateMix();sweepSpots(clock.elapsedTime)
  lightFrame(clock.elapsedTime)
- if((limbo.joined||z>13)&&rinkVisible()){
+ if(interiorProps.visible&&(limbo.joined||z>13)&&rinkVisible()){
  mirror.position.set(cam.position.x,-2*D-cam.position.y,cam.position.z);mirror.rotation.set(-cam.rotation.x,cam.rotation.y,0,'YXZ')
  ice.visible=halos.visible=floorGlow.visible=false;renderer.setRenderTarget(target);renderer.render(scene,mirror)
  renderer.setRenderTarget(null);ice.visible=halos.visible=floorGlow.visible=true
@@ -1074,6 +1077,7 @@ function frame(){
  requestAnimationFrame(frame)
 }
 frame()
+requestAnimationFrame(prepareLobby)
 </script>
 
 

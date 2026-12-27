@@ -2179,6 +2179,14 @@ function hangShopShirts(logo){
  print.dispose()
 }
 const liveMeters=[],propMaterials=[],cabinetModels=['Excitebike',"Dragon's Lair",'Galaga','Sinistar','Gauntlet II','Star Wars']
+function decodeProp(encoded){
+ const raw=atob(encoded),buf=new Uint8Array(raw.length)
+ for(let j=0;j<buf.length;j++)buf[j]=raw.charCodeAt(j)
+ return buf
+}
+// All children are on the interior side of the lobby partition.
+const interiorProps=new T.Group()
+scene.add(interiorProps)
 function installProps(data){
  const axes=new T.Matrix4().makeRotationX(-pi/2),cache={},tex=new T.TextureLoader()
  const layouts=plan.filter(s=>s.kind==='Arcade'&&!s.model)
@@ -2303,10 +2311,9 @@ function installProps(data){
   }
   if(key==='Rental high top'){instances.push(matrix);if(instances.length>1)continue}
   for(const [mode,encoded] of Object.entries(data.geometry[key])){
-   const raw=atob(encoded),count=raw.length/24
-   const buf=new Uint8Array(raw.length)
-   for(let j=0;j<buf.length;j++)buf[j]=raw.charCodeAt(j)
-   const G=new T.BufferGeometry(),U=new Uint16Array(buf.buffer),F=new Float32Array(buf.buffer)
+   const buf=typeof encoded==='string'?decodeProp(encoded):encoded
+   const count=buf.byteLength/24
+   const G=new T.BufferGeometry(),U=new Uint16Array(buf.buffer,buf.byteOffset,count*12),F=new Float32Array(buf.buffer,buf.byteOffset,count*6)
    const normals=new Float32Array(count*3),finish=new Float32Array(count),P=new Float32Array(count*3),V=new Float32Array(count*2),C=new Float32Array(count*3)
    for(let j=0;j<count;j++){
     for(let k=0;k<3;k++){P[j*3+k]=F[j*6+k];C[j*3+k]=buf[24*j+16+k]/255}
@@ -2372,7 +2379,7 @@ function installProps(data){
    }
    if(key==='Rental high top'){
     const item=new T.InstancedMesh(G,mat,64)
-    scene.add(item);rentalMeshes.push(item);continue
+    interiorProps.add(item);rentalMeshes.push(item);continue
    }
    const item=new T.Mesh(G,mat);item.matrixAutoUpdate=false;item.matrix.copy(matrix)
    if(area==='Hockey'&&mode==='flat')hockey.attach(item)
@@ -2382,7 +2389,8 @@ function installProps(data){
    }
    if(area==="Exit doors")registerDoor(item,matrix,key)
    if(band!=null||channel!=null)liveMeters.push({item,matrix,band,channel})
-   scene.add(item)
+   if(area==='Exit doors'||area==='Door frame'||area==='Hockey')scene.add(item)
+   else interiorProps.add(item)
    if(displayPose){
     const copy=item.clone()
     copy.matrix.copy(displayPose)
@@ -2390,7 +2398,7 @@ function installProps(data){
     copy.material.color.setScalar(.95)
     if(mat.map)racingFinish(copy.material)
     else lightProps(copy.material)
-    scene.add(copy)
+    interiorProps.add(copy)
    }
    if(ticketDesk){
     const {X,Z,q}=ticketDesk
@@ -2461,6 +2469,107 @@ function driveProps(t){
   item.matrix.multiplyMatrices(matrix,meterTransform);item.matrixWorldNeedsUpdate=true
  }
 }
+
+function addLockerSlot(X,Z,a,mid,width,pitch,color){
+ const number=lockerSlots.length+1
+ const face=texture(256,352,g=>{
+  g.fillStyle=color;g.fillRect(0,0,256,352)
+  g.fillStyle='#151e28'
+  for(let j=0;j<3;j++)g.fillRect(62,78+j*17,132,7)
+  g.fillStyle='#ffe4ad';g.fillRect(87,14,82,40)
+  g.fillStyle='#171415';g.textAlign='center';g.font='bold 34px Arial';g.fillText(number,128,46)
+  g.fillStyle='#e7d4ad';g.fillRect(175,157,62,104)
+  g.fillStyle='#211b15';g.font='bold 27px Arial';g.fillText('25¢',206,191)
+  g.fillRect(186,203,40,6);g.fillRect(201,226,10,22)
+ })
+ const root=new T.Group(),hinge=new T.Group()
+ root.name='Locker '+number
+ root.position.set(X,mid,Z);root.rotation.y=-a
+ const door=new T.Mesh(new T.BoxGeometry(width*.967,pitch-.014,.035),new T.MeshBasicMaterial({map:face}))
+ hinge.position.x=-width/2;door.position.x=width/2
+ root.add(hinge);hinge.add(door);scene.add(root)
+ lockerSlots.push({number,root,hinge,a,width,pitch,x:X-.82*sin(a),z:Z+.82*cos(a)})
+}
+
+function gearPart(parent,geometry,color,X,Y,Z){
+ const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({color}))
+ mesh.position.set(X,Y,Z);parent.add(mesh)
+ return mesh
+}
+function sneaker(){
+ const shoe=new T.Group()
+ shoe.name='Street shoe'
+ const oval=(y,z,w,d,h,color)=>{
+  const part=gearPart(shoe,new T.SphereGeometry(1,18,12),color,0,y,z)
+  part.scale.set(w,d,h)
+ }
+ oval(-.043,.027,.067,.143,.027,0xfff4d9)
+ oval(-.043,.073,.065,.139,.055,0x284677)
+ oval(.008,.132,.061,.077,.102,0x284677)
+ for(let i=0;i<4;i++)gearPart(shoe,new T.BoxGeometry(.078,.012,.009),0xfff4d9,0,-.125+i*.018,.117+i*.005)
+ return shoe
+}
+function makeStreetGear(body,data,bones){
+ // Split by the exported foot joints, retaining the skater's real wheels, plates and boot colors.
+ const geometry=body.geometry,original=geometry.index,joints=geometry.attributes.joints
+ const street=[],feet=[[],[]]
+ for(let i=0;i<original.count;i+=3){
+  const index=original.getX(i),side=data.feet.findIndex(ids=>ids.includes(joints.getX(index)))
+  const target=side<0?street:feet[side]
+  target.push(index,original.getX(i+1),original.getX(i+2))
+ }
+ const barefoot=new T.Uint16BufferAttribute(street,1)
+ const pair=new T.Group(),shoes=[],socks=[]
+ pair.name='Carried skates';body.add(pair)
+ const colors=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+ for(const [i,indices] of feet.entries()){
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',geometry.attributes.position)
+  geo.setAttribute('color',geometry.attributes.cloth)
+  geo.setIndex(indices)
+  const boot=new T.Mesh(geo,colors)
+  pair.add(boot)
+  const top=new T.Vector3(-.095,0,.42),base=new T.Vector3(data.rest[data.feet[i][0]][0],0,.19)
+  const strap=gearPart(pair,new T.CylinderGeometry(.005,.005,top.distanceTo(base),6),0xe4d9bf,0,0,0)
+  strap.position.lerpVectors(base,top,.5)
+  strap.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),top.sub(base).normalize())
+  const shoe=sneaker()
+  body.add(shoe);shoes.push(shoe)
+  const sock=new T.Group()
+  gearPart(sock,new T.CylinderGeometry(.042,.048,.18,16),0xece5d3,0,0,.15).rotation.x=pi/2
+  gearPart(sock,new T.SphereGeometry(1,16,10),0xece5d3,0,-.047,.058).scale.set(.052,.119,.055)
+  body.add(sock);socks.push(sock)
+ }
+ function wearSkates(){
+  geometry.setIndex(original)
+  pair.visible=false
+  for(const shoe of shoes)shoe.visible=false
+  for(const sock of socks)sock.visible=false
+ }
+ function dress(carry,stow=0,lace=0){
+  geometry.setIndex(barefoot)
+  for(const [i,shoe] of shoes.entries()){
+   const index=data.feet[i][0],matrix=bones[index]
+   shoe.visible=stow<1
+   shoe.position.set(data.rest[index][0],0,0).applyMatrix4(matrix)
+   shoe.quaternion.setFromRotationMatrix(matrix)
+   shoe.scale.setScalar(1-stow)
+   socks[i].visible=stow>0
+   socks[i].position.copy(shoe.position)
+   socks[i].quaternion.copy(shoe.quaternion)
+  }
+  pair.visible=carry
+  pair.position.set(.277,0,.664).applyMatrix4(bones[data.hand])
+  pair.position.x+=.095
+  pair.position.z-=.42
+  pair.position.lerp(new T.Vector3(.36,-.34,0),T.MathUtils.smoothstep(lace,0,.55))
+  pair.position.lerp(new T.Vector3(0,-.33,0),T.MathUtils.smoothstep(lace,.55,1))
+  for(const strap of pair.children)if(strap.geometry.type==='CylinderGeometry')strap.visible=lace<.4
+ }
+ wearSkates()
+ return {dress,wearSkates}
+}
+
 
 const player=new Audio(),songs=document.querySelector('#songs'),play=document.querySelector('#play')
 const skipSong=document.querySelector('#skipSong'),musicInfo=document.querySelector('#musicInfo'),volumeKnob=document.querySelector('#musicVolume')
@@ -3306,6 +3415,7 @@ const friends=(()=>{
  const one=new T.Vector3(1,1,1),pos=new T.Vector3(),pivot=new T.Vector3(),q=new T.Quaternion(),end=new T.Quaternion()
  const racePos=new T.Vector3(),raceQ=new T.Quaternion()
  function bytes(data){
+  if(data instanceof ArrayBuffer)return data
   const raw=atob(data),buffer=new Uint8Array(raw.length)
   for(let i=0;i<raw.length;i++)buffer[i]=raw.charCodeAt(i)
   return buffer.buffer
@@ -3928,6 +4038,10 @@ const friends=(()=>{
   if(rest>0)push(a,nx*rest,nz*rest)
   return true
  }
+ const guardProfile={name:'Dick',age:20,color:'ffdf86'}
+ function prepare(){
+  return [...desk.roster,guardProfile,...guestLanes.map(l=>l.profile)].map(actorFor)
+ }
  function update(dt){
   if(desk.visible()||!desk.skater())return
   if(chosen!==desk.skater()){
@@ -3940,13 +4054,13 @@ const friends=(()=>{
      delete lane.actor.group.userData.activity
     }
     const profile=available.shift()
-    lane.actor=actorFor(profile)
+    lane.actor=actorFor(profile);lane.actor.group.visible=true
    }
   }
   if(!guard.actor){
-   guard.actor=actorFor({name:'Dick',age:20,color:'ffdf86'})
+   guard.actor=actorFor(guardProfile)
    guard.actor.group.add(warning)
-   for(const lane of guestLanes)lane.actor=actorFor(lane.profile)
+   for(const lane of guestLanes){lane.actor=actorFor(lane.profile);lane.actor.group.visible=true}
   }
   if(playingCategory()==='JAM SKATE'){
    const cycle=Math.floor(jamDistance/strideLength)
@@ -3989,109 +4103,9 @@ const friends=(()=>{
   }
   patrol(dt)
  }
- return {update,actorFor,guests,demoLane,move,passLimbo,stumble,leaveJam,jamCamera,get jamming(){return !!rider},
+ return {prepare,update,actorFor,guests,demoLane,move,passLimbo,stumble,leaveJam,jamCamera,get jamming(){return !!rider},
   skaters:()=>racers.filter(l=>l.actor).map(l=>l.actor.group)}
 })()
-
-function addLockerSlot(X,Z,a,mid,width,pitch,color){
- const number=lockerSlots.length+1
- const face=texture(256,352,g=>{
-  g.fillStyle=color;g.fillRect(0,0,256,352)
-  g.fillStyle='#151e28'
-  for(let j=0;j<3;j++)g.fillRect(62,78+j*17,132,7)
-  g.fillStyle='#ffe4ad';g.fillRect(87,14,82,40)
-  g.fillStyle='#171415';g.textAlign='center';g.font='bold 34px Arial';g.fillText(number,128,46)
-  g.fillStyle='#e7d4ad';g.fillRect(175,157,62,104)
-  g.fillStyle='#211b15';g.font='bold 27px Arial';g.fillText('25¢',206,191)
-  g.fillRect(186,203,40,6);g.fillRect(201,226,10,22)
- })
- const root=new T.Group(),hinge=new T.Group()
- root.name='Locker '+number
- root.position.set(X,mid,Z);root.rotation.y=-a
- const door=new T.Mesh(new T.BoxGeometry(width*.967,pitch-.014,.035),new T.MeshBasicMaterial({map:face}))
- hinge.position.x=-width/2;door.position.x=width/2
- root.add(hinge);hinge.add(door);scene.add(root)
- lockerSlots.push({number,root,hinge,a,width,pitch,x:X-.82*sin(a),z:Z+.82*cos(a)})
-}
-
-function gearPart(parent,geometry,color,X,Y,Z){
- const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({color}))
- mesh.position.set(X,Y,Z);parent.add(mesh)
- return mesh
-}
-function sneaker(){
- const shoe=new T.Group()
- shoe.name='Street shoe'
- const oval=(y,z,w,d,h,color)=>{
-  const part=gearPart(shoe,new T.SphereGeometry(1,18,12),color,0,y,z)
-  part.scale.set(w,d,h)
- }
- oval(-.043,.027,.067,.143,.027,0xfff4d9)
- oval(-.043,.073,.065,.139,.055,0x284677)
- oval(.008,.132,.061,.077,.102,0x284677)
- for(let i=0;i<4;i++)gearPart(shoe,new T.BoxGeometry(.078,.012,.009),0xfff4d9,0,-.125+i*.018,.117+i*.005)
- return shoe
-}
-function makeStreetGear(body,data,bones){
- // Split by the exported foot joints, retaining the skater's real wheels, plates and boot colors.
- const geometry=body.geometry,original=geometry.index,joints=geometry.attributes.joints
- const street=[],feet=[[],[]]
- for(let i=0;i<original.count;i+=3){
-  const index=original.getX(i),side=data.feet.findIndex(ids=>ids.includes(joints.getX(index)))
-  const target=side<0?street:feet[side]
-  target.push(index,original.getX(i+1),original.getX(i+2))
- }
- const barefoot=new T.Uint16BufferAttribute(street,1)
- const pair=new T.Group(),shoes=[],socks=[]
- pair.name='Carried skates';body.add(pair)
- const colors=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
- for(const [i,indices] of feet.entries()){
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',geometry.attributes.position)
-  geo.setAttribute('color',geometry.attributes.cloth)
-  geo.setIndex(indices)
-  const boot=new T.Mesh(geo,colors)
-  pair.add(boot)
-  const top=new T.Vector3(-.095,0,.42),base=new T.Vector3(data.rest[data.feet[i][0]][0],0,.19)
-  const strap=gearPart(pair,new T.CylinderGeometry(.005,.005,top.distanceTo(base),6),0xe4d9bf,0,0,0)
-  strap.position.lerpVectors(base,top,.5)
-  strap.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),top.sub(base).normalize())
-  const shoe=sneaker()
-  body.add(shoe);shoes.push(shoe)
-  const sock=new T.Group()
-  gearPart(sock,new T.CylinderGeometry(.042,.048,.18,16),0xece5d3,0,0,.15).rotation.x=pi/2
-  gearPart(sock,new T.SphereGeometry(1,16,10),0xece5d3,0,-.047,.058).scale.set(.052,.119,.055)
-  body.add(sock);socks.push(sock)
- }
- function wearSkates(){
-  geometry.setIndex(original)
-  pair.visible=false
-  for(const shoe of shoes)shoe.visible=false
-  for(const sock of socks)sock.visible=false
- }
- function dress(carry,stow=0,lace=0){
-  geometry.setIndex(barefoot)
-  for(const [i,shoe] of shoes.entries()){
-   const index=data.feet[i][0],matrix=bones[index]
-   shoe.visible=stow<1
-   shoe.position.set(data.rest[index][0],0,0).applyMatrix4(matrix)
-   shoe.quaternion.setFromRotationMatrix(matrix)
-   shoe.scale.setScalar(1-stow)
-   socks[i].visible=stow>0
-   socks[i].position.copy(shoe.position)
-   socks[i].quaternion.copy(shoe.quaternion)
-  }
-  pair.visible=carry
-  pair.position.set(.277,0,.664).applyMatrix4(bones[data.hand])
-  pair.position.x+=.095
-  pair.position.z-=.42
-  pair.position.lerp(new T.Vector3(.36,-.34,0),T.MathUtils.smoothstep(lace,0,.55))
-  pair.position.lerp(new T.Vector3(0,-.33,0),T.MathUtils.smoothstep(lace,.55,1))
-  for(const strap of pair.children)if(strap.geometry.type==='CylinderGeometry')strap.visible=lace<.4
- }
- wearSkates()
- return {dress,wearSkates}
-}
 
 const lockers=(()=>{
  const label=document.querySelector('#gear')
@@ -4773,6 +4787,64 @@ const limbo=(()=>{
  return {update,camera,reset,key,get active(){return active},get joined(){return joined}}
 })()
 
+// Exercise the same shader variants and vertex buffers that the first playable frame uses.
+function prepareLobby(){
+ if(desk.skater()||!desk.visible())return
+ const actors=friends.prepare()
+ const camera=cam.clone()
+ camera.clearViewOffset();camera.zoom=1;camera.updateProjectionMatrix()
+ const [X,Z,A]=places[0]
+ camera.position.set(X+2.4*sin(A),1.83,Z+2.4*cos(A));camera.rotation.set(-.49,A,0,'YXZ')
+ const buffer=new T.WebGLRenderTarget(96,54,{type:film?.texture.type||T.UnsignedByteType})
+ const previous=renderer.getRenderTarget()
+ try{
+  for(const a of actors){
+   a.group.position.set(X,0,Z)
+   a.pose(0,1,0,0,0)
+  }
+  const gear=actors[0].streetGear()
+  gear.dress(true)
+  renderer.setRenderTarget(buffer)
+  renderer.render(scene,camera)
+  gear.wearSkates()
+ }finally{
+  renderer.setRenderTarget(previous)
+  buffer.dispose()
+  for(const {group} of actors){group.position.set(0,0,0);group.visible=false}
+ }
+}
+
+const frameMeter=(()=>{
+ const panel=document.createElement('output')
+ panel.style.cssText='position:fixed;top:8px;right:8px;z-index:99999;background:#090818dc;color:white;padding:6px 10px;font:13px monospace;pointer-events:none'
+ panel.hidden=true
+ document.body.append(panel)
+ let start=0,count=0,previousReset
+ addEventListener('keydown',e=>{
+  if(e.code!=='F3')return
+  e.preventDefault()
+  if(e.repeat)return
+  panel.hidden=!panel.hidden
+  if(panel.hidden){renderer.info.autoReset=previousReset;return}
+  previousReset=renderer.info.autoReset
+  renderer.info.autoReset=false
+  renderer.info.reset()
+  panel.textContent='Measuring…'
+  start=performance.now();count=0
+ })
+ return ()=>{
+  if(panel.hidden)return
+  const now=performance.now(),elapsed=now-start
+  count++
+  if(elapsed>=500){
+   const {calls,triangles}=renderer.info.render
+   panel.textContent=Math.round(count*1000/elapsed)+' fps  '+(elapsed/count).toFixed(1)+' ms  '+calls+' draws  '+Math.round(triangles/1000)+'k triangles'
+   start=now;count=0
+  }
+  renderer.info.reset()
+ }
+})()
+
 onkeydown=e=>{
  if(desk.paused){desk.key(e);return}
  if(e.code==='Home'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.querySelector('dialog[open]')){desk.key(e);return}
@@ -4823,6 +4895,7 @@ function rinkVisible(){
  return rinkFrustum.setFromProjectionMatrix(projectionView.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsBox(ice.geometry.boundingBox)
 }
 function frame(){
+ frameMeter()
  const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05)
  swingDoors(dt);sampleMusic(dt);driveProps(clock.elapsedTime);followBeat(clock.elapsedTime,dt)
  if(desk.paused){
@@ -4888,9 +4961,11 @@ function frame(){
  else if(friends.jamming)friends.jamCamera()
  lockers.camera()
  desk.animate(clock.elapsedTime)
+ // From this side of the closed doors the only sightline is into the ticket booth.
+ interiorProps.visible=!(cam.position.x>25.12&&cam.position.z>3&&doorTravel===0&&project===original)
  updateMix();sweepSpots(clock.elapsedTime)
  lightFrame(clock.elapsedTime)
- if((limbo.joined||z>13)&&rinkVisible()){
+ if(interiorProps.visible&&(limbo.joined||z>13)&&rinkVisible()){
  mirror.position.set(cam.position.x,-2*D-cam.position.y,cam.position.z);mirror.rotation.set(-cam.rotation.x,cam.rotation.y,0,'YXZ')
  ice.visible=halos.visible=floorGlow.visible=false;renderer.setRenderTarget(target);renderer.render(scene,mirror)
  renderer.setRenderTarget(null);ice.visible=halos.visible=floorGlow.visible=true
@@ -4899,6 +4974,7 @@ function frame(){
  requestAnimationFrame(frame)
 }
 frame()
+requestAnimationFrame(prepareLobby)
 </script>
 
 

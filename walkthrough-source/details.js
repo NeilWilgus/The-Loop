@@ -49,6 +49,14 @@ function hangShopShirts(logo){
  print.dispose()
 }
 const liveMeters=[],propMaterials=[],cabinetModels=['Excitebike',"Dragon's Lair",'Galaga','Sinistar','Gauntlet II','Star Wars']
+function decodeProp(encoded){
+ const raw=atob(encoded),buf=new Uint8Array(raw.length)
+ for(let j=0;j<buf.length;j++)buf[j]=raw.charCodeAt(j)
+ return buf
+}
+// All children are on the interior side of the lobby partition.
+const interiorProps=new T.Group()
+scene.add(interiorProps)
 function installProps(data){
  const axes=new T.Matrix4().makeRotationX(-pi/2),cache={},tex=new T.TextureLoader()
  const layouts=plan.filter(s=>s.kind==='Arcade'&&!s.model)
@@ -173,10 +181,9 @@ function installProps(data){
   }
   if(key==='Rental high top'){instances.push(matrix);if(instances.length>1)continue}
   for(const [mode,encoded] of Object.entries(data.geometry[key])){
-   const raw=atob(encoded),count=raw.length/24
-   const buf=new Uint8Array(raw.length)
-   for(let j=0;j<buf.length;j++)buf[j]=raw.charCodeAt(j)
-   const G=new T.BufferGeometry(),U=new Uint16Array(buf.buffer),F=new Float32Array(buf.buffer)
+   const buf=typeof encoded==='string'?decodeProp(encoded):encoded
+   const count=buf.byteLength/24
+   const G=new T.BufferGeometry(),U=new Uint16Array(buf.buffer,buf.byteOffset,count*12),F=new Float32Array(buf.buffer,buf.byteOffset,count*6)
    const normals=new Float32Array(count*3),finish=new Float32Array(count),P=new Float32Array(count*3),V=new Float32Array(count*2),C=new Float32Array(count*3)
    for(let j=0;j<count;j++){
     for(let k=0;k<3;k++){P[j*3+k]=F[j*6+k];C[j*3+k]=buf[24*j+16+k]/255}
@@ -242,7 +249,7 @@ function installProps(data){
    }
    if(key==='Rental high top'){
     const item=new T.InstancedMesh(G,mat,64)
-    scene.add(item);rentalMeshes.push(item);continue
+    interiorProps.add(item);rentalMeshes.push(item);continue
    }
    const item=new T.Mesh(G,mat);item.matrixAutoUpdate=false;item.matrix.copy(matrix)
    if(area==='Hockey'&&mode==='flat')hockey.attach(item)
@@ -252,7 +259,8 @@ function installProps(data){
    }
    if(area==="Exit doors")registerDoor(item,matrix,key)
    if(band!=null||channel!=null)liveMeters.push({item,matrix,band,channel})
-   scene.add(item)
+   if(area==='Exit doors'||area==='Door frame'||area==='Hockey')scene.add(item)
+   else interiorProps.add(item)
    if(displayPose){
     const copy=item.clone()
     copy.matrix.copy(displayPose)
@@ -260,7 +268,7 @@ function installProps(data){
     copy.material.color.setScalar(.95)
     if(mat.map)racingFinish(copy.material)
     else lightProps(copy.material)
-    scene.add(copy)
+    interiorProps.add(copy)
    }
    if(ticketDesk){
     const {X,Z,q}=ticketDesk

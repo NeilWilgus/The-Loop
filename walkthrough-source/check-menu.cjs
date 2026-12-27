@@ -8,7 +8,7 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
   page.on('pageerror',error=>errors.push(error.message))
   await page.goto(pathToFileURL(path.resolve(__dirname,'..','The Loop Walkthrough.html')).href)
   const sign=require('node:fs').readFileSync(path.resolve(__dirname,'..','images','Loop concession menu.png'))
-  await page.waitForFunction(src=>scene.children.some(mesh=>mesh.material?.map?.image?.src===src),
+  await page.waitForFunction(src=>scene.getObjectsByProperty('isMesh',true).some(mesh=>mesh.material?.map?.image?.src===src),
    'data:image/png;base64,'+sign.toString('base64'))
   await page.click('#startRink');await page.click('#cards button:last-child')
   await page.evaluate(()=>{jump(10);orderSnacks()})

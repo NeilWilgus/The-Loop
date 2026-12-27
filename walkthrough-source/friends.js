@@ -74,6 +74,7 @@ const friends=(()=>{
  const one=new T.Vector3(1,1,1),pos=new T.Vector3(),pivot=new T.Vector3(),q=new T.Quaternion(),end=new T.Quaternion()
  const racePos=new T.Vector3(),raceQ=new T.Quaternion()
  function bytes(data){
+  if(data instanceof ArrayBuffer)return data
   const raw=atob(data),buffer=new Uint8Array(raw.length)
   for(let i=0;i<raw.length;i++)buffer[i]=raw.charCodeAt(i)
   return buffer.buffer
@@ -696,6 +697,10 @@ const friends=(()=>{
   if(rest>0)push(a,nx*rest,nz*rest)
   return true
  }
+ const guardProfile={name:'Dick',age:20,color:'ffdf86'}
+ function prepare(){
+  return [...desk.roster,guardProfile,...guestLanes.map(l=>l.profile)].map(actorFor)
+ }
  function update(dt){
   if(desk.visible()||!desk.skater())return
   if(chosen!==desk.skater()){
@@ -708,13 +713,13 @@ const friends=(()=>{
      delete lane.actor.group.userData.activity
     }
     const profile=available.shift()
-    lane.actor=actorFor(profile)
+    lane.actor=actorFor(profile);lane.actor.group.visible=true
    }
   }
   if(!guard.actor){
-   guard.actor=actorFor({name:'Dick',age:20,color:'ffdf86'})
+   guard.actor=actorFor(guardProfile)
    guard.actor.group.add(warning)
-   for(const lane of guestLanes)lane.actor=actorFor(lane.profile)
+   for(const lane of guestLanes){lane.actor=actorFor(lane.profile);lane.actor.group.visible=true}
   }
   if(playingCategory()==='JAM SKATE'){
    const cycle=Math.floor(jamDistance/strideLength)
@@ -757,6 +762,6 @@ const friends=(()=>{
   }
   patrol(dt)
  }
- return {update,actorFor,guests,demoLane,move,passLimbo,stumble,leaveJam,jamCamera,get jamming(){return !!rider},
+ return {prepare,update,actorFor,guests,demoLane,move,passLimbo,stumble,leaveJam,jamCamera,get jamming(){return !!rider},
   skaters:()=>racers.filter(l=>l.actor).map(l=>l.actor.group)}
 })()
