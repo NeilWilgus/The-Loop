@@ -33,7 +33,6 @@ const demo=(()=>{
  }
  const walk=(x,z,label)=>({x,z,label})
  const wait=(label,duration,facing,action)=>({label,duration,facing,action})
- const ramp=[walk(21.6,rampZ-1.6,'Heading to the ramp'),walk(rampEnd,rampZ,'At the ramp'),walk(R-.5,rampZ,'Rolling onto the rink')]
  function watchSlowSkate(){
   steps=[]
   if(level(x,z)<0)steps.push(walk(R-.65,rampZ,'Leaving the rink'),walk(rampEnd,rampZ,'Leaving the rink'))
@@ -42,8 +41,11 @@ const demo=(()=>{
  function outing(){
   onBreak=false
   if(slowSong()&&!friends.slow.hasMatch(actor.profile.name))return watchSlowSkate()
-  lane=friends.demoLane(actor)
-  if(level(x,z)>=0)steps.push(...ramp)
+  // Find an open edge first, then join the nearest part of the skating line.
+  // A wall can block the closest point on the oval from the locker side.
+  const approach=level(x,z)<0?null:route(null)
+  lane=friends.demoLane(actor,approach?.at(-1)??{x,z})
+  if(approach)steps.push({label:'Stepping onto the rink',approach})
   steps.push(walk(lane.x,lane.z,'Rolling onto the rink'),
    {label:'Skating',action:'lap'},walk(R-.5,rampZ,'Leaving the rink'),walk(rampEnd,rampZ,'Leaving the rink'),
    {...walk(21,23.5,'Leaving the rink'),action:'break'})
@@ -56,9 +58,8 @@ const demo=(()=>{
   else if(roll<.7)steps.push(walk(7,23.5,'Heading to the DJ booth'),walk(2.9,24.03,'Visiting the DJ booth'),wait('At the mixer',6,-2.76,'dj'))
   else if(roll<.85)steps.push(walk(3.12,bathroom,'Restroom break'),wait('Restroom break',4,-pi/2))
   else steps.push(walk(7.2,8.35,'Browsing the showcase'),wait('Checking out the shirts',4,0))
-  steps.push(walk(21,23.5,'Heading to the ramp'))
  }
- // Search only when the straight walk is blocked. Shorten the grid route to
+ // A null goal finds the first reachable rink tile. Shorten the grid route to
  // unobstructed sight lines so the character doesn't turn at every tile.
  function clear(a,b){
   const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.09)
@@ -67,12 +68,12 @@ const demo=(()=>{
  }
  function route(goal){
   const from={x,z}
-  if(clear(from,goal))return [goal]
+  if(goal&&clear(from,goal))return [goal]
   const queue=[from],seen=new Set()
   for(let i=0;i<queue.length;i++){
    const p=queue[i]
-   if(Math.hypot(p.x-goal.x,p.z-goal.z)<.45&&clear(p,goal)){
-    const result=[goal]
+   if(goal?Math.hypot(p.x-goal.x,p.z-goal.z)<.45&&clear(p,goal):level(p.x,p.z)===-D){
+    const result=[goal??p]
     for(let node=p;node.prev;node=node.prev){
      if(!clear(node.prev,result.at(-1)))result.push(node)
     }
@@ -88,6 +89,7 @@ const demo=(()=>{
   }
  }
  function start(){
+  document.body.classList.remove('demoControls')
   if(actor||!desk.skater()||desk.visible()||pulling||document.querySelector('dialog[open]'))return
   friends.leaveJam()
   friends.slow.leave()
@@ -123,7 +125,7 @@ const demo=(()=>{
   friends.slow.leave()
   jamOrbit.reset()
   actor.group.visible=false;food.removeFromParent()
-  document.body.classList.remove('demo')
+  document.body.classList.remove('demo','demoControls')
   actor=null;lane=null;keys.clear();pitch=-.08
   button.textContent='Automatic Mode · T';button.setAttribute('aria-pressed','false')
  }
@@ -136,7 +138,7 @@ const demo=(()=>{
   food.removeFromParent()
   if(!steps.length)outing()
   step=steps.shift();elapsed=0;caption=step.label
-  path=step.x===undefined?[]:route(step)
+  path=step.approach??(step.x===undefined?[]:route(step))
   if(!path)return fail()
   if(step.action==='hockey'){
    actor.group.visible=false
@@ -265,18 +267,30 @@ const demo=(()=>{
  }
  button.onclick=()=>{button.blur();if(actor)stop();else start()}
  window.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey||desk.visible()||limbo.joined||lockers.active)return
+  if(e.ctrlKey||e.metaKey||e.altKey||desk.visible())return
+  if(actor&&e.code==='Escape'){
+   e.preventDefault();e.stopImmediatePropagation()
+   if(e.repeat)return
+   if(!document.body.classList.contains('demoControls')){
+    document.body.classList.add('demoControls')
+    return
+   }
+   if(panel.open)panel.close()
+   if(limbo.joined)limbo.key(e)
+   stop()
+   return
+  }
+  if(limbo.joined||lockers.active)return
   if(e.code==='KeyT'){
    if(!e.repeat)button.click()
    e.stopPropagation()
-  }else if(actor&&/^(Key[WASDFERC]|Arrow|Digit|Escape|Space)/.test(e.code)){
+  }else if(actor&&/^(Key[WASDFERC]|Arrow|Digit|Space)/.test(e.code)){
    stop()
-   if(e.code==='Escape'&&!panel.open)e.preventDefault()
   }
  },true)
  document.addEventListener('mousedown',e=>{
   if(e.target===view&&jamView()&&e.button===0)return
   if(actor&&!limbo.joined&&!lockers.active&&(e.target===view||e.target.closest('[data-room],#look,#pass,#msg')))stop()
  },true)
- return {start,stop,update,camera,recall,clear,get skatingLane(){return actor&&step?.action==='lap'?lane:null},get jamView(){return jamView()},get active(){return !!actor},get caption(){return caption+' · T to take over'}}
+ return {start,stop,update,camera,recall,clear,get skatingLane(){return actor&&step?.action==='lap'?lane:null},get jamView(){return jamView()},get active(){return !!actor},get caption(){return caption+' · Esc for Free Roam'}}
 })()

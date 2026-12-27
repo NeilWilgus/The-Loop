@@ -1,0 +1,41 @@
+// Exercise the real keyboard handlers in both published walkthroughs.
+const assert=require('node:assert/strict'), path=require('node:path')
+const {pathToFileURL}=require('node:url')
+const {chromium}=require(path.join(require('os').homedir(),'.cache','codex-runtimes','codex-primary-runtime','dependencies','node','node_modules','playwright'))
+async function test(browser,url,label){
+ const page=await browser.newPage({viewport:{width:960,height:540}})
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ page.setDefaultTimeout(20000)
+ await page.goto(url)
+ await page.click('#startRink')
+ await page.locator('#cards button').first().click()
+ await page.waitForFunction(()=>!desk.visible()&&wallet)
+ await page.keyboard.press('8')
+ await page.keyboard.press('e')
+ await page.waitForFunction(()=>onDeck(x,z)&&tricks.hint().includes('Jump off'))
+ await page.focus('#musicVolume')
+ await page.keyboard.press('Space')
+ await page.waitForFunction(()=>tricks.flying)
+ await page.waitForFunction(()=>!tricks.active&&level(x,z)===-D&&msg.textContent.includes('guard'))
+ console.log(label,'stage landing and guard warning passed')
+ await page.keyboard.press('9')
+ await page.keyboard.press('Space')
+ await page.waitForFunction(()=>tricks.flying)
+ await page.waitForFunction(()=>!tricks.active&&x<R&&level(x,z)===-D)
+ await page.keyboard.press('Space')
+ await page.waitForFunction(()=>tricks.flying)
+ await page.waitForFunction(()=>!tricks.active&&level(x,z)===-D)
+ assert.deepEqual(errors,[])
+ console.log(label,'ramp and rink jumps passed')
+ await page.close()
+}
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']})
+ const server=require('node:child_process').spawn('python',['-B','-u','-c',"from serve import Page,ThreadingHTTPServer;s=ThreadingHTTPServer(('127.0.0.1',0),Page);print(s.server_port);s.serve_forever()"],{cwd:__dirname,windowsHide:true})
+ try{
+  const port=await new Promise((ok,no)=>{server.stdout.once('data',d=>ok(String(d).trim()));server.once('error',no);server.once('exit',()=>no(Error('Server failed')))})
+  await test(browser,'http://127.0.0.1:'+port+'/','Web')
+  await test(browser,pathToFileURL(path.resolve(__dirname,'../The Loop Walkthrough.html')).href,'Offline')
+ }finally{server.kill();await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1})

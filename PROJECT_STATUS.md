@@ -6,7 +6,19 @@ Double-click **Start Loop Server.cmd** on a private network and open the address
 
 For offline play, open **The Loop Walkthrough.html** directly. This self-contained version keeps the single-file download and shares the gameplay code with the server.
 
-The server starts in All Skate, shuffling `Music\ALL SKATE` with the house lights at 40%. Only you or your selected character in Automatic Mode can change the music at the booth. Choosing Jam Skate shuffles `Music\JAM SKATE` and dims the lights to 10%.
+The server starts in All Skate, shuffling `Music\ALL SKATE` with the house lights at 40%. Each player or their selected character in Automatic Mode can use the booth. Choosing Jam Skate shuffles `Music\JAM SKATE` and dims the lights to 10%.
+
+In Free Roam, press **Space** to jump on skates. For the stage, press **8**, then **E** to climb up. Press **Space** alone to launch onto the rink or **E** to step down. Press **9** to try the ramp jump. Run `node walkthrough-source/check-jumps.cjs` after publishing to test both versions.
+
+## Joining the shared rink
+
+Open the same server address on each device on the private network. Pick different Regulars in Free Roam or Automatic Mode. A taken character stays reserved for 30 seconds after disconnecting; refreshing the same tab can reclaim it.
+
+Every joined player can hear the live song and press **R** at the DJ booth to browse the server library, change music, queue requests, or start skating modes and games for everyone. No pairing code is needed after joining. Pairing is optional for library access before choosing a character. If autoplay is blocked, tap **Play rink music**. Volume, **Mute music**, and files chosen from an individual device stay local.
+
+Players can see one another move. NPC activity, game results, and couples invitations are still simulated separately. The room is held in memory and resets on server restart. Static hosting and the standalone HTML remain single-player.
+
+After building the web version, `node walkthrough-source/check-rink.cjs` exercises two Chrome browsers against a temporary local server. It requires playable All Skate and Jam Skate tracks, including an opening track longer than 30 seconds.
 
 ## Editing with VS Code, Copilot or Codex
 

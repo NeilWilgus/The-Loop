@@ -96,7 +96,7 @@ function wheelChatter(X,Z,pace,radius){
  source.playbackRate.value=.84+.22*Math.random()+.045*(pace-6)
  gain.gain.value=.24*(1-distance/16)**2
  pan.pan.value=.9*(cos(yaw)*dx-sin(yaw)*dz)/Math.max(1,distance)
- source.connect(gain).connect(pan).connect(masterGain)
+ source.connect(gain).connect(pan).connect(skateAudio.output)
  source.onended=()=>{source.disconnect();gain.disconnect();pan.disconnect()}
  source.start()
  lastChatter=context.currentTime
@@ -119,6 +119,7 @@ function connectMeters(){
   }
   if(!systemNodes.length)analyser.connect(roomFilter)
   roomFilter.connect(roomGain);roomGain.connect(masterGain);masterGain.connect(context.destination)
+  skateAudio.init(context)
   activeTrack=context.createMediaElementSource(player);activeTrack.connect(analyser)
   player.volume=1
   updateMix(true)

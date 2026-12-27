@@ -11,6 +11,7 @@ const desk=(()=>{
   const el=document.createElement('i');el.style.background=c;$('bands').append(el);return el
  })
  function show(page){
+  if(screen==='preferences')skateAudio.endTest()
   screen=page;home.hidden=page!=='home';layer.hidden=!home.hidden
   for(const id of ['skaters','preferences','story'])$(id).hidden=id!==page
   layer.querySelector('.panel').classList.toggle('roster',page==='skaters')
@@ -18,12 +19,14 @@ const desk=(()=>{
   root.scrollTop=0
   if(page==='skaters')Array.from($('cards').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(roster[i]===chosen)))
   if(page==='preferences'){
+   skateAudio.syncVolume()
    $('deskVolume').value=volumeKnob.value
    $('deskGraphics').value=graphics.value;$('deskMouse').value=mouseSpeed.value
    $('deskBars').checked=lightingOn;$('deskSpots').checked=spotsOn
   }
  }
  function close(){
+  skateAudio.endTest()
   keys.clear();root.hidden=true;screen='';document.body.classList.remove('atDesk')
  }
  function back(){
@@ -59,6 +62,7 @@ const desk=(()=>{
  }
  function start(){
   if(!chosen)return picker(true)
+  try{connectMeters()}catch(error){console.warn("Audio unavailable",error)}
   opening=false;close();cam.clearViewOffset();cam.zoom=mirror.zoom=resumeZoom;size()
   introGlow.value=0;wash.visible=false
   const changed=selectWallet(chosen)

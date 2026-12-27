@@ -60,9 +60,11 @@ body:has(#hockey[open]) :is(#dot,#wallet,#bar,#foot,#msg,#soundbar){display:none
  #hockey p{top:50%;bottom:auto}
 }
 #hockey strong{color:#ffda62}
-body.demo #dot{display:none}
+body.demo #dot,body.jumpShot #dot{display:none}
+body.demo:not(.demoControls) :is(#bar,#foot,#soundbar,#msg,#wallet,#goNav,#limboMenu,#leaveLimbo,#hockey header button){display:none}
+body.demo.demoControls #bar [aria-pressed=true]{outline:1px solid #ffda62}
 body.demo #hockey p{display:none}
-body.demo #hockey header::before{content:"Automatic Mode · T to take over";color:#ffda62}
+body.demo.demoControls #hockey header::before{content:"Esc for Free Roam";color:#ffda62}
 body.demo #bar [aria-pressed=true]{background:#f6b461;color:#271731}
 </style>
 <!--ADMISSION-->
@@ -333,6 +335,11 @@ function material(c,mode='lit'){
   float light=1.-smoothstep(.5,3.8,distance(p,changingLight.xy));
   outgoingLight+=diffuseColor.rgb*vec3(.88,.74,.61)*light*changingLight.z;
  }
+ ${mode==='benchBase'||mode==='benchTop'?`
+ // Soft bounce from the aisle and contact shadow under the padded lip.
+ outgoingLight+=diffuseColor.rgb*(.045+.095*house)*(.62+.38*max(0.,surf.y));
+ if(wp.y<.372)outgoingLight*=(1.-.66*smoothstep(.298,.372,wp.y))*(.6+.4*smoothstep(0.,.07,wp.y));
+ `:''}
  outgoingLight=mix(outgoingLight,house*vec3(.009,.006,.019),smoothstep(10.,90.,distance(cameraPosition,wp))*.55);
  #include <opaque_fragment>`)
  }
@@ -706,19 +713,24 @@ for(let t of plan){
   const a=Math.atan2(v-z,u-x)+(t.reverse?pi:0),place=local(X,Z,a)
   const b=(u,y,v,width,height,depth,color,mode,hit)=>place(u,y,v,width,height,depth,color,'furniture',hit)
   if(kind==='Bench'){
-   // The lower bevel sits below floor level, leaving an unbroken base.
-   const radius=Math.min(.14,w*.45,d*.4),lip=Math.min(.06,radius*.65)
-   const dx=w/2-radius,dz=d/2-radius,corner=radius-lip
-   const outline=new T.Shape()
-   outline.absarc(dx,dz,corner,0,pi/2)
-   outline.absarc(-dx,dz,corner,pi/2,pi)
-   outline.absarc(-dx,-dz,corner,pi,1.5*pi)
-   outline.absarc(dx,-dz,corner,1.5*pi,2*pi)
-   outline.closePath()
-   const body=new T.ExtrudeGeometry(outline,{depth:.4655-lip,bevelThickness:lip,
-    bevelSize:lip,bevelSegments:8,curveSegments:10})
-   // Match the lower wall carpet, including its lighting.
-   add(body.rotateX(-pi/2).rotateY(-a).translate(X,0,Z),brown,'lit')
+   // The solid plinth is recessed so the seat retains its original footprint.
+   const radius=Math.min(.14,w*.45,d*.4),overhang=Math.min(.045,radius*.4)
+   function upholsteredLayer(inset,bottom,top,bevel,mode,shade){
+    const dx=w/2-radius,dz=d/2-radius,corner=radius-inset-bevel
+    const outline=new T.Shape()
+    outline.absarc(dx,dz,corner,0,pi/2)
+    outline.absarc(-dx,dz,corner,pi/2,pi)
+    outline.absarc(-dx,-dz,corner,pi,1.5*pi)
+    outline.absarc(dx,-dz,corner,1.5*pi,2*pi)
+    outline.closePath()
+    const layer=new T.ExtrudeGeometry(outline,{depth:top-bottom-2*bevel,
+     bevelThickness:bevel,bevelSize:bevel,bevelSegments:5,curveSegments:7})
+    // Tint the same carpet fiber texture without changing the walls or stage.
+    material(brown,mode).color.setScalar(shade)
+    add(layer.rotateX(-pi/2).rotateY(-a).translate(X,bottom+bevel,Z),brown,mode)
+   }
+   upholsteredLayer(overhang,-.012,.374,.012,'benchBase',.26)
+   upholsteredLayer(0,.372,.4655,Math.min(.028,radius*.32),'benchTop',.088)
    solid.push({x:X,z:Z,w:w/2,d:d/2,c:cos(a),s:sin(a),radius})
    const count=Math.max(1,Math.floor(w/.58))
    for(let i=0;i<count;i++){
@@ -889,7 +901,7 @@ function level(x,z){
  }
  if(onDeck(x,z))return stageHeight;const dx=Math.max(L+r-x,0,x-R+r),dz=Math.max(N+r-z,0,z-S+r);return dx*dx+dz*dz<r*r?-D:0}
 /*CONCESSIONS*/
-const places=[[28.9,13.5,.246],[15.75,19.6,.84],[5.83,21.45,.796],[12,30,-pi+.11],[6.58,13.8,.78],[2.04,23.56,-2.816],[20.6,25.5,-2.62],[5.4,63.8,2.36],[R-1.45,rampZ,-pi/2]]
+const places=[[28.9,13.5,.246],[15.75,19.6,.84],[5.83,21.45,.796],[12,30,-pi+.11],[6.58,13.8,.78],[2.04,23.56,-2.816],[20.6,25.5,-2.62],[2.1,67.85,2.36],[R+.62,rampZ,pi/2]]
 places.push([21.32,6.83,2.045],[...snackView],[2.81,23.92,0],[20.66,21.16,-1.57],[3.12,12.5,-1.571],[22.97,12.02+lobbyShift,-1.79],[7.38,7.52,0],[7.08,10.42,1.404],[28.68,10.84,1.346],[23.94,13.132+lobbyShift,-pi/2],[22.68,9.93,pi/2],[22.88,9.26,1.39],[22.88,8.64,1.39],[22.88,8.02,1.39],[22.76,23.32,-pi/2],[11.19,19.17,-1.067],[22.67,18.12,-2.079],[10.33,11.82,-.666],[12.96,12.1,-.46]);
 let pulling=null,glideX=0,glideZ=0,hardTurn=false
 function detailZoom(zoom){
@@ -897,7 +909,160 @@ function detailZoom(zoom){
  cam.zoom=mirror.zoom=zoom
  cam.updateProjectionMatrix();mirror.updateProjectionMatrix()
 }
+// Free Roam jumps. Coordinates and distances are in metres, including the sunken rink.
+const tricks=(()=>{
+ let run=null,notice='',until=0
+ const now=()=>clock.elapsedTime
+ const allowed=()=>wallet&&!needsPass()&&!needsLocker()&&!demo.active&&!limbo.active&&!lockers.active&&
+  !seat&&!pulling&&!friends.jamming&&!friends.slow.joined&&!slowSong()&&!desk.visible()
+ const closeRamp=()=>x>R-2.8&&x<R+1.5&&Math.abs(z-rampZ)<mouth+2.1
+ function reset(){
+  if(run){
+   const {actor}=run
+   actor.group.visible=false;actor.pose(0,0,0,0,0)
+   actor.shadow.position.y=.012;actor.shadow.scale.setScalar(1)
+   run=null
+  }
+  document.body.classList.remove('jumpShot')
+  notice='';until=0
+ }
+ function hint(){
+  if(run)return ''
+  if(until>now())return notice
+  if(!allowed())return onDeck(x,z)?blocked():''
+  if(onDeck(x,z))return 'Space  ·  Jump off the stage     E  ·  Step down'
+  if(atRamp())return 'Space  ·  Jump back onto the rink'
+  return ''
+ }
+ function atRamp(){return x>=R-.2&&x<=rampEnd&&Math.abs(z-rampZ)<=mouth&&(x<=R||level(x,z)<0)}
+ function blocked(){
+  if(needsLocker())return 'Put on your skates at the lockers first'
+  return 'Jumping is available during regular Free Roam skating'
+ }
+ function begin(stage,dx,dz,speed,approach,hop=false){
+  const actor=friends.actorFor(desk.skater())
+  const floor=level(x,z),lift=hop?1.94:stage?1.72:2.08,landing=hop?floor:-D
+  const flight=(lift+Math.sqrt(lift*lift+19.62*(floor-landing)))/9.81
+  const prep=stage?Math.max(.22,2*approach/(speed+1.5)):.12
+  if(hop)approach=speed*prep
+  const distance=approach+speed*flight
+  // Reject trajectories that cross a wall or finish outside the epoxy.
+  for(let h=0;h<distance;h+=.08)if(!clearFloor(x+dx*h,z+dz*h)||(hop&&level(x+dx*h,z+dz*h)!==floor))return false
+  const endX=x+dx*distance,endZ=z+dz*distance
+  if(level(endX,endZ)!==landing||!clearFloor(endX,endZ))return false
+  run={actor,stage,hop,landing,dx,dz,speed,approach,prep,flight,lift,floor,startX:x,startZ:z,
+   startYaw:yaw,facing:hop?yaw:Math.atan2(-dx,-dz),height:floor,t:0,landed:false}
+  glideX=glideZ=0;detailZoom(1)
+  document.body.classList.add('jumpShot')
+  actor.streetGear().wearSkates()
+  return true
+ }
+ function space(){
+  if(run)return
+  if(!allowed()){notice=blocked();until=now()+2;return}
+  if(onDeck(x,z)){
+   // Try the player's direction, then aim into the open rink at the corner.
+   const target=Math.atan2(x-sx,z-sz)
+   for(const a of [yaw,target,-pi/4,target-.28,target+.28]){
+    const dx=-sin(a),dz=-cos(a)
+    let distance=0
+    while(distance<r&&onDeck(x+dx*distance,z+dz*distance))distance+=.02
+    if(distance<r&&begin(true,dx,dz,3.45+.22*desk.skater().speed,Math.max(0,distance-.09)))return
+   }
+   notice='Move a step toward the curved edge and press Space';until=now()+2
+   return
+  }
+  const speed=Math.hypot(glideX,glideZ)
+  if(atRamp()){
+   const tangent=T.MathUtils.clamp(glideZ/Math.max(1,speed),-.65,.65)
+   const push=Math.max(3.7,speed,(x-R+.38)/.42)
+   if(begin(false,-Math.sqrt(1-tangent*tangent),tangent,push,0))return
+  }
+  // Preserve momentum and viewing direction. Shorten a jump near obstacles.
+  const dx=speed?glideX/speed:-sin(yaw),dz=speed?glideZ/speed:-cos(yaw)
+  for(const factor of [1,.75,.5,.25,0]){
+   if(begin(false,dx,dz,speed*factor,0,true))return
+  }
+  notice='Move onto a clear stretch of floor to jump';until=now()+2
+ }
+ function rampCheck(px,pz,dt){
+  if(!closeRamp())return
+  if(!allowed()||!dt||x<R-.01||x>R+1.15)return
+  const vx=(x-px)/dt,vz=(z-pz)/dt,speed=Math.hypot(vx,vz)
+  if(speed<1.25)return
+  // The two curved lips terminate where the ramp meets the flat carpet.
+  const side=Math.abs(z-rampZ)
+  const caught=side>=ramp.width/2-.12&&side<=mouth+.1&&x<R+lip+.15&&
+    speed>2.8&&(px<R||level(px,pz)!==level(x,z)&&Math.abs(vz)>1)
+  if(!caught)return
+  const tangent=T.MathUtils.clamp(vz/speed,-.78,.78)
+  begin(false,-Math.sqrt(1-tangent*tangent),tangent,T.MathUtils.clamp(speed,3.5,5.7),0)
+ }
+ function move(dt){
+  const j=run
+  j.t+=dt
+  const air=j.t-j.prep,t=T.MathUtils.clamp(air,0,j.flight)
+  const p=Math.min(1,j.t/j.prep)
+  const dist=j.approach*(j.hop?p:.55*p+.45*p*p)+j.speed*t
+  x=j.startX+j.dx*dist;z=j.startZ+j.dz*dist
+  const turn=j.facing-j.startYaw
+  yaw=j.startYaw+Math.atan2(sin(turn),cos(turn))*T.MathUtils.smoothstep(p,0,1)
+  j.height=j.floor+j.lift*t-4.905*t*t
+  if(air>=j.flight&&!j.landed){
+   j.landed=true;j.height=j.landing
+   if(!j.hop)pitch=-.11
+   glideX=j.dx*j.speed;glideZ=j.dz*j.speed
+   if(j.stage){
+    friends.stageWarning()
+    notice='Skate guard  ·  Hey! No jumping off the stage!'
+    until=now()+3
+   }
+  }
+ }
+ function camera(dt){
+  const j=run
+  if(!j)return
+  const air=j.t-j.prep,landing=air-j.flight
+  const {actor,dx,dz}=j
+  const age=j.landed?Math.max(0,landing):0
+  const crouch=air<0?sin(pi*j.t/j.prep):0
+  const tuck=sin(pi*clamp01(air/j.flight))
+  const settle=sin(pi*clamp01(age/.36))
+  const root=actor.group
+  const follow=root.visible
+  root.visible=true;actor.bubble.visible=false
+  root.position.set(x,j.height,z);root.rotation.y=yaw+pi
+  actor.pose((j.t*1.16)%1,air<0?Math.min(1,-air*6):0,0,dt,0)
+  actor.jumpPose(crouch,tuck,settle,air>=0?1-clamp01(age/.4):clamp01(1+air*6))
+  const gap=Math.max(0,j.height-level(x,z))
+  actor.shadow.position.y=.012-gap;actor.shadow.scale.setScalar(1/(1+gap*.6))
+  // A short side-tracking shot keeps the whole skater in view even in the corner.
+  if(j.hop){
+   root.visible=follow
+   cam.position.y+=.85*(j.height-j.floor)-.13*crouch-.12*settle
+  }else{
+  const side=j.stage?-1:1
+  const back=j.stage?-.76:.46
+  const cx=x+side*dz*2.68+dx*back,cz=z-side*dx*2.68+dz*back
+  cam.position.set(T.MathUtils.clamp(cx,.38,R+1.6),1.26+(j.stage?.87:.14)+.18*j.height,Math.min(S-.38,cz))
+  cam.lookAt(x,.74+.5*j.height+(j.stage?.24:0),z)
+  }
+  if(j.landed){
+   if(age>.43){
+    actor.shadow.position.y=.012;actor.shadow.scale.setScalar(1)
+    root.visible=j.hop&&follow;actor.pose(0,0,0,0,0)
+    document.body.classList.remove('jumpShot')
+    run=null;eye=1.62+level(x,z)
+   }else j.t+=dt
+  }
+ }
+ return {reset,space,hint,move,camera,rampCheck,
+  get active(){return !!run},get flying(){return run&&!run.landed},get stage(){return run?.stage}}
+})()
+
+
 function jump(i){
+ tricks.reset()
  if(document.body.classList.contains('changing'))return
  if(wallet){friends.leaveJam();friends.slow.leave()}
  if((needsPass()||wallet?.buzz>0)&&i!==0&&i!==28)i=28
@@ -936,7 +1101,7 @@ function visitStage(){
  if(seat)return
  if(onDeck(x,z)){jump(7);return}
  if(!onDeck(x,z,1.45))return
- x=1.12;z=68.75;yaw=-.44;pitch=-.19;keys.clear()
+ x=1.12;z=68.75;yaw=-.76;pitch=-.19;keys.clear()
 }
 function sit(){
  if(needsPass())return
@@ -965,6 +1130,12 @@ onkeydown=e=>{
   if(e.code==='Escape'||e.code==='KeyE')return
  }
  if(desk.key(e))return
+ if((e.code==='Space'||e.key===' ')&&!demo.active&&!e.target.matches('textarea,input:not([type=range]),[contenteditable=true]')){
+  e.preventDefault()
+  if(!e.repeat){e.target.blur?.();tricks.space()}
+  return
+ }
+ if(tricks.active&&['KeyE','KeyF','KeyV'].includes(e.code))return
  if(e.target.matches('select,input')&&e.code.startsWith('Arrow'))return
  keys.add(e.code)
  if(/^Key[WASD]$|^Arrow/.test(e.code))detailZoom(1)
@@ -1005,9 +1176,12 @@ function rinkVisible(){
 }
 function frame(){
  frameMeter()
+ const prevX=x,prevZ=z
+ let coasting=false
  const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05)
  swingDoors(dt);sampleMusic(dt);driveProps(clock.elapsedTime);followBeat(clock.elapsedTime,dt)
  if(desk.paused){
+  skateAudio.stop()
   desk.animate(clock.elapsedTime);renderWalk();requestAnimationFrame(frame);return
  }
  // Keep the contest in real time at low frame rates without skipping pole contact.
@@ -1015,12 +1189,14 @@ function frame(){
  for(let i=0;i<steps;i++)limbo.update(Math.min(elapsed,1)/steps)
  if(demo.active&&!limbo.joined)demo.update(dt)
  if(!desk.visible())attendant?.update(Math.min(elapsed,.1))
- if(hockey.open){if(!limbo.active)friends.update(dt);hockey.update(dt);requestAnimationFrame(frame);return}
+ if(hockey.open){skateAudio.stop();if(!limbo.active)friends.update(dt);hockey.update(dt);requestAnimationFrame(frame);return}
  spin.value=(clock.elapsedTime*.106)%(2*pi)
  for(const ball of balls)ball.rotation.y=-spin.value
  yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*1.85
  let turning=false,fall=0
- if(!friends.jamming&&!friends.slow.joined&&!limbo.joined&&!demo.active&&!lockers.active&&!seat&&!pulling&&!desk.visible()){
+ if(tricks.active&&(demo.active||limbo.joined||friends.slow.joined))tricks.reset()
+ if(tricks.flying)tricks.move(dt)
+ else if(!friends.jamming&&!friends.slow.joined&&!limbo.joined&&!demo.active&&!lockers.active&&!seat&&!pulling&&!desk.visible()){
  let f=key('KeyW')+key('ArrowUp')-key('KeyS')-key('ArrowDown'),s=key('KeyD')-key('KeyA')
  let speed=(key('ShiftLeft')||key('ShiftRight')?4.6:1.92)*dt/Math.max(1,Math.hypot(f,s))
  let dx=(cos(yaw)*s-sin(yaw)*f)*speed,dz=(-sin(yaw)*s-cos(yaw)*f)*speed
@@ -1036,12 +1212,14 @@ function frame(){
    const accel=(5.1+.9*profile.speed)*dt
    const a=Math.atan2(dz,dx),b=Math.atan2(glideZ,glideX)
    const braking=pace>.05&&cos(a-b)<-.8
+   coasting=braking
    const angle=braking?b:pace<.05?a:b+Math.atan2(sin(a-b),cos(a-b))*(1-Math.exp(-(2+2.4*profile.style)*dt))
    const v=braking?Math.max(0,pace-accel*1.6):pace+Math.max(-accel,Math.min(accel,top-pace))
    turning=speedCourse.visible&&v>=5&&Math.abs(angle-b)>dt*1.7&&speedCourse.children.some(({position:p})=>Math.hypot(p.x-x,p.z-z)<3.5)
    if(turning&&!hardTurn)wheelChatter(x,z,v,1)
    glideX=cos(angle)*v;glideZ=sin(angle)*v
   }else if(pace){
+   coasting=true
    const drag=Math.max(0,1-(9-1.4*profile.smoothness)*dt/pace)
    glideX*=drag;glideZ*=drag
   }
@@ -1049,11 +1227,14 @@ function frame(){
  }else glideX=glideZ=0
  if(free(x+dx,z))x+=dx;else glideX=0
  if(free(x,z+dz))z+=dz;else glideZ=0
+ if(!tricks.active)tricks.rampCheck(prevX,prevZ,dt)
  }
  hardTurn=turning
  if(limbo.active)friends.passLimbo(dt)
  else friends.update(dt)
  lockers.update(Math.min(elapsed,.25))
+ if(tricks.flying||desk.visible()||seat||lockers.active||limbo.joined||level(x,z)>-D+.00001||fall)skateAudio.stop()
+ else skateAudio.update(dt?Math.hypot(x-prevX,z-prevZ)/dt:0,coasting,dt)
  near=null
  let closest=1.23
  for(const o of seats){
@@ -1063,7 +1244,7 @@ function frame(){
  }
  const prompt=hockey.near()?'E  ·  Play bubble hockey':snackHint()||admissionHint()||printHint()||studioHint()||doorHint()||(onDeck(x,z)?'E  ·  Return to rink':onDeck(x,z,1.45)?'E  ·  Go on stage':seat?'F  ·  Stand up':near?.bench?'F  ·  Sit on bench':near?'F  ·  Sit in booth':'')
  const jamHint=friends.jamming?'Jam Skate · Drag to orbit · Scroll to zoom · E to leave':playingCategory()==='JAM SKATE'&&level(x,z)===-D?'Skate up behind the last jam skater to join':''
- const message=lockers.active?lockers.hint():friends.slow.hint()||(demo.active?demo.caption:fall?'You slipped! Getting back up…':prompt||lockers.hint()||jamHint)
+ const message=tricks.active?'':tricks.hint()||(lockers.active?lockers.hint():friends.slow.hint()||(demo.active?demo.caption:fall?'You slipped! Getting back up…':prompt||lockers.hint()||jamHint))
  if(msg.textContent!==message)msg.textContent=message
  eye+=((seat?1.17:1.62)+level(x,z)-eye)*(1-Math.exp(-dt*18))
  cam.position.set(x,eye-.86*fall,z);cam.rotation.set(pitch+.15*fall,yaw,.14*fall,'YXZ')
@@ -1073,6 +1254,7 @@ function frame(){
  else if(friends.jamming)friends.jamCamera()
  lockers.camera()
  attendant?.camera(dt)
+ if(!desk.visible())tricks.camera(dt)
  desk.animate(clock.elapsedTime)
  // From this side of the closed doors the only sightline is into the ticket booth.
  interiorProps.visible=!(cam.position.x>25.12&&cam.position.z>3&&doorTravel===0&&project===original)

@@ -48,7 +48,7 @@ const loopAssets={}
    const data=await binary(m.vertices)
    m.vertices=data.slice(0,m.indices);m.indices=data.slice(m.indices)
   })])
-  Object.assign(loopAssets,{plan,roster,props,skaters,logo:files.logo,carpet:files.carpet,guard:files.guard})
+  Object.assign(loopAssets,{plan,roster,props,skaters,logo:files.logo,carpet:files.carpet,guard:files.guard,wheels:files.wheels})
   label.textContent='Setting up the rink…'
   await new Promise(ok=>requestAnimationFrame(ok))
   await Promise.all(files.scripts.map(script))

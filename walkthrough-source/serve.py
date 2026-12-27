@@ -1,5 +1,7 @@
 """Serve the tour on the local network, with paired music playback."""
 from library import Library
+from rink import Rink
+import json
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import IPv4Address,IPv4Network
@@ -24,29 +26,61 @@ asset=re.compile(r'/(?:data|models|images|audio|css|js)/[a-z0-9-]+-[0-9a-f]{16}\
 mime={'js':'text/javascript','css':'text/css','html':'text/html; charset=utf-8','bin':'application/octet-stream',
       'png':'image/png','jpeg':'image/jpeg','webp':'image/webp','wav':'audio/wav','json':'application/json'}
 class Page(Library,BaseHTTPRequestHandler):
+    rink=Rink()
     def log_message(self,*args):pass
+    def paired(self):
+        token=self.cookie('loop_dj')
+        return super().paired() or bool(token and self.rink.active_dj(token))
+    def do_POST(self):
+        if self.path!='/rink':return super().do_POST()
+        if not self.trusted_host() or self.headers.get('Origin')!='http://'+self.headers['Host']:
+            return self.reply(403,{})
+        size=self.headers.get('Content-Length','')
+        if not re.fullmatch(r'[0-9]{1,5}',size) or int(size)>65536:return self.reply(400,{})
+        try:data=json.loads(self.rfile.read(int(size)))
+        except (ValueError,RecursionError):return self.reply(400,{})
+        status,state=self.rink.exchange(data,self.paired())
+        dj=state.pop('dj_cookie',None)
+        self.reply(status,state,dj=dj)
     def do_GET(self):
         if urlsplit(self.path).path.startswith('/music'):return self.music()
         url=urlsplit(self.path).path
+        if url.startswith('/rink-audio/'):
+            if not self.trusted_host() or self.headers.get('Sec-Fetch-Site','same-origin') not in ('none','same-origin'):
+                return self.reply(403,{})
+            return self.stream_file(self.rink.live_track(url))
+        if url=='/rink.js':
+            script=(root/'walkthrough-source'/'rink.js').read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type','text/javascript')
+            self.send_header('Content-Length',str(len(script)))
+            self.send_header('Cache-Control','no-store')
+            self.end_headers()
+            if self.command!='HEAD':self.wfile.write(script)
+            return
         index=url in ('/','/index.html')
         if not index and not asset.fullmatch(url):
             self.send_error(404);return
         file=site/('index.html' if index else url[1:])
         ext=file.suffix[1:]
         zipped=file.with_suffix(file.suffix+'.gz')
-        use_gzip='gzip' in self.headers.get('Accept-Encoding','') and zipped.is_file()
+        use_gzip=not index and 'gzip' in self.headers.get('Accept-Encoding','') and zipped.is_file()
         if use_gzip:file=zipped
         if not file.resolve().is_relative_to(site.resolve()) or not file.is_file():
             self.send_error(404);return
         with file.open('rb') as stream:
+            # Only the LAN server provides a room. Static and offline builds stay single-player.
+            extra=b'<script src="/rink.js"></script>' if index else b''
             self.send_response(200)
             self.send_header('Content-Type',mime[ext])
-            self.send_header('Content-Length',str(file.stat().st_size))
+            self.send_header('Content-Length',str(file.stat().st_size+len(extra)))
             self.send_header('Cache-Control','no-store' if index else 'public, max-age=31536000, immutable')
             self.send_header('Vary','Accept-Encoding')
             if use_gzip:self.send_header('Content-Encoding','gzip')
             self.end_headers()
-            if self.command=='GET':shutil.copyfileobj(stream,self.wfile)
+            if self.command=='GET':
+                shutil.copyfileobj(stream,self.wfile)
+                if extra:self.wfile.write(extra)
     do_HEAD=do_GET
 class LocalServer(ThreadingHTTPServer):
     allow_reuse_address=False

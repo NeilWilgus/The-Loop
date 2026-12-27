@@ -43,6 +43,11 @@ body.limbo #limboMenu{display:block}
 #desk h3{color:#ffca70;margin:1.45em 0 .4em}
 #desk .panel p{color:#dbd1ea;line-height:1.55}
 #desk .setting{margin:12px 0;background:#ffffff08;padding:12px;border-radius:6px}
+#desk .skateSetting{flex-wrap:wrap}
+#desk .skateLevel{display:flex;align-items:center;gap:8px;margin-left:auto}
+#desk .skateLevel button{padding:0;width:30px;height:30px;font-size:19px;line-height:1}
+#desk .skateLevel output{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums;color:var(--aqua)}
+#desk #skateVolume{width:min(129px,32vw);touch-action:none}
 #desk input{accent-color:var(--aqua);max-width:47%;cursor:pointer}
 #desk input[type=checkbox]{width:20px;height:20px}
 #desk input[role=switch]{appearance:none;width:42px;height:24px;border-radius:12px;background:#645c78;padding:3px}
@@ -85,6 +90,16 @@ body.limbo #limboMenu{display:block}
   <div id="skaters"><div id="cards"></div><p>Speed sets your pace. Style sharpens turns. Smoothness extends your glide.</p></div>
   <div id="preferences">
    <label class="setting">Music volume<input id="deskVolume" type="range" min="0" max="100"></label>
+   <div class="setting skateSetting">
+    <label for="skateVolume">Skate volume</label>
+    <div class="skateLevel">
+     <output id="skatePercent" for="skateVolume">20%</output>
+     <button type="button" id="skateDown" aria-label="Lower skate volume">−</button>
+     <input id="skateVolume" autocomplete="off" type="range" min="0" max="100" value="20">
+     <button type="button" id="skateUp" aria-label="Raise skate volume">+</button>
+    </div>
+   </div>
+   <div class="setting"><button type="button" id="testSkates">Test skates</button><span id="skateStatus" role="status"></span></div>
    <label class="setting">Light bars<input id="deskBars" type="checkbox"></label>
    <label class="setting">Spotlights<input id="deskSpots" type="checkbox"></label>
    <label class="setting">Character names<input id="deskNames" type="checkbox" role="switch"></label>
@@ -94,7 +109,7 @@ body.limbo #limboMenu{display:block}
   <div id="story">
    <h3>A Friday night in Valparaiso</h3><p>In the late ’80s, Neil and his middle school friends spent their nights skating at The Loop, 601 Wall Street, Valparaiso, Indiana.</p>
    <h3>From memory to a floor plan</h3><p>Aerial measurements gave us the shape of the building. Neil sketched the rooms from memory. Old photos, flyers and free passes helped fill in the details.</p>
-   <h3>Skating with friends</h3><p>Pick a skater with 1–8 and the other seven join you. Turn on Character names in Settings to see their names above their heads. Regulars and other skaters meet at the snack bar for pizza, popcorn or soda, share a booth and play arcade games before returning to the rink. Brush shoulders and you’ll slide past each other without losing all your momentum. During Speed Skate songs each skater’s speed rating sets their racing pace. They speed up and ease off independently, sometimes hugging the cones and sometimes swinging wide. Listen for wheels chattering on fast turns nearby. Music volume controls both the songs and the wheel sounds. Rhonda’s shirt warms from purple to pink as she skates and cools back down when she stops. Press 4 to visit the rink, 6 for the DJ booth or C to switch characters.</p>
+   <h3>Skating with friends</h3><p>Pick a skater with 1–8 and the other seven join you. Turn on Character names in Settings to see their names above their heads. Regulars and other skaters meet at the snack bar for pizza, popcorn or soda, share a booth and play arcade games before returning to the rink. Brush shoulders and you’ll slide past each other without losing all your momentum. During Speed Skate songs each skater’s speed rating sets their racing pace. They speed up and ease off independently, sometimes hugging the cones and sometimes swinging wide. Listen for wheels chattering on fast turns nearby. Use Skate volume in Settings to adjust wheel sounds separately from the music. Rhonda’s shirt warms from purple to pink as she skates and cools back down when she stops. Press 4 to visit the rink, 6 for the DJ booth or C to switch characters.</p>
    <h3>Bubble hockey</h3><p>Walk up to the table or choose Close-ups → Bubble hockey and press E to take the USA handles. Select a rod with 1–5 or Left/Right, slide with Up/Down and press Space to spin the stick. First to three wins. Esc steps away.</p>
    <h3>Getting ready</h3><p>Walk in wearing street shoes. Mike needs to pick up his rentals first: press E at the counter across from the lobby doors. Follow the east wall past the arcade to the lockers, or use the second bank by the ramp. Press E at a locker to spend a quarter. Your skater sits on a nearby bench to change, then returns to store the shoes and pocket the key. Your locker number stays with your wallet. For debugging, room shortcuts 2–9 skip the change without charging you.</p>
    <h3>Taking a break</h3><p>After a few laps, tired skaters cool off on the benches. Games and Speed Skate call everyone back to the rink, even from the cafeteria or arcade. In Free Roam you decide when to join. Press F by an open seat to sit or stand.</p>
@@ -109,7 +124,7 @@ body.limbo #limboMenu{display:block}
    <h3>Limbo</h3><p>When Limbo Rock plays, skate toward the pole at center rink to join. On your first-person approach, hold W to speed up or S to slow down. Hold Space, Down or the left mouse button to duck, or scroll to choose a partial dip. You rise at the same speed as soon as you reach the bottom or let go. Wait until you’re upright and release before ducking again. Clear the pole as it drops 10 cm each round. The lowest successful pass wins, even if the song ends early. Ties go to whoever had more room under the pole. Press M to pause or resume and Esc to leave. Automatic Mode plays for you.</p>
    <h3>Guest DJs</h3><p>Skaters visiting the mixer can switch to one song from any music folder. Watch for their name and pick on screen. Requests take priority, then your shuffle resumes. Guest DJs leave paused music, active speed skates and the open DJ panel alone.</p>
    <h3>Building the rink</h3><p>This walkthrough uses Three.js to draw the rink in your browser. Blender gave the skaters their faces, and the same floor plan guided the Unreal Engine version. The light bars follow the music as it plays. Arcade black-light illumination stays inside the arcade, fading at its walls without spilling into the DJ booth, bathrooms or neighboring areas.</p>
-   <h3>Game modes</h3><p>Free Roam puts you in control. In Automatic Mode your skater visits Kim, changes into skates and heads straight to the rink. Between laps they explore, occasionally play bubble hockey or spend in-game cash at the snack bar. Press T to switch modes or move to take over.</p>
+   <h3>Game modes</h3><p>Free Roam puts you in control. In Automatic Mode your skater visits Kim, changes into skates and heads straight to the rink. Between laps they explore, occasionally play bubble hockey or spend in-game cash at the snack bar. Press Esc to reveal the controls, then Esc again for Free Roam. You can also press T or move to take over.</p>
    <h3>Admission</h3><p>Automatic Mode visits Kim in the lobby even during ticket-free testing. For manual admission add ?admission=1 to the walkthrough URL. Give Kim your pass with E, wait for the buzz, then go through the door beside her window into Skate Rental. It closes behind you.</p>
    <h3>Concession menu</h3><p>Check Amy's ordering panel for current items and prices: pizza $1.50; hot dog $1.00; chips $0.25; small pop $0.75; large pop $1.00; slushie $1.50 and popcorn $0.50.</p>
    <h3>DJ music folders</h3><p>In the DJ booth, click the category buttons above the desk's playback controls, or press R to open the DJ panel. Choose Game, Speed Skate, Jam Skate or Slow Skate to start shuffling that Music subfolder, including any folders beneath it. All music restores the full shuffle. Speed Skate songs raise the house lights to 80% and put four orange cones on the rink. The cones disappear when playback pauses or another category plays. Game songs use 100% lighting; regular music and paused playback use 10%. Empty categories are dimmed. The local server reads MP3, M4A, AAC, OGG, WAV and FLAC files; convert WMA songs to a browser-supported format first. Requests still play before the selected shuffle resumes.</p>

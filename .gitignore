@@ -2,8 +2,14 @@
 /Music/
 *.mp3
 *.m4a
+!/Sounds/Skates/Medium.m4a
+!/Sounds/Skates/Fast.m4a
+!/Sounds/Skates/Coasting.m4a
 *.wma
 *.wav
+!/Sounds/Skates/Medium.wav
+!/Sounds/Skates/Fast.wav
+!/Sounds/Skates/Coasting.wav
 !/walkthrough-source/slow-down.wav
 *.flac
 *.ogg

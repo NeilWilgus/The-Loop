@@ -49,7 +49,7 @@ const frameMeter=(()=>{
   count++
   if(elapsed>=500){
    const {calls,triangles}=renderer.info.render
-   panel.textContent=Math.round(count*1000/elapsed)+' fps  '+(elapsed/count).toFixed(1)+' ms  '+calls+' draws  '+Math.round(triangles/1000)+'k triangles'
+   panel.textContent=Math.round(count*1000/elapsed)+' fps  '+(elapsed/count).toFixed(1)+' ms  '+calls+' draws  '+Math.round(triangles/1000)+'k triangles  ·  Skates '+skateAudio.status
    start=now;count=0
   }
   renderer.info.reset()

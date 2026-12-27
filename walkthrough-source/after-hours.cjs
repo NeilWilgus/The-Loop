@@ -25,7 +25,11 @@ for(const skater of roster){
  const file='../Unreal/Content/Skaters/'+skater.name+'.png'
  if(fs.existsSync(file))skater.photo='data:image/png;base64,'+fs.readFileSync(file).toString('base64')
 }
+const skateClips=Object.fromEntries(['Medium','Fast','Coasting'].map(name=>[name,fs.readFileSync('../Sounds/Skates/'+name+'.wav')]))
 function render(web=false){
+const wheels=web?'loopAssets.wheels':JSON.stringify(Object.fromEntries(
+ Object.entries(skateClips).map(([name,clip])=>[name,'data:audio/wav;base64,'+clip.toString('base64')])
+))
 const split=web?'/*NEXT_FILE*/':''
 const [gear,locker]=read('lockers.js').split('const lockers=')
 if(!locker)throw Error('Locker helpers missing')
@@ -46,9 +50,9 @@ return read('after-hours.html').replace('/*BOOTH_GEOMETRY*/',()=>read('booths.js
  .replace('/*LIB*/',()=>web?'/*VENDOR*/':read('package/build/three.min.js'))
  .replace("'data:image/png;base64,LOOP_ART'",()=>web?'loopAssets.logo':"'data:image/png;base64,"+fs.readFileSync('../images/loop.png').toString('base64')+"'")
  .replace("'data:image/png;base64,CARPET_DATA'",()=>web?'loopAssets.carpet':"'data:image/png;base64,"+fs.readFileSync('../images/carpet.png').toString('base64')+"'")
- .replace('/*MUSIC*/',()=>split+read('music.js').replace('/*STUDIO*/',()=>read('studio.js')))
+ .replace('/*MUSIC*/',()=>split+read('music.js').replace('/*STUDIO*/',()=>read('studio.js'))+'\n'+read('skate-audio.js').replace('/*WHEELS*/',()=>wheels))
  .replace('/*DETAILS*/',()=>details+'\n'+gear)
 }
 const publish=process.argv.includes('--publish'),web=process.argv.includes('--web')
 if(!web||publish)fs.writeFileSync(publish?'../The Loop Walkthrough.html':'preview.html',render())
-if(web||publish)require('./web-build.cjs')({read,props,roster,render})
+if(web||publish)require('./web-build.cjs')({read,props,roster,render,skateClips})

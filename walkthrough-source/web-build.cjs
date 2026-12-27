@@ -1,7 +1,7 @@
 // Static release builder. Only public assets referenced by the walkthrough go here.
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto')
 const {gzipSync}=require('node:zlib')
-module.exports=function buildSite({read,props,roster,render}){
+module.exports=function buildSite({read,props,roster,render,skateClips}){
  const out=path.resolve(__dirname,'../web-dist')
  const files=new Set()
  function emit(dir,name,ext,bytes){
@@ -58,6 +58,7 @@ module.exports=function buildSite({read,props,roster,render}){
   skaters:json('skaters',models),
   logo:emit('images','logo','png',fs.readFileSync('../images/loop.png')),
   carpet:emit('images','carpet','png',fs.readFileSync('../images/carpet.png')),
+  wheels:Object.fromEntries(Object.entries(skateClips).map(([name,clip])=>[name,emit('audio',name.toLowerCase(),'wav',clip)])),
   guard:emit('audio','guard','wav',fs.readFileSync('slow-down.wav')),
   vendor:emit('js','three','js',read('package/build/three.min.js'))
  }

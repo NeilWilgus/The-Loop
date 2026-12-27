@@ -42,20 +42,23 @@ def listing():
 class Library:
     def owns_library(self):
         return self.client_address[0]==self.server.server_address[0]
-    def paired(self):
+    def cookie(self,name):
         cookie=SimpleCookie()
         try:cookie.load(self.headers.get('Cookie',''))
-        except CookieError:return False
-        return self.owns_library() or ('loop_pair' in cookie and cookie['loop_pair'].value==session)
+        except CookieError:return None
+        return cookie[name].value if name in cookie else None
+    def paired(self):
+        return self.owns_library() or self.cookie('loop_pair')==session
     def trusted_host(self):
         return self.headers.get('Host')=='%s:%s'%self.server.server_address
-    def reply(self,status,data,set_cookie=False):
+    def reply(self,status,data,set_cookie=False,*,dj=None):
         b=json.dumps(data).encode()
         self.send_response(status)
         self.send_header('Cache-Control','no-store')
         self.send_header('Content-Type','application/json')
         self.send_header('Cross-Origin-Resource-Policy','same-origin')
         if set_cookie:self.send_header('Set-Cookie','loop_pair='+session+'; HttpOnly; SameSite=Strict; Path=/')
+        if dj:self.send_header('Set-Cookie','loop_dj='+dj+'; HttpOnly; SameSite=Strict; Path=/')
         self.send_header('Content-Length',str(len(b)))
         self.end_headers()
         if self.command!='HEAD':self.wfile.write(b)
@@ -82,6 +85,8 @@ class Library:
             return self.reply(200,{'tracks':listing(),'pin':pin if self.owns_library() else None})
         with lock:
             f=next((p for p,t in catalog.items() if '/music/'+t==path),None)
+        return self.stream_file(f)
+    def stream_file(self,f):
         if not f or not inside(f):
             return self.reply(404,{})
         try:stream=f.open('rb')

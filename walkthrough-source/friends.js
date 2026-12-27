@@ -280,7 +280,35 @@ const friends=(()=>{
    if(!gear)gear=makeStreetGear(body,data,bones)
    return gear
   }
-  return {profile,group,body,pose,bend,lace,hold,linkHand,clearance,glance,eye,bubble,streetGear,height:data.scale*1.74,hand:bones[data.hand]}
+  // Blender bind space is Z-up. Flex the hips and knees in opposite directions
+  // and lower the pelvis by the lost leg length to keep the wheels on the floor.
+  function jumpPose(crouch,tuck,settle,spread){
+   const flex=.52*crouch+.82*tuck+.64*settle
+   const drop=.66*(1-cos(flex))*(1-.68*tuck)
+   const shift=new T.Matrix4().makeTranslation(0,0,-drop)
+   const rotate=(parent,index,angle,axis='x')=>{
+    const [u,v,h]=data.rest[index]
+    const rotation=axis==='x'?new T.Matrix4().makeRotationX(angle):new T.Matrix4().makeRotationY(angle)
+    return parent.clone().multiply(new T.Matrix4().makeTranslation(u,v,h)).multiply(rotation)
+     .multiply(new T.Matrix4().makeTranslation(-u,-v,-h))
+   }
+   const trunk=rotate(shift,1,.48*flex)
+   for(let k=0;k<4;k++)bones[k].premultiply(trunk)
+   for(const side of [-1,1]){
+    const arm=side<0?4:7,hip=side<0?10:15
+    const open=rotate(trunk,arm,-side*(.94*spread+.26*crouch),'y')
+    const forearm=rotate(open,arm+1,-.4*spread)
+    bones[arm].premultiply(open)
+    for(let k=arm+1;k<=arm+2;k++)bones[k].premultiply(forearm)
+    const thigh=rotate(shift,hip,-flex+side*.16*tuck)
+    const shin=rotate(thigh,hip+1,2*flex)
+    const ankle=rotate(shin,hip+2,-flex+.18*tuck)
+    bones[hip].premultiply(thigh);bones[hip+1].premultiply(shin)
+    for(let k=hip+2;k<=hip+4;k++)bones[k].premultiply(ankle)
+   }
+  }
+
+  return {profile,group,body,pose,jumpPose,shadow,bend,lace,hold,linkHand,clearance,glance,eye,bubble,streetGear,height:data.scale*1.74,hand:bones[data.hand]}
  }
 
  const center=(L+R)/2,north=N+(R-L)/2,south=S-(R-L)/2,straight=south-north
@@ -483,6 +511,12 @@ const friends=(()=>{
  warning.layers.set(1);warning.scale.set(2.35,.514,1);warning.visible=false
  warning.name='Guard warning'
  let cooldown=0
+ function stageWarning(){
+  cooldown=15
+  call.volume=Number(volumeKnob.value)/100
+  call.currentTime=0
+  call.play().catch(()=>{})
+ }
  function patrol(dt){
   cooldown=Math.max(0,cooldown-dt)
   const {group,bubble}=guard.actor
@@ -734,10 +768,18 @@ const friends=(()=>{
   lane.food.visible=true
   lane.food.position.set(.277,0,.65).applyMatrix4(hand)
  }
- function demoLane(actor){
+ function demoLane(actor,entry){
   const lane=makeLane(0)
   Object.assign(lane,{demo:true,actor,laps:0,distance:2,yaw:pi,raceRadius:2.06})
-  ;[lane.x,lane.z]=lap(lane,lane.distance)
+  if(entry){
+   let nearest=Infinity
+   for(let d=0;d<lane.length;d+=.2){
+    const [u,v]=lap(lane,d)
+    const gap=Math.hypot(entry.x-u,entry.z-v)
+    if(gap<nearest){nearest=gap;lane.distance=d}
+   }
+  }
+  ;[lane.x,lane.z,lane.yaw]=lap(lane,lane.distance)
   return lane
  }
  /*SLOW_SKATE*/
@@ -752,7 +794,7 @@ const friends=(()=>{
  }
  function rideJam(dt){
   joinDelay=Math.max(0,joinDelay-dt)
-  if(playingCategory()!=='JAM SKATE'||demo.active||needsLocker()||seat||pulling||
+  if(tricks.active||playingCategory()!=='JAM SKATE'||demo.active||needsLocker()||seat||pulling||
      level(x,z)!==-D||document.querySelector('dialog[open]')){
    leaveJam()
    return
@@ -976,6 +1018,6 @@ const friends=(()=>{
   }
   patrol(dt)
  }
- return {makeAttendant:()=>makeAttendant(models.Michelle,makeSkater,bytes),snacks,prepare,update,actorFor,guests,demoLane,move,slow,passLimbo,gatherForLimbo,stumble,leaveJam,jamCamera,get jamming(){return !!rider},
+ return {stageWarning,makeAttendant:()=>makeAttendant(models.Michelle,makeSkater,bytes),snacks,prepare,update,actorFor,guests,demoLane,move,slow,passLimbo,gatherForLimbo,stumble,leaveJam,jamCamera,get jamming(){return !!rider},
   skaters:()=>racers.filter(l=>l.actor).map(l=>l.actor.group)}
 })()
