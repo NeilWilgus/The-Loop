@@ -15,7 +15,7 @@ function lightProps(mat,isDoor=false,racing=false){
     worldN=mat3(toWorld)*normal;
     sheen=finish;objectP=position;
   `)
-  sh.fragmentShader=shadowCode(sh)+'varying vec3 worldP;varying vec3 worldN;varying float sheen;varying vec3 objectP;uniform float uHouse;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+  sh.fragmentShader=arcadeUVShader+shadowCode(sh)+'varying vec3 worldP;varying vec3 worldN;varying float sheen;varying vec3 objectP;uniform float uHouse;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 p=worldP,n=normalize(worldN),v=normalize(cameraPosition-p);
    if(dot(n,v)<0.)n=-n;
    vec3 key=vec3(2.4384,3.4,3.048)+vec3(floor(p.x/4.8768)*4.8768,0.,floor(p.z/6.096)*6.096);
@@ -37,7 +37,7 @@ function lightProps(mat,isDoor=false,racing=false){
    float env=smoothstep(.16,.52,refl.y)+.44*exp(-40.*abs(refl.y+.17));
    vec3 bounce=vec3(.37,.31,.28)+vec3(.21,.23,.29)*max(0.,n.y);
    vec3 lampTint=vec3(1.,.84,.68);
-   if(p.x<5.1&&p.z>14.9&&p.z<22.)lampTint=vec3(.63,.33,1.3);
+   lampTint=mix(lampTint,vec3(.63,.33,1.3),arcadeUV(p.xz));
    vec3 illumination=bounce+.86*wrap*lampTint;
    float shade=1.;
    if(shelf){

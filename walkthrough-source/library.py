@@ -1,7 +1,7 @@
-"""Only direct MP3 files inside the project's Music folder are discoverable."""
+"""Discover browser audio inside Music, without following linked folders or files."""
 from pathlib import Path
 from http.cookies import SimpleCookie, CookieError
-import json, re, secrets, time, threading
+import json, os, re, secrets, time, threading
 from urllib.parse import urlsplit
 
 folder=Path(__file__).resolve().parents[1]/'Music'
@@ -10,17 +10,34 @@ session=secrets.token_urlsafe(32)
 lock=threading.Lock()
 attempts={}
 catalog={}
+audio_types={'.mp3':'audio/mpeg','.m4a':'audio/mp4','.aac':'audio/aac',
+             '.ogg':'audio/ogg','.wav':'audio/wav','.flac':'audio/flac'}
+
+def inside(path):
+    if not path.is_relative_to(folder):return False
+    for part in (path,*path.parents):
+        if part.is_symlink() or part.is_junction():return False
+        if part==folder:return path.resolve().is_relative_to(folder.resolve())
+    return False
 
 def files():
-    if not folder.is_dir() or folder.is_symlink() or folder.is_junction():return []
-    return sorted((f for f in folder.glob('*.mp3') if f.is_file() and not f.is_symlink()
-                   and f.resolve().parent==folder.resolve() and f.stat().st_size),key=lambda p:p.name.lower())
+    if not folder.is_dir() or not inside(folder):return []
+    paths=[]
+    for directory,dirs,names in os.walk(folder):
+        base=Path(directory)
+        dirs[:]=[name for name in dirs if inside(base/name)]
+        for name in names:
+            f=base/name
+            if f.suffix.lower() in audio_types and inside(f) and f.is_file() and f.stat().st_size:
+                paths.append(f)
+    return sorted(paths,key=lambda p:p.relative_to(folder).as_posix().lower())
 
 def listing():
     with lock:
         paths=files()
         for f in paths:catalog.setdefault(f,secrets.token_urlsafe(18))
-        return [{'url':'/music/'+catalog[f],'name':f.name} for f in paths]
+        return [{'url':'/music/'+catalog[f],'name':f.name,
+                 'category':f.relative_to(folder).parts[0] if f.parent!=folder else ''} for f in paths]
 
 class Library:
     def owns_library(self):
@@ -65,7 +82,7 @@ class Library:
             return self.reply(200,{'tracks':listing(),'pin':pin if self.owns_library() else None})
         with lock:
             f=next((p for p,t in catalog.items() if '/music/'+t==path),None)
-        if not f or f.is_symlink() or folder.is_symlink() or folder.is_junction() or f.resolve().parent!=folder.resolve():
+        if not f or not inside(f):
             return self.reply(404,{})
         try:stream=f.open('rb')
         except OSError:return self.reply(404,{})
@@ -86,7 +103,7 @@ class Library:
                     self.end_headers()
                     return
             self.send_response(206 if partial else 200)
-            self.send_header('Content-Type','audio/mpeg')
+            self.send_header('Content-Type',audio_types[f.suffix.lower()])
             self.send_header('Accept-Ranges','bytes')
             self.send_header('Cache-Control','private, no-store')
             self.send_header('Cross-Origin-Resource-Policy','same-origin')

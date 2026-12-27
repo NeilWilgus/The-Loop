@@ -1,5 +1,53 @@
 // Blender Z-up to the tour's Y-up system. Draw linked rentals as instances.
 const printFaces=[]
+function hangShopShirts(logo){
+ const print=texture(736,456,g=>{
+  g.fillStyle='white';g.fillRect(0,0,736,456)
+  g.drawImage(logo,130,476,3680,2280,0,0,736,456)
+  const mask=g.getImageData(0,0,736,456)
+  for(let i=0;i<mask.data.length;i+=4){
+   mask.data[i+3]=255-mask.data[i]
+   mask.data[i]=mask.data[i+1]=mask.data[i+2]=255
+  }
+  g.putImageData(mask,0,0)
+ })
+ const shape=new Path2D('M333 91 Q400 165 467 91 L594 136 742 297 616 401 548 325 Q539 521 559 731 Q408 751 241 731 Q256 493 252 325 L184 401 58 297 206 136Z')
+ const designs=[['#fffdf4','#1542a0'],['#9edcff','#133e99'],['#ffa5c4','#bf1230']]
+ designs.forEach(([cotton,ink],i)=>{
+  const map=texture(800,800,g=>{
+   g.lineCap='round';g.lineJoin='round'
+   const hanger=new Path2D('M371 47 C371 9 427 8 427 43 Q427 57 400 73 L400 99 594 166 206 166 400 99')
+   g.strokeStyle='#574739';g.lineWidth=12;g.stroke(hanger)
+   g.strokeStyle='#e4c38e';g.lineWidth=6;g.stroke(hanger)
+   g.fillStyle=cotton;g.fill(shape)
+   g.save();g.clip(shape)
+   const s=print.image.getContext('2d')
+   s.globalCompositeOperation='source-in'
+   s.fillStyle=ink;s.fillRect(0,0,736,456)
+   g.drawImage(print.image,264,214,272,169)
+   const folds=g.createLinearGradient(222,0,577,0)
+   for(const [at,alpha] of [[0,.31],[.13,.05],[.19,.17],[.3,0],[.55,.045],[.73,0],[.82,.16],[.91,.04],[1,.32]])folds.addColorStop(at,`rgba(31,17,38,${alpha})`)
+   g.fillStyle=folds;g.fillRect(0,0,800,800)
+   g.strokeStyle='#321d3640';g.lineWidth=5
+   g.stroke(new Path2D('M202 139 Q257 225 252 325 M598 139 Q543 225 548 325 M66 288 L191 391 M734 288 L609 391 M236 715 Q408 735 564 715'))
+   g.lineWidth=26;g.stroke(new Path2D('M324 90 Q400 185 476 90'))
+   g.restore()
+  })
+  const shirt=new T.Mesh(new T.PlaneGeometry(1.04,1.04,40,20),new T.MeshBasicMaterial({map,alphaTest:.45,color:0xcacaca}))
+  const vertices=shirt.geometry.attributes.position
+  for(let j=0;j<vertices.count;j++){
+   const x=vertices.getX(j),y=vertices.getY(j)
+   vertices.setZ(j,.015*cos(21*x+y)+.008*sin(39*x+2*y+i))
+  }
+  shirt.scale.setScalar(.7)
+  shirt.position.set(7.2+(i-1)*.85,2.87,5.15)
+  shirt.rotation.z=[.018,-.012,.015][i]
+  scene.add(shirt)
+  const peg=new T.Mesh(new T.CylinderGeometry(.016,.016,.13,12),new T.MeshBasicMaterial({color:0xb99970}))
+  peg.rotation.x=pi/2;peg.position.set(shirt.position.x,shirt.position.y+.48*shirt.scale.y,5.135);scene.add(peg)
+ })
+ print.dispose()
+}
 const liveMeters=[],propMaterials=[],cabinetModels=['Excitebike',"Dragon's Lair",'Galaga','Sinistar','Gauntlet II','Star Wars']
 function installProps(data){
  const axes=new T.Matrix4().makeRotationX(-pi/2),cache={},tex=new T.TextureLoader()
@@ -39,6 +87,7 @@ function installProps(data){
    .multiply(new T.Matrix4().makeRotationY(i*pi/2-angle))
    .multiply(new T.Matrix4().makeTranslation(i?-24.42:-24.25,0,i?-23.32:-19)))
   solid.push({x:x-(i?.08:0)*sin(angle),z:z+(i?.08:0)*cos(angle),w:i?.444:.46,d:i?.42:.97,c:cos(angle),s:sin(angle)})
+  if(!i)hockey.table=solid.at(-1)
  }
  // Rotate the complete display with its counter, keeping the lettering on the appliances.
  const adjustCounter=new T.Matrix4().makeTranslation(snackLine[0],0,snackLine[1])
@@ -49,6 +98,20 @@ function installProps(data){
  const backAngle=rear?Math.atan2(rear.v-rear.y,rear.u-rear.x)+(rear.u<rear.x?pi:0):Math.atan2(6.5,8)
  const turn=Math.atan2(6.5,8)-backAngle
  const backMove=new T.Matrix4().makeTranslation(9.25,0,5).multiply(new T.Matrix4().makeRotationY(turn)).multiply(new T.Matrix4().makeTranslation(-9.25,0,-5))
+ const snackPose=name=>new T.Matrix4().set(...data.objects.find(o=>o[1]===name)[2]).premultiply(axes)
+ const fountainPose=snackPose('Slush Puppie dispenser').premultiply(backMove).multiply(new T.Matrix4().makeTranslation(1,0,0))
+ const fountainMove=fountainPose.clone().multiply(snackPose('Coke fountain').invert())
+ const fountainParts=new Set(['Coke fountain','Coke marquee','Coke','Diet Coke','Orange','Lime','Grape','Coke.001'])
+ // The fountain is a countertop model, unlike the freestanding slush dispenser.
+ for(const [width,depth,height,z,color] of [[.92,.66,.94,.47,'#42312a'],[.96,.72,.04,.96,pine]]){
+  const base=new T.Mesh(new T.BoxGeometry(width,depth,height),material(color,'furniture'))
+  base.matrixAutoUpdate=false
+  base.matrix.copy(fountainPose).multiply(new T.Matrix4().makeTranslation(0,0,z))
+  scene.add(base)
+ }
+ const fountainCenter=new T.Vector3().setFromMatrixPosition(fountainPose)
+ const fountainAngle=Math.atan2(4.75,5.75)-turn
+ solid.push({x:fountainCenter.x,z:fountainCenter.z,w:.48,d:.36,c:cos(fountainAngle),s:sin(fountainAngle)})
  for(const [X,Z,w,d,a] of [[14.146,9.654,.443,.369,Math.atan2(4.75,5.75)],[12.471,8.375,1.61,.43,Math.atan2(4,5.5)]]){
   const p=new T.Vector3(X,0,Z).applyMatrix4(backMove)
   solid.push({x:p.x,z:p.z,w,d,c:cos(a-turn),s:sin(a-turn)})
@@ -77,15 +140,21 @@ function installProps(data){
  }
  const instances=[],rentalMeshes=[]
  const raceShadows=[]
+ const displaySkates=new Map([
+  ['Tricolor 395 R',[-.66,.089,-.27]],['Tricolor 395 L',[-.43,-.105,-.27]],
+  ['Ice blue strap L',[.66,.089,pi+.27]],['Ice blue strap R',[.43,-.105,pi+.27]]
+ ])
+ const showcase=new T.Matrix4().set(...data.objects.find(o=>o[1]==='Counter showcase frame')[2]).premultiply(axes)
  const register=data.objects.find(o=>o[1]==='Cash register')
  const registerOrigin=new T.Matrix4().set(...register[2]).premultiply(axes).invert()
  for(const [group,key,values,band,channel,parent] of data.objects){
-  const area=key==='Backlit Coke menu'?'Menu':key==='Coke marquee'?'Marquee':parent==='USA vs USSR Hockey'?'Hockey':group
+  const area=key==='Counter showcase wheels, trucks and stops'?'Display stock':key==='Backlit Coke menu'?'Menu':key==='Coke marquee'?'Marquee':parent==='USA vs USSR Hockey'?'Hockey':group
   if(parent&&(cabinetModels.includes(parent)||special.includes(parent))&&!offset.has(parent))continue
   let matrix=new T.Matrix4().set(...values).premultiply(axes)
   if(parent==='GTE coin telephone'||(group==='Lobby'&&/^(Pinned |Cork and oak|Pushpins )/.test(key)))matrix.elements[14]+=lobbyShift
   if(group==='Snack bar'){
-   if(key==='Pizza ovens and microwave')matrix.premultiply(ovenMove).premultiply(backMove)
+   if(fountainParts.has(key))matrix.premultiply(fountainMove)
+   else if(key==='Pizza ovens and microwave')matrix.premultiply(ovenMove).premultiply(backMove)
    else if(/^(Menu lightbox|Backlit Coke menu|Slush Puppie)/.test(key))matrix.premultiply(backMove)
    else {
     matrix.premultiply(adjustCounter)
@@ -95,6 +164,13 @@ function installProps(data){
   if(offset.has(parent))matrix.premultiply(offset.get(parent))
   const racing=area==='Rentals'&&/^(Tricolor 395|Ice blue strap|Steel blue racing) /.test(key)
   if(racing)raceShadows.push(matrix)
+  const display=displaySkates.get(key)
+  let displayPose
+  if(display){
+   const [dx,dy,angle]=display
+   displayPose=showcase.clone().multiply(new T.Matrix4().makeTranslation(dx,dy,.762)).multiply(new T.Matrix4().makeRotationZ(angle))
+   raceShadows.push(displayPose)
+  }
   if(key==='Rental high top'){instances.push(matrix);if(instances.length>1)continue}
   for(const [mode,encoded] of Object.entries(data.geometry[key])){
    const raw=atob(encoded),count=raw.length/24
@@ -169,6 +245,7 @@ function installProps(data){
     scene.add(item);rentalMeshes.push(item);continue
    }
    const item=new T.Mesh(G,mat);item.matrixAutoUpdate=false;item.matrix.copy(matrix)
+   if(area==='Hockey'&&mode==='flat')hockey.attach(item)
    if(area==='Lobby'&&data.images[mode]&&parent!=='GTE coin telephone'){
     item.userData.print={src:data.images[mode],name:mode}
     printFaces.push(item)
@@ -176,6 +253,15 @@ function installProps(data){
    if(area==="Exit doors")registerDoor(item,matrix,key)
    if(band!=null||channel!=null)liveMeters.push({item,matrix,band,channel})
    scene.add(item)
+   if(displayPose){
+    const copy=item.clone()
+    copy.matrix.copy(displayPose)
+    copy.material=mat.clone()
+    copy.material.color.setScalar(.95)
+    if(mat.map)racingFinish(copy.material)
+    else lightProps(copy.material)
+    scene.add(copy)
+   }
    if(ticketDesk){
     const {X,Z,q}=ticketDesk
     const till=key==='Cash register'||key==='  2.75'
@@ -224,6 +310,8 @@ bakeLights()
 const meterTransform=new T.Matrix4()
 function driveProps(t){
  for(const [m,area,photo] of propMaterials){
+  if(area==='Hockey'&&hockey.open){m.color.setScalar(photo?1:.95);continue}
+  if(area==='Display stock'){m.color.setScalar(.78+.12*house.value);continue}
   const level=area==='Hockey' ? .72 : photo ? .59 : area==='Studio' ? .18 : area==='Arcade' ? .204 : area==='Fountains' ? .415 : area==='Lobby' ? .345 : area==='Skate shop' ? .315 : .32
   m.color.setScalar(level*(photo?.75+.25*house.value:.13+.87*house.value))
  }

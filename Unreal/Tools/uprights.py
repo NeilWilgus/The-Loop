@@ -273,7 +273,7 @@ def build():
   catalog['SM_'+key]=target
   bpy.ops.export_scene.fbx(filepath=str(out/(target+'.fbx')),use_selection=True,bake_anim=False,mesh_smooth_type='FACE',use_triangles=True,add_leaf_bones=False)
  (out/'uprights.json').write_text(json.dumps(dict(materials=manifest,models=catalog),indent=1))
- bpy.ops.wm.save_as_mainfile(filepath=str(out.parents[1]/'The Loop - Arcade Uprights.blend'),compress=True)
+ bpy.ops.wm.save_as_mainfile(filepath=str(out.parents[1]/'Blender'/'The Loop - Arcade Uprights.blend'),compress=True)
 try:build()
 except Exception:
  (out/'upright_error.txt').write_text(traceback.format_exc())

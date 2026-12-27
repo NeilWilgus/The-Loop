@@ -7,9 +7,9 @@ root=base.parent
 log=(base/'neil_rink.log').open('w')
 def status(*args):print(*args,file=log,flush=True)
 def main():
- b.ops.wm.open_mainfile(filepath=str(root/'The Loop - Textured GTE.blend'))
+ b.ops.wm.open_mainfile(filepath=str(root/'Blender'/'The Loop - Textured GTE.blend'))
  sc=b.context.scene
- with b.data.libraries.load(str(root/'The Loop - Neil.blend'),link=False) as (src,dst):
+ with b.data.libraries.load(str(root/'Blender'/'The Loop - Neil.blend'),link=False) as (src,dst):
   dst.collections=['Neil | 1988']
  col=dst.collections[0];sc.collection.children.link(col)
  rig=next(o for o in col.objects if o.type=='ARMATURE')
@@ -41,10 +41,10 @@ def main():
   if area.type=='VIEW_3D':
    space=area.spaces.active;space.overlay.show_overlays=False;space.shading.type='SOLID';space.shading.color_type='MATERIAL';space.region_3d.view_perspective='CAMERA';space.region_3d.view_camera_zoom=8
  sc.sync_mode='FRAME_DROP';sc.frame_set(3)
- sc.render.filepath='//images/Neil at The Loop.png'
- b.ops.wm.save_as_mainfile(filepath=str(root/'The Loop - Neil on the Rink.blend'))
+ sc.render.filepath='//../images/Neil at The Loop.png'
+ b.ops.wm.save_as_mainfile(filepath=str(root/'Blender'/'The Loop - Neil on the Rink.blend'))
  status('saved',sc.frame_end,sc.render.fps)
- b.ops.wm.open_mainfile(filepath=str(root/'The Loop - Neil on the Rink.blend'))
+ b.ops.wm.open_mainfile(filepath=str(root/'Blender'/'The Loop - Neil on the Rink.blend'))
  sc=b.context.scene
  rig=b.data.objects['Neil | Skate rig']
  for f in list(range(1,38))+[181,361,541,721,1441]:

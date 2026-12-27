@@ -162,12 +162,12 @@ def build(idx,name):
  exec(compile(code+'\nrun()','skater','exec'),dict(globals(),idx=idx,name=name))
  status('Saved',name)
 def append(name):
- with b.data.libraries.load(str(root/('The Loop - '+name+'.blend')),link=False) as (src,dst):
+ with b.data.libraries.load(str(root/'Blender'/('The Loop - '+name+'.blend')),link=False) as (src,dst):
   dst.collections=[name+' | 1988']
  col=dst.collections[0];b.context.scene.collection.children.link(col)
  return next(o for o in col.objects if o.type=='ARMATURE')
 def group():
- b.ops.wm.open_mainfile(filepath=str(root/'The Loop - Neil on the Rink.blend'))
+ b.ops.wm.open_mainfile(filepath=str(root/'Blender'/'The Loop - Neil on the Rink.blend'))
  sc=b.context.scene
  path=b.data.objects['Neil | 30 second circuit']
  for name,x,y in zip(names,[-1.5,-.5,.5],[.15,-.15,.24]):
@@ -178,9 +178,9 @@ def group():
  for key in ('Face','Rim'):
   o=b.data.objects['Neil | '+key];o.data.size=4.6;o.data.energy*=4
  sc.render.resolution_x=1500;sc.render.resolution_y=680;sc.render.resolution_percentage=100
- sc.render.filepath='//images/Friends at The Loop.png'
+ sc.render.filepath='//../images/Friends at The Loop.png'
  sc.frame_set(8)
- dest=str(root/'The Loop - Friends.blend')
+ dest=str(root/'Blender'/'The Loop - Friends.blend')
  b.ops.wm.save_as_mainfile(filepath=dest)
  b.ops.wm.open_mainfile(filepath=dest)
  sc=b.context.scene
@@ -196,7 +196,7 @@ def group():
  b.ops.render.render(write_still=True)
  status('Rink rendered')
 def portrait():
- b.ops.wm.open_mainfile(filepath=str(root/'The Loop - Billy.blend'))
+ b.ops.wm.open_mainfile(filepath=str(root/'Blender'/'The Loop - Billy.blend'))
  sc=b.context.scene
  append('Mike').location.x=-1
  append('Scott').location.x=1

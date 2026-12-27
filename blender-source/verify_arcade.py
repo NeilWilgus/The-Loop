@@ -1,6 +1,6 @@
 import bpy,os
 from mathutils import Vector
-bpy.ops.wm.open_mainfile(filepath=os.path.abspath("The Loop - Cabinet Photos.blend"))
+bpy.ops.wm.open_mainfile(filepath=os.path.abspath(os.path.join('Blender','The Loop - Cabinet Photos.blend')))
 s=bpy.context.scene
 assert all(o.active_material.name=='Umber lit' for o in bpy.data.collections['Bench'].objects)
 assert len(bpy.data.collections['Bench'].objects)==7

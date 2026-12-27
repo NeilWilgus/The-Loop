@@ -1,10 +1,19 @@
 const lobbyShift=6*.3048
 const wallets=new Map(),walletHUD=document.querySelector('#wallet'),passButton=document.querySelector('#pass')
+const bypassAdmission=new URLSearchParams(location.search).get('admission')!=='1'
+if(bypassAdmission){
+ const notice=document.createElement('span')
+ notice.id='debugAdmission';notice.textContent='DEBUG: no ticket required'
+ document.querySelector('#bar').append(notice)
+}
 let wallet=null,welcomeUntil=0
-function needsPass(){return !!(wallet?.pass&&ticketDesk)}
+function needsLocker(){return !!wallet&&!wallet.key&&!wallet.skipLocker}
+function needsRental(){return needsLocker()&&!wallet.carrying}
+function spendingCash(){return wallet.cents-(needsLocker()?25:0)}
+function needsPass(){return !bypassAdmission&&!!(wallet?.pass&&ticketDesk)}
 function nearKim(){return ticketDesk&&x>ticketDesk.X&&x<=ticketDesk.X+2.35&&Math.abs(z-ticketDesk.Z)<1.15}
 function selectWallet(skater){
- if(!wallets.has(skater))wallets.set(skater,{name:skater.name,pass:true,cents:400,orders:[]})
+ if(!wallets.has(skater))wallets.set(skater,{name:skater.name,pass:true,cents:400,orders:[],carrying:skater.skates!=='Rental',key:null,skipLocker:false})
  if(wallet===wallets.get(skater))return false
  wallet=wallets.get(skater)
  welcomeUntil=0

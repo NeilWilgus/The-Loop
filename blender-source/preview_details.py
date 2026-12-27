@@ -1,5 +1,5 @@
 import bpy,os,sys
-bpy.ops.wm.open_mainfile(filepath=os.path.abspath('The Loop - East Arcade Build.blend'))
+bpy.ops.wm.open_mainfile(filepath=os.path.abspath(os.path.join('Blender','The Loop - East Arcade Build.blend')))
 s=bpy.context.scene
 s.cycles.samples=4;s.cycles.max_bounces=4;s.render.resolution_percentage=55;s.cycles.use_denoising=True
 for name in sys.argv[sys.argv.index('--')+1:]:

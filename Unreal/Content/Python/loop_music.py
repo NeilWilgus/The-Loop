@@ -282,13 +282,14 @@ class RinkMusic:
   i=self.phase;self.phase+=1
   if i==0:
    assert self.panel.mode=='pick' and not self.walk.skater and self.pc.is_move_input_ignored()
-   assert all(self.panel.portraits.values()) and len(self.panel.portraits)==4
+   assert all(self.panel.portraits.values()) and len(self.panel.portraits)==min(len(NUMBERS),len(ROSTER))
    u.SystemLibrary.execute_console_command(self.world,'Shot ShowUI')
-  elif i<=8 and i%2:
+  elif i<=2*len(ROSTER) and i%2:
    j=i//2
-   if j%2:self.panel.pick_keys({NUMBERS[j]})
+   assert self.panel.portraits[ROSTER[j]['name']]
+   if j%2:self.panel.pick_keys({NUMBERS[j%len(NUMBERS)]})
    else:self.panel.buttons[ROSTER[j]['name']]()
-  elif i<=8:
+  elif i<=2*len(ROSTER):
    r=ROSTER[i//2-1]
    assert self.walk.skater==r and not self.pc.is_move_input_ignored()
    self.jump(2)
@@ -297,7 +298,9 @@ class RinkMusic:
    assert speed==185+62*r['speed']
    self.walk.move_to(2240,6187.5)
    assert self.walk.movement.get_editor_property('max_speed')==210
-   if i<8:self.panel.open_picker()
+   if i<2*len(ROSTER):
+    self.panel.open_picker()
+    if (i//2)%len(NUMBERS)==0:self.panel.pick_keys({'Right'})
   else:
    log('SKATERS COMPLETE')
    u.SystemLibrary.quit_game(self.world,self.pc,u.QuitPreference.QUIT,False)

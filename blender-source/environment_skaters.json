@@ -1,0 +1,8 @@
+[
+ {"name":"Jeff Barker","age":19,"skates":"Speed","speed":5,"style":3,"smoothness":2,"color":"49bfbb","fallInterval":13,"soloJam":true},
+ {"name":"Brad Schwinkendorf","age":19,"skates":"Speed","speed":5,"style":4,"smoothness":4,"color":"74bfff"},
+ {"name":"Steve Klemm","age":14,"skates":"Speed","speed":4,"style":3,"smoothness":4,"color":"ffae48"},
+ {"name":"Aaron Hunter","age":14,"skates":"Speed","speed":4,"style":4,"smoothness":3,"color":"68d89c"},
+ {"name":"Jeff Riley","age":14,"skates":"Speed","speed":3,"style":3,"smoothness":3,"color":"ff6677"},
+ {"name":"Crissy Riley","age":14,"skates":"Speed","speed":4,"style":4,"smoothness":4,"color":"f884e1"}
+]

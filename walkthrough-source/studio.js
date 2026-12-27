@@ -4,6 +4,27 @@ const transports=[previous,begin,()=>player.pause(),next]
 const transportLabels=['Previous','Play','Pause','Next']
 document.querySelectorAll('#transport button').forEach((button,i)=>button.onclick=transports[i])
 document.querySelector('#djClose').onclick=()=>djPanel.close()
+const categoryButtons=document.querySelectorAll('#musicCategories button')
+categoryButtons.forEach(button=>button.onclick=()=>shuffleCategory(button.dataset.category))
+const guestNotice=document.querySelector('#guestDJ')
+let guestTimer
+function guestPick(name){
+ if(!current||player.paused||player.error||djPanel.open||speedCourse.visible||guestPlaying)return
+ const pick=items=>items[Math.floor(Math.random()*items.length)]
+ if(requests.length||future.length)next()
+ else{
+  const alternatives=catalog.filter(song=>song!==current)
+  if(!alternatives.length)return
+  // Pick a button first so even a one-record Game folder gets a fair turn.
+  const categories=Array.from(categoryButtons,b=>b.dataset.category)
+  const category=pick(categories.filter(c=>!c||alternatives.some(song=>song.category===c)))
+  spinSong(pick(alternatives.filter(song=>!category||song.category===category)))
+ }
+ guestPlaying=true
+ guestNotice.textContent=`DJ ${name} · ${current.category||'All music'} · ${songLabel(current)}`
+ clearTimeout(guestTimer)
+ guestTimer=setTimeout(()=>{guestNotice.textContent=''},6000)
+}
 function inStudio(){return x<5&&z>22&&z<27.25-.4*x}
 function openStudio(){
  keys.clear();dragging=false
@@ -11,9 +32,15 @@ function openStudio(){
  djPanel.showModal();refreshStudio()
 }
 function refreshStudio(){
+ categoryButtons.forEach(button=>{
+  const category=button.dataset.category
+  button.disabled=category!=='ALL SKATE'&&!catalog.some(song=>!category||song.category===category)
+  button.setAttribute('aria-pressed',String(musicCategory===category))
+ })
+ paintCategories()
  if(!djPanel.open)return
  document.querySelector('#djNow').textContent=current?(player.paused?'Paused':'On air')+'  ·  '+songLabel(current):'The Loop'
- document.querySelector('#djStatus').textContent=requests.length?'Up next · '+songLabel(requests[0])+(requests.length>1?'  +'+(requests.length-1):''):catalog.length?catalog.length+' songs  ·  Requests play in order before shuffle resumes.':'Use Pair music or Shuffle files to load songs.'
+ document.querySelector('#djStatus').textContent=requests.length?'Up next · '+songLabel(requests[0])+(requests.length>1?'  +'+(requests.length-1):''):catalog.length?(musicCategory||'All music')+' · '+list.length+' songs  ·  Requests play in order before shuffle resumes.':'Use Pair music or Shuffle files to load songs.'
  catalog.forEach((song,i)=>{
   const row=records.children[i],pos=requests.indexOf(song)
   row.firstChild.firstChild.nodeValue=songInfo(song).title
@@ -45,6 +72,23 @@ const controlsMap=texture(1024,128,g=>{
  })
 })
 const deckFace=studioFace(.84,.105,2.61,1.376,25.176,pi+.38,controlsMap)
+const categoriesMap=texture(1024,128,()=>{})
+const categoriesFace=studioFace(.84,.105,2.61,1.484,25.176,pi+.38,categoriesMap)
+function paintCategories(){
+ const g=categoriesMap.image.getContext('2d'),width=1024/categoryButtons.length
+ g.fillStyle='#161419';g.fillRect(0,0,1024,128);g.textAlign='center';g.font='bold 30px monospace'
+ categoryButtons.forEach((button,i)=>{
+  const u=(i+.5)*width
+  g.fillStyle=button.disabled?'#48434a':button.dataset.category===musicCategory?'#f6b461':'#9edcc9'
+  g.fillRect(i*width+5,9,width-10,110)
+  g.fillStyle=button.disabled?'#b0a8b4':'#21191c'
+  const words=button.textContent.toUpperCase().split(' ')
+  g.fillText(words[0],u,words.length>1?53:76,width-18)
+  if(words.length>1)g.fillText(words.slice(1).join(' '),u,96,width-18)
+ })
+ categoriesMap.needsUpdate=true
+}
+paintCategories()
 studioTargets.push(readoutMesh)
 const sleeves=[]
 function buildLibrary(){
@@ -99,6 +143,11 @@ function studioTarget(e){
  const hit=studioRay.intersectObjects(studioTargets,false).find(h=>h.object.visible)
  if(!hit)return
  if(hit.object===readoutMesh)return {label:'Browse songs',run:openStudio}
+ if(hit.object===categoriesFace){
+  const button=categoryButtons[Math.min(categoryButtons.length-1,Math.floor(hit.uv.x*categoryButtons.length))]
+  const action=button.dataset.category==='ALL SKATE'?'Keep playing':button.disabled?'No songs':'Shuffle'
+  return {label:button.textContent+' · '+action,run:()=>shuffleCategory(button.dataset.category)}
+ }
  if(hit.object===deckFace){
   const i=Math.min(3,Math.floor(hit.uv.x*4))
   return {label:transportLabels[i],run:list.length?transports[i]:openStudio}

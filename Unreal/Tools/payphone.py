@@ -275,7 +275,7 @@ def build():
  rod((-.135,-.116,1.363),(-.135,-.116,1.406),.013,black)
  finish('Armored cable')
  bpy.context.view_layer.update()
- bpy.ops.wm.save_as_mainfile(filepath=str(out.parents[1]/'The Loop - Textured GTE.blend'),compress=True)
+ bpy.ops.wm.save_as_mainfile(filepath=str(out.parents[1]/'Blender'/'The Loop - Textured GTE.blend'),compress=True)
  table={v['name']:k for k,v in json.loads((out/'scene.json').read_text())['materials'].items()}
  bpy.ops.object.select_all(action='DESELECT')
  for ob in lobby.objects:

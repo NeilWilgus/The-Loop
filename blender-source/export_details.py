@@ -5,7 +5,7 @@ from collections import defaultdict
 import sys
 root=Path(__file__).resolve().parents[1]
 phone='--phone' in sys.argv
-bpy.ops.wm.open_mainfile(filepath=str(root/('The Loop - Textured GTE.blend' if phone else 'The Loop - East Arcade Build.blend')))
+bpy.ops.wm.open_mainfile(filepath=str(root/'Blender'/('The Loop - Textured GTE.blend' if phone else 'The Loop - East Arcade Build.blend')))
 s=bpy.context.scene
 data={'geometry':{},'images':{},'objects':[]}
 def enc(b):return base64.b64encode(b).decode()

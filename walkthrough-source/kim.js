@@ -73,13 +73,15 @@ function seatKim(x,z){
   const g=new T.PlaneGeometry(w,h).rotateY(pi/2+u*3).translate(x+.158,1.19,z-u)
   scene.add(new T.Mesh(g,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})))
  }
- stitch(-.09,.074,.036,texture(256,128,g=>{
-  g.fillStyle='white';g.font='italic bold 98px Georgia';g.textAlign='center';g.fillText('Kim',128,97)
- }))
- ticketDesk.logo=art=>stitch(.09,.085,.053,texture(512,320,g=>{
-  g.drawImage(art,0,0,512,320)
-  const pixels=g.getImageData(0,0,512,320),d=pixels.data
-  for(let i=0;i<d.length;i+=4){d[i+3]=255-d[i];d[i]=d[i+1]=d[i+2]=255}
-  g.putImageData(pixels,0,0)
- }))
+ stitch(-.09,.074,.036,texture(256,128,g=>staffName(g,'Kim')))
+ ticketDesk.logo=art=>stitch(.09,.085,.053,texture(512,320,g=>staffLogo(g,art)))
+}
+function staffName(g,name){
+ g.fillStyle='white';g.font='italic bold 98px Georgia';g.textAlign='center';g.fillText(name,128,97,250)
+}
+function staffLogo(g,art){
+ g.drawImage(art,0,0,512,320)
+ const pixels=g.getImageData(0,0,512,320),d=pixels.data
+ for(let i=0;i<d.length;i+=4){d[i+3]=255-d[i];d[i]=d[i+1]=d[i+2]=255}
+ g.putImageData(pixels,0,0)
 }

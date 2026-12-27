@@ -4,6 +4,15 @@
 #bar{max-width:98vw;overflow-x:auto}
 #look{background:#392746;color:#ffe1ba;border-radius:7px;padding:6px;border:1px solid #916887}#bar{flex-wrap:wrap;justify-content:center;width:max-content}#bar [hidden]{display:none}#soundbar{position:fixed;bottom:68px;left:2vw;display:flex;align-items:center;background:#171126ed;gap:6px;padding:6px 9px;border:1px solid #ffffff30;border-radius:12px;font-size:13px}
 #soundbar button,#soundbar label{padding:6px 8px}
+#guestDJ:not(:empty){position:fixed;left:50%;transform:translateX(-50%);bottom:185px;max-width:92vw;width:max-content;padding:8px 14px;background:#171126df;color:#ffe4ac;border-radius:12px;pointer-events:none;text-align:center}
+#limboScore:not(:empty){position:fixed;top:8vh;left:50%;transform:translateX(-50%);background:#171126eb;border:1px solid #ffbf7866;padding:10px 20px;border-radius:14px;color:#ffe4ac;text-align:center;white-space:pre-line;line-height:1.6;pointer-events:none;max-width:95vw;width:max-content}
+body.limbo :is(#bar,#dot,#wallet,#foot,#msg,#guestDJ){display:none}
+body.changing :is(#bar,#dot,#foot,#soundbar){display:none}
+body.jamLine #dot{display:none}
+body:not(.limbo) #limboScore:not(:empty){top:auto;bottom:225px}
+#leaveLimbo{display:none;position:fixed;top:12px;right:12px;background:#281f38;color:#ffe4ac}
+body.limbo #leaveLimbo{display:block}
+#limboResult:not(:empty){position:fixed;bottom:175px;left:50%;transform:translateX(-50%);background:#241830ef;color:#ffda78;padding:12px 20px;border-radius:12px;text-align:center;pointer-events:none;width:max-content;max-width:94vw}
 #musicInfo{max-width:15vw;color:#ffbf78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #musicVolume{width:74px;accent-color:#ffb868}
 body.lock #soundbar{display:none}
@@ -24,6 +33,9 @@ body.lock #soundbar{display:none}
 #records button:last-child,#transport button:nth-child(2){background:#f6b461;color:#271731;font-weight:bold}
 #records button:hover,#transport button:hover{filter:brightness(1.25)}
 #djStatus{margin:12px 0;color:#9edcc9}
+#musicCategories{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#musicCategories button[aria-pressed="true"]{background:#f6b461;color:#271731}
+#musicCategories button:disabled{opacity:.4;cursor:default}
 body:has(#djPanel[open]) #dot{display:none}
 #msg{max-width:94vw;white-space:normal;text-align:center}
 #foot{padding:5px 10px;bottom:12px}
@@ -36,15 +48,49 @@ body:has(#djPanel[open]) #dot{display:none}
 #printView img{display:block;width:92vw;height:calc(92vh - 58px);object-fit:contain}
 #printView button{background:#ffbe77;color:#201528;font-weight:600}
 #printView[open]~#msg{display:none}
+#hockey{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;color:white;border:0;padding:0;text-align:center}
+#hockey::backdrop{background:transparent}
+body:has(#hockey[open]) :is(#dot,#wallet,#bar,#foot,#msg,#soundbar){display:none}
+#hockey header,#hockey p{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:98%;background:#10192dec;border:1px solid #ffffff42;border-radius:12px;padding:5px 12px;margin:0}
+#hockey header{top:1vh;display:flex;align-items:center;gap:12px;font:bold 16px monospace}
+#hockey p{bottom:1vh;color:#c2ebff}
+@media(min-aspect-ratio:3/2) and (min-width:960px){
+ #hockey header,#hockey p{left:2vw;transform:none;width:23vw;line-height:1.7}
+ #hockey header{justify-content:center;top:38%}
+ #hockey p{top:50%;bottom:auto}
+}
+#hockey strong{color:#ffda62}
+body.demo #dot{display:none}
+body.demo #hockey p{display:none}
+body.demo #hockey header::before{content:"Demo · T to take over";color:#ffda62}
+body.demo #bar [aria-pressed=true]{background:#f6b461;color:#271731}
 </style>
 <!--ADMISSION-->
+<style>body.changing #msg{top:18px;bottom:auto;height:fit-content}</style>
 <!--SNACKS-->
 <div id="bar"><b>THE LOOP</b><button>1 Entrance</button><button>2 Booths</button><button>3 Arcade</button><button>4 Rink</button><button>5 Bathrooms</button><button>6 DJ booth</button><button>7 Benches</button><button>8 Stage</button><button>9 Ramp</button><select id="look" aria-label="Detail views"><option value="">Close-ups</option><option value="9">Skate rental</option><option value="10">Snack bar</option><option value="5">Mixing desk</option><option value="11">Album wall</option><option value="12">East arcade</option><option value="13">Inside bathroom</option><option value="14">Payphone</option><option value="15">Skate parts</option><option value="16">Drinking fountains</option><option value="17">Exit doors</option><option value="18">Corkboard</option><option value="19">Passes &amp; brochures</option><option value="20">Speed skates · Orange wheels</option><option value="21">Speed skates · Purple wheels</option><option value="22">Speed skates · Dark wheels</option><option value="23">Dollar changer</option><option value="24">Cafeteria booth</option><option value="25">Bubble hockey</option><option value="26">Concession menu</option><option value="27">Slush Puppie</option></select><label title="Select PNG or JPG files named for the games">Screens<input type="file" accept="image/png,image/jpeg" multiple hidden id="cabScreens"></label><label>Open plan<input hidden type="file" accept=".json" id="loadRink"></label></div>
 <div id="soundbar"><span id="musicInfo">The Loop</span><button id="play" hidden>Play</button><button id="skipSong" hidden>Next</button><label title="Select audio from this device">Shuffle files<input hidden multiple type="file" accept="audio/*" id="songs"></label><input aria-label="Music volume" type="range" min="0" max="100" id="musicVolume" value="55"><button id="pairMusic" hidden>Pair music</button></div>
+<dialog id="hockey" aria-label="Bubble hockey">
+ <header>USA <span id="hockeyScore"></span> USSR <button>Exit (Esc)</button><button id="hockeyMenu">Main menu</button></header>
+ <p><strong id="hockeyStatus" aria-live="polite"></strong> · <span id="rodNumber"></span><br>1–5 or ← → select rod · ↑ ↓ slide · Space shoot</p>
+</dialog>
+<div id="guestDJ" role="status"></div>
+<div id="limboScore" role="status"></div>
+<button id="leaveLimbo">Leave Limbo · Esc</button>
+<button id="limboMenu">Main menu · Home</button>
+<div id="limboResult" role="status"></div>
 <dialog id="djPanel" aria-label="DJ booth">
 <header>THE LOOP / DJ BOOTH<button id="djClose">Close</button></header>
 <div id="djNow"></div>
 <div id="transport"><button>Previous</button><button>Play</button><button>Pause</button><button>Next</button></div>
+<div id="musicCategories" role="group" aria-label="Music folders and skating mode">
+<button data-category="" aria-pressed="true" disabled>All music</button>
+<button data-category="GAME" aria-pressed="false" disabled>Game</button>
+<button data-category="SPEED SKATE" aria-pressed="false" disabled>Speed Skate</button>
+<button data-category="JAM SKATE" aria-pressed="false" disabled>Jam Skate</button>
+<button data-category="SLOW SKATE" aria-pressed="false" disabled>Slow Skate</button>
+<button data-category="ALL SKATE" aria-pressed="false" title="Keep the music playing with regular skating and lighting">All Skate</button>
+</div>
 <div id="djStatus"></div><div id="records"></div></dialog>
 <dialog id="printView" aria-labelledby="printTitle"><header><strong id="printTitle"></strong><button id="printClose">Close</button></header><img id="printImage" alt=""></dialog>
 <div id="dot"></div><div id="msg"></div><div id="foot"><label>Mouse <input type="range" id="mouseSpeed" min="40" max="260" step="5" value="135"><output id="mouseValue" for="mouseSpeed"></output></label>
@@ -159,6 +205,13 @@ const wear=texture(2048,2048,g=>{
 })
 let contact
 const mats=new Map(),batches=new Map()
+const arcadeUVShader=`
+float arcadeUV(vec2 p){
+ if(p.x<=0.||p.x>=5.||p.y<=14.75||p.y>=22.)return 0.;
+ float edge=min(min(p.x,5.-p.x),min(p.y-14.75,22.-p.y));
+ return .65*smoothstep(0.,.15,edge)*(1.-smoothstep(2.3,6.,length((p-vec2(1.8,18.4))*vec2(1.,.79))));
+}`
+const changingLight={value:new T.Vector3()}
 function material(c,mode='lit'){
  const key=(c.isTexture?c.uuid:c)+mode
  if(mats.has(key))return mats.get(key)
@@ -168,13 +221,12 @@ function material(c,mode='lit'){
  sh.uniforms.spotOrigins={value:spotOrigins};sh.uniforms.spotAxes={value:spotAxes};sh.uniforms.spotColors={value:spotColors}
  sh.uniforms.house=house;sh.uniforms.spin=spin;sh.uniforms.balls={value:centers};sh.uniforms.wear={value:wear}
  sh.uniforms.contact={value:contact};sh.uniforms.reflec={value:target.texture};sh.uniforms.res={value:res}
+ sh.uniforms.changingLight=changingLight
  sh.vertexShader='varying vec3 wp;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwp=(modelMatrix*vec4(position,1.)).xyz;')
- sh.fragmentShader=shadowCode(sh)+'varying vec3 wp;uniform vec3 spotOrigins[6];uniform vec3 spotAxes[6];uniform vec3 spotColors[6];uniform float house;uniform float spin;uniform vec3 balls[3];uniform sampler2D wear;uniform vec2 res;uniform sampler2D contact;uniform sampler2D reflec;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+ sh.fragmentShader=arcadeUVShader+shadowCode(sh)+'varying vec3 wp;uniform vec3 changingLight;uniform vec3 spotOrigins[6];uniform vec3 spotAxes[6];uniform vec3 spotColors[6];uniform float house;uniform float spin;uniform vec3 balls[3];uniform sampler2D wear;uniform vec2 res;uniform sampler2D contact;uniform sampler2D reflec;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
  vec2 p=wp.xz;
- float uvZone=1.-smoothstep(2.3,6.,length((p-vec2(1.8,18.4))*vec2(1.,.79)));
- // Keep UV spill on the arcade side of the DJ walls.
+ float uvZone=arcadeUV(p);
  bool booth=p.x<5.06 && p.y>21.99 && p.y<27.25-.4*p.x;
- if(booth)uvZone=0.;
  float pool=exp(-.23*dot(mod(p,vec2(4.8768,6.096))-vec2(2.4384,3.048),mod(p,vec2(4.8768,6.096))-vec2(2.4384,3.048)));
  float endLight=.5+.5*cos(.26*p.y);
  vec3 lighting=mix(vec3(.92,.76,.59),mix(vec3(.44,.52,.87),vec3(.75,.42,.68),endLight),smoothstep(20.,30.,p.y))*(.56+.54*pool);
@@ -182,7 +234,8 @@ function material(c,mode='lit'){
  lighting*=mix(${settings.ambient[0]},${settings.ambient[1]},rinkZone);
  lighting*=.72+.28*smoothstep(0.,.85,wp.y);
  if(p.x<5.0&&p.y>5.0&&p.y<14.75)lighting=vec3(.37,.41,.46);
- lighting*=house;
+ float lobby=max(smoothstep(24.7,25.2,p.x),smoothstep(21.5,22.,p.x)*(1.-smoothstep(2.8,3.3,p.y)))*(1.-smoothstep(16.,16.4,p.y));
+ lighting*=max(house,.9*lobby);
  if(p.x>19.9&&p.x<22.85&&p.y<3.)lighting+=house*vec3(.70,.59,.43)*exp(-.52*dot(wp-vec3(21.65,1.95,1.38),wp-vec3(21.65,1.95,1.38)));
  vec3 violet=vec3(.29,.045,1.35)*(.7+.3*cos(p.y*3.1));
  lighting=mix(lighting,violet*.36,uvZone);
@@ -275,6 +328,11 @@ function material(c,mode='lit'){
  float worn=1.-smoothstep(.3,2.9,lane);
  outgoingLight*=mix(1.,patina,.68+.32*worn)*(1.-.09*worn);
  outgoingLight=mix(outgoingLight,refl,(.028+.095*pow(grazing,4.))*patina);`:''}
+ outgoingLight+=diffuseColor.rgb*vec3(.19,.17,.14)*lobby;
+ if(changingLight.z>0.){
+  float light=1.-smoothstep(.5,3.8,distance(p,changingLight.xy));
+  outgoingLight+=diffuseColor.rgb*vec3(.88,.74,.61)*light*changingLight.z;
+ }
  outgoingLight=mix(outgoingLight,house*vec3(.009,.006,.019),smoothstep(10.,90.,distance(cameraPosition,wp))*.55);
  #include <opaque_fragment>`)
  }
@@ -303,7 +361,7 @@ function block(x,y,z,w,h,d,c,a=0,mode='lit',collide=false){
  for(let i=0;i<24;i++)uv.setXY(i,uv.getX(i)*(i<8?d:w)/scale,uv.getY(i)*(i>=8&&i<16?d:h)/scale)
  }
  add(g.rotateY(-a).translate(x,y,z),c,mode)
- if(collide)solid.push({x,z,w:w/2,d:d/2,c:cos(a),s:sin(a)})
+ if(collide)solid.push({x,z,w:w/2,d:d/2,c:cos(a),s:sin(a),low:y+h/2<1})
 }
 function local(x,z,a){return (u,y,v,w,h,d,c,mode,hit)=>block(x+u*cos(a)-v*sin(a),y,z+u*sin(a)+v*cos(a),w,h,d,c,a,mode,hit)}
 function sign(text,bg='#391836',fg='#ffd879'){
@@ -639,6 +697,7 @@ const [counter,counterLength,counterAngle]=segment(...snackLine)
 counter(0,.952,0,counterLength+.05,.085,.54,pine,'lit',true)
 
 const games=['ORBIT','RALLY','NOVA','LASER','TURBO','COMET']
+const lockerSlots=[]
 let id=0
 for(let t of plan){
  let {x,y:z,u,v,kind}=t
@@ -664,15 +723,22 @@ for(let t of plan){
    const count=Math.max(1,Math.floor(w/.58))
    for(let i=0;i<count;i++){
     let offset=w*((i+.5)/count-.5)
-    seats.push({x:X+offset*cos(a),z:Z+offset*sin(a),yaw:pi-a,bench:true})
+    seats.push({x:X+offset*cos(a),z:Z+offset*sin(a),yaw:pi-a,bench:true,depth:d})
    }
   }else{
-   b(0,.915,0,w,1.83,d,'#29333d','lit',true)
    const width=w/t.columns, tiers=4, pitch=1.73/tiers
+   solid.push({x:X,z:Z,w:w/2,d:d/2,c:cos(a),s:sin(a)})
+   b(0,.915,-d/2+.01,w,1.83,.02,'#29333d')
+   for(let j=0;j<=tiers;j++)b(0,.075+j*pitch,0,w,.014,d,'#29333d')
+   for(let j=0;j<=t.columns;j++)b(j*width-w/2,.915,0,.01,1.83,d,'#29333d')
    for(let i=0;i<t.columns;i++){
     const offset=(i+.5)*width-w/2
     for(let tier=0;tier<tiers;tier++){
      const mid=.075+(tier+.5)*pitch
+     if(tier===2){
+      addLockerSlot(X+offset*cos(a)-d/2*sin(a),Z+offset*sin(a)+d/2*cos(a),a,mid,width,pitch,t.c)
+      continue
+     }
      b(offset,mid,d/2,width*.967,pitch-.014,.035,t.c)
      for(let j=0;j<3;j++)b(offset,mid+.075+j*.022,d/2+.02,width*.52,.009,.009,'#151e28')
      b(offset+width*.3,mid-.028,d/2+.033,.035,.079,.048,'#c6bca9')
@@ -735,6 +801,7 @@ logoArt.onload=()=>{
  ctx.fillStyle='blue';ctx.beginPath()
  ctx.moveTo(2473,2049);ctx.lineTo(2827,2049);ctx.lineTo(2392,2711);ctx.lineTo(2036,2711);ctx.fill()
  ticketDesk?.logo(canvas)
+ hangShopShirts(logoArt)
  const pixels=ctx.getImageData(0,0,w,h),data=pixels.data
  // Signed edge distance supplies a continuous enamel rim even on the wheels.
  const dist=new Float32Array(w*h).fill(64)
@@ -823,32 +890,43 @@ function level(x,z){
  if(onDeck(x,z))return stageHeight;const dx=Math.max(L+r-x,0,x-R+r),dz=Math.max(N+r-z,0,z-S+r);return dx*dx+dz*dz<r*r?-D:0}
 /*CONCESSIONS*/
 const places=[[28.9,13.5,.246],[15.75,19.6,.84],[5.83,21.45,.796],[12,30,-pi+.11],[6.58,13.8,.78],[2.04,23.56,-2.816],[20.6,25.5,-2.62],[5.4,63.8,2.36],[R-1.45,rampZ,-pi/2]]
-places.push([21.32,6.83,2.045],[...snackView],[2.81,23.92,0],[20.66,21.16,-1.57],[3.12,12.5,-1.571],[22.97,12.02+lobbyShift,-1.79],[6.32,9.105,-.294],[7.08,10.42,1.404],[28.68,10.84,1.346],[23.94,13.132+lobbyShift,-pi/2],[22.68,9.93,pi/2],[22.88,9.26,1.39],[22.88,8.64,1.39],[22.88,8.02,1.39],[22.76,23.32,-pi/2],[11.19,19.17,-1.067],[22.67,18.12,-2.079],[10.33,11.82,-.666],[12.96,12.1,-.46]);
-let pulling=null,glideX=0,glideZ=0
+places.push([21.32,6.83,2.045],[...snackView],[2.81,23.92,0],[20.66,21.16,-1.57],[3.12,12.5,-1.571],[22.97,12.02+lobbyShift,-1.79],[7.38,7.52,0],[7.08,10.42,1.404],[28.68,10.84,1.346],[23.94,13.132+lobbyShift,-pi/2],[22.68,9.93,pi/2],[22.88,9.26,1.39],[22.88,8.64,1.39],[22.88,8.02,1.39],[22.76,23.32,-pi/2],[11.19,19.17,-1.067],[22.67,18.12,-2.079],[10.33,11.82,-.666],[12.96,12.1,-.46]);
+let pulling=null,glideX=0,glideZ=0,hardTurn=false
 function detailZoom(zoom){
  if(cam.zoom===zoom)return
  cam.zoom=mirror.zoom=zoom
  cam.updateProjectionMatrix();mirror.updateProjectionMatrix()
 }
 function jump(i){
+ if(document.body.classList.contains('changing'))return
+ if(wallet)friends.leaveJam()
  if(needsPass()&&i!==0&&i!==28)i=28
- glideX=glideZ=0;detailZoom(i===27?2.48:i===26?1.89:i===25?1.23:i>=20&&i<=22?2.95:i===19?2.1:1);pulling=null;[x,z,yaw]=places[i];pitch=i===28?.07:i===29?-.14:i===27?-.05:i===26?.184:i===25?-.45:i===24?-.413:i===23?-.44:i>=20?-.571:i===18?-.166:i===19?-.747:i===17?-.16:i===16?-.448:i===15?-.205:i===14?-.094:i===5?-.42:i===9?-.25:i===10?-.149:i===11?-.145:i===12?-.145:i===8?-.45:i===6?-.145:i===1?-.22:-.08;eye=1.62+level(x,z);seat=null;keys.clear()}
+ if(i>=1&&i<=8&&needsLocker())wallet.skipLocker=true
+ glideX=glideZ=0;detailZoom(i===shirtView?1.95:i===27?2.48:i===26?1.89:i===25?1.23:i>=20&&i<=22?2.95:i===19?2.1:i===15?.72:1);pulling=null;[x,z,yaw]=places[i];pitch=i===shirtView?.37:i===28?.07:i===29?-.14:i===27?-.05:i===26?.184:i===25?-.45:i===24?-.413:i===23?-.44:i>=20?-.571:i===18?-.166:i===19?-.747:i===17?-.16:i===16?-.448:i===15?-.94:i===14?-.094:i===5?-.42:i===9?-.25:i===10?-.149:i===11?-.145:i===12?-.145:i===8?-.45:i===6?-.145:i===1?-.22:-.08;eye=1.62+level(x,z);seat=null;keys.clear()}
 if(plan.some(s=>s.name==='3 ft wall 81')){
  for(const [name,place] of [['Ticket window',[24.18,1.59,1.53]],['Behind the register',[20.51,2.37,-.41]]]){
   document.querySelector('#look').add(new Option(name,places.length))
   places.push(place)
  }
 }
+document.querySelector('#look').add(new Option('Showcase T-shirts',places.length))
+places.push([7.2,8.35,0])
+const shirtView=places.length-1
 jump(location.hash==="#benches"?6:0)
 document.querySelectorAll('#bar button').forEach((el,i)=>{if(i<9){el.dataset.room=i;el.onclick=()=>{jump(i);el.blur()}}})
-function free(X,Z){
+function free(X,Z,margin=0){
  if(needsPass()&&X<25&&(Z>2.92||X<22))return false
+ if(needsLocker()&&level(X,Z)<0)return false
  if(!sweepClear(X,Z))return false
  if(onDeck(x,z)?!onDeck(X,Z,-.12):onDeck(X,Z,.19))return false
+ return clearFloor(X,Z,margin)
+}
+function clearFloor(X,Z,margin=0,sight=false){
  for(let o of solid){
+ if(sight&&o.low)continue
  let a=X-o.x,b=Z-o.z
  let rad=o.radius||0,dx=Math.max(0,Math.abs(a*o.c+b*o.s)-o.w+rad),dz=Math.max(0,Math.abs(b*o.c-a*o.s)-o.d+rad)
- if(dx*dx+dz*dz<(.19+rad)**2)return false
+ if(dx*dx+dz*dz<(.19+rad+margin)**2)return false
  }
  return X>.19&&X<31.81&&Z>.19&&Z<69.81&&(Z<15.81||X<24.81)
 }
@@ -863,12 +941,24 @@ function sit(){
  if(seat){[x,z,yaw]=returnPos;seat=null}
  else if(near){returnPos=[x,z,yaw];seat=near;({x,z,yaw}=seat);pitch=-.17}
 }
+/*HOCKEY*/
 /*DETAILS*/
 /*MUSIC*/
 /*FRONT_DESK*/
+/*FRIENDS*/
+/*DEMO*/
+/*LIMBO*/
 onkeydown=e=>{
- if(djPanel.open||printView.open||shop.open)return
+ if(desk.paused){desk.key(e);return}
+ if(e.code==='Home'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.querySelector('dialog[open]')){desk.key(e);return}
+ if(lockers.active){e.preventDefault();return}
+ if(hockey.open||djPanel.open||printView.open||shop.open)return
  if(e.ctrlKey||e.metaKey||e.altKey)return
+ if(limbo.joined){limbo.key(e);return}
+ if(friends.jamming&&!e.repeat&&['Escape','KeyE','KeyA','KeyD','KeyS','ArrowLeft','ArrowRight','ArrowDown'].includes(e.code)){
+  friends.leaveJam()
+  if(e.code==='Escape'||e.code==='KeyE')return
+ }
  if(desk.key(e))return
  if(e.target.matches('select,input')&&e.code.startsWith('Arrow'))return
  keys.add(e.code)
@@ -877,7 +967,7 @@ onkeydown=e=>{
  if(/^Digit[1-9]$/.test(e.code))jump(Number(e.key)-1)
  if(e.code==='KeyF')sit()
  if(e.code==='KeyR'&&inStudio())openStudio()
- if(e.code==='KeyE'&&!givePass()&&!orderSnacks()&&!openPrint()&&!studioAction()&&!(e.shiftKey&&pullBottom())&&!openDoubleDoors())visitStage()
+ if(e.code==='KeyE'&&!hockey.start()&&!givePass()&&!lockers.use()&&!orderSnacks()&&!openPrint()&&!studioAction()&&!(e.shiftKey&&pullBottom())&&!openDoubleDoors())visitStage()
 
  if(e.code==='KeyP')spotsOn=!spotsOn
  if(e.code==='KeyL')lightingOn=!lightingOn
@@ -885,10 +975,21 @@ onkeydown=e=>{
 }
 onkeyup=e=>keys.delete(e.code);onblur=()=>keys.clear()
 let dragging=false
-view.onmousedown=e=>{if(e.button!==0||djPanel.open||shop.open)return;if(orderSnacks(e))return;if((nearKim()&&needsPass()&&e.clientX>innerWidth*.37&&e.clientX<innerWidth*.63&&Math.abs(e.clientY-innerHeight*.5)<innerHeight*.23&&givePass())||openPrint(e)||studioAction(e))return;dragging=true;if(!document.pointerLockElement)view.requestPointerLock?.()?.catch(()=>{})}
+view.onmousedown=e=>{
+ if(limbo.joined||lockers.active||e.button!==0||djPanel.open||shop.open)return
+ if(jamOrbit.active()){dragging=true;return}
+ if(orderSnacks(e))return
+ if((nearKim()&&needsPass()&&e.clientX>innerWidth*.37&&e.clientX<innerWidth*.63&&Math.abs(e.clientY-innerHeight*.5)<innerHeight*.23&&givePass())||openPrint(e)||studioAction(e))return
+ dragging=true
+ if(!document.pointerLockElement)view.requestPointerLock?.()?.catch(()=>{})
+}
 onmouseup=()=>dragging=false;window.addEventListener("blur",()=>dragging=false)
 document.onpointerlockchange=()=>{document.body.classList.toggle('lock',!!document.pointerLockElement);keys.clear()}
-onmousemove=e=>{if(document.pointerLockElement||dragging){yaw-=e.movementX*sensitivity;pitch=Math.max(-1.35,Math.min(1.35,pitch-e.movementY*sensitivity))}}
+onmousemove=e=>{
+ if(lockers.active||!(document.pointerLockElement||dragging))return
+ if(jamOrbit.active()){jamOrbit.rotate(e);return}
+ yaw-=e.movementX*sensitivity;pitch=Math.max(-1.35,Math.min(1.35,pitch-e.movementY*sensitivity))
+}
 const key=k=>+keys.has(k)
 ice.geometry.computeBoundingBox()
 const rinkFrustum=new T.Frustum(),projectionView=new T.Matrix4()
@@ -897,24 +998,40 @@ function rinkVisible(){
  return rinkFrustum.setFromProjectionMatrix(projectionView.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsBox(ice.geometry.boundingBox)
 }
 function frame(){
- let dt=Math.min(clock.getDelta(),.05);swingDoors(dt);sampleMusic(dt);driveProps(clock.elapsedTime);followBeat(clock.elapsedTime,dt)
+ const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05)
+ swingDoors(dt);sampleMusic(dt);driveProps(clock.elapsedTime);followBeat(clock.elapsedTime,dt)
+ if(desk.paused){
+  desk.animate(clock.elapsedTime);renderWalk();requestAnimationFrame(frame);return
+ }
+ // Keep the contest in real time at low frame rates without skipping pole contact.
+ const steps=Math.max(1,Math.ceil(Math.min(elapsed,1)/.05))
+ for(let i=0;i<steps;i++)limbo.update(Math.min(elapsed,1)/steps)
+ if(demo.active&&!limbo.joined)demo.update(dt)
+ if(hockey.open){if(!limbo.active)friends.update(dt);hockey.update(dt);requestAnimationFrame(frame);return}
  spin.value=(clock.elapsedTime*.106)%(2*pi)
  for(const ball of balls)ball.rotation.y=-spin.value
  yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*1.85
- if(!seat&&!pulling&&!desk.visible()){
+ let turning=false,fall=0
+ if(!friends.jamming&&!limbo.joined&&!demo.active&&!lockers.active&&!seat&&!pulling&&!desk.visible()){
  let f=key('KeyW')+key('ArrowUp')-key('KeyS')-key('ArrowDown'),s=key('KeyD')-key('KeyA')
  let speed=(key('ShiftLeft')||key('ShiftRight')?4.6:1.92)*dt/Math.max(1,Math.hypot(f,s))
  let dx=(cos(yaw)*s-sin(yaw)*f)*speed,dz=(-sin(yaw)*s-cos(yaw)*f)*speed
  if(level(x,z)<=-D+.00001){
   const profile=desk.skater()
   const input=Math.hypot(dx,dz),pace=Math.hypot(glideX,glideZ)
-  if(input){
+  fall=friends.stumble(profile,dt,pace>1.5&&!limbo.active)
+  if(fall){
+   const brake=Math.max(0,1-dt*9)
+   glideX*=brake;glideZ*=brake
+  }else if(input){
    const top=(1.85+.62*profile.speed)*(input>3*dt?1.28:1)
    const accel=(5.1+.9*profile.speed)*dt
    const a=Math.atan2(dz,dx),b=Math.atan2(glideZ,glideX)
    const braking=pace>.05&&cos(a-b)<-.8
    const angle=braking?b:pace<.05?a:b+Math.atan2(sin(a-b),cos(a-b))*(1-Math.exp(-(2+2.4*profile.style)*dt))
    const v=braking?Math.max(0,pace-accel*1.6):pace+Math.max(-accel,Math.min(accel,top-pace))
+   turning=speedCourse.visible&&v>=5&&Math.abs(angle-b)>dt*1.7&&speedCourse.children.some(({position:p})=>Math.hypot(p.x-x,p.z-z)<3.5)
+   if(turning&&!hardTurn)wheelChatter(x,z,v,1)
    glideX=cos(angle)*v;glideZ=sin(angle)*v
   }else if(pace){
    const drag=Math.max(0,1-(9-1.4*profile.smoothness)*dt/pace)
@@ -925,21 +1042,31 @@ function frame(){
  if(free(x+dx,z))x+=dx;else glideX=0
  if(free(x,z+dz))z+=dz;else glideZ=0
  }
+ hardTurn=turning
+ if(limbo.active)friends.passLimbo(dt)
+ else friends.update(dt)
+ lockers.update(Math.min(elapsed,.25))
  near=null
  let closest=1.23
  for(const o of seats){
   let distance=Math.hypot(o.x-x,o.z-z)
   if(distance<closest){closest=distance;near=o}
  }
- const prompt=snackHint()||admissionHint()||printHint()||studioHint()||doorHint()||(onDeck(x,z)?'E  ·  Return to rink':onDeck(x,z,1.45)?'E  ·  Go on stage':seat?'F  ·  Stand up':near?.bench?'F  ·  Sit on bench':near?'F  ·  Sit in booth':'')
- if(msg.textContent!==prompt)msg.textContent=prompt
+ const prompt=hockey.near()?'E  ·  Play bubble hockey':snackHint()||admissionHint()||printHint()||studioHint()||doorHint()||(onDeck(x,z)?'E  ·  Return to rink':onDeck(x,z,1.45)?'E  ·  Go on stage':seat?'F  ·  Stand up':near?.bench?'F  ·  Sit on bench':near?'F  ·  Sit in booth':'')
+ const jamHint=friends.jamming?'Jam Skate · Drag to orbit · Scroll to zoom · E to leave':playingCategory()==='JAM SKATE'&&level(x,z)===-D?'Skate up behind the last jam skater to join':''
+ const message=lockers.active?lockers.hint():demo.active?demo.caption:fall?'You slipped! Getting back up…':prompt||lockers.hint()||jamHint
+ if(msg.textContent!==message)msg.textContent=message
  eye+=((seat?1.17:1.62)+level(x,z)-eye)*(1-Math.exp(-dt*18))
- cam.position.set(x,eye,z);cam.rotation.set(pitch,yaw,0,'YXZ')
+ cam.position.set(x,eye-.86*fall,z);cam.rotation.set(pitch+.15*fall,yaw,.14*fall,'YXZ')
+ if(limbo.joined)limbo.camera()
+ else if(demo.active)demo.camera()
+ else if(friends.jamming)friends.jamCamera()
+ lockers.camera()
  desk.animate(clock.elapsedTime)
  updateMix();sweepSpots(clock.elapsedTime)
  lightFrame(clock.elapsedTime)
- if(z>13&&rinkVisible()){
- mirror.position.set(x,-2*D-eye,z);mirror.rotation.set(-pitch,yaw,0,'YXZ')
+ if((limbo.joined||z>13)&&rinkVisible()){
+ mirror.position.set(cam.position.x,-2*D-cam.position.y,cam.position.z);mirror.rotation.set(-cam.rotation.x,cam.rotation.y,0,'YXZ')
  ice.visible=halos.visible=floorGlow.visible=false;renderer.setRenderTarget(target);renderer.render(scene,mirror)
  renderer.setRenderTarget(null);ice.visible=halos.visible=floorGlow.visible=true
  }

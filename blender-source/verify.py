@@ -1,5 +1,5 @@
 import bpy,os
-bpy.ops.wm.open_mainfile(filepath=os.path.abspath('The Loop.blend'))
+bpy.ops.wm.open_mainfile(filepath=os.path.abspath(os.path.join('Blender','The Loop.blend')))
 sc=bpy.context.scene
 print('unpacked:',[i.name for i in bpy.data.images if i.filepath and not i.packed_file],flush=True)
 print(sc.objects['Epoxy'].dimensions[:], sc.objects['Locker ramp'].dimensions[:],flush=True)

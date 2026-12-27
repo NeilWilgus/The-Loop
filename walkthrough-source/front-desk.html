@@ -1,21 +1,34 @@
 <style>
-body.atDesk :is(#bar,#foot,#soundbar,#wallet,#dot,#msg,#goNav),#desk [hidden],#desk[hidden]{display:none!important}
-#desk{position:fixed;inset:0;z-index:100;background:linear-gradient(90deg,#08051dfc,#0d0826e0 24%,transparent 58%);font:16px "Segoe UI",sans-serif;color:#faf9ff;overflow:auto;--aqua:#53edff;--pink:#ff559b}
+body.atDesk :is(#bar,#foot,#soundbar,#wallet,#dot,#msg,#goNav,#limboScore,#limboResult,#limboMenu,#leaveLimbo,#guestDJ),#desk [hidden],#desk[hidden]{display:none!important}
+#limboMenu{display:none;position:fixed;left:12px;top:12px}
+body.limbo #limboMenu{display:block}
+#mainMenu,#limboMenu,#hockeyMenu{background:#321548;border:1px solid #ff68be;color:#fff}
+#desk{position:fixed;inset:0;z-index:100;background:linear-gradient(100deg,#10062dfc,#160935e8 28%,transparent 61%);font:16px "Segoe UI",sans-serif;color:#faf9ff;overflow:auto;--aqua:#53edff;--pink:#ff559b}
 #desk button,#desk select,#desk label{font:inherit;color:inherit}
 #desk button,#desk select{border:1px solid #ffffff38;border-radius:7px;background:#352655;font-weight:650;padding:.8em 1em;transition:filter .16s,transform .16s;cursor:pointer}
 #desk button:hover,#desk button:focus-visible{filter:brightness(1.3);transform:translateY(-2px)}
 #desk .primary{background:var(--aqua);color:#12102d;font-weight:800}
 #desk .stripe{height:5px;background:linear-gradient(90deg,#53edff 25%,#a074ff 25% 50%,#ff559b 50% 75%,#ffd36a 75%);border-radius:2px}
-#desk .home{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(20px,6vh,80px);padding:5vh 5vw;font-size:clamp(14px,min(1.35vw,2.2vh),23px)}
+#desk .home{position:relative;isolation:isolate;overflow:hidden;min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(20px,5.5vh,80px);padding:6vh 7vw;font-size:clamp(14px,min(1.35vw,2.2vh),23px)}
+#desk .home::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(1.5px 1.5px at 12% 24%,#fff,transparent) 0 0/139px 113px,radial-gradient(1px 1px at 68% 31%,#a8eeff,transparent) 0 0/91px 79px,linear-gradient(transparent 56%,#410c67aa 75%,#12052c)}
+#desk .home::after{content:"";position:absolute;z-index:-1;left:-50%;width:200%;height:110vh;top:76%;transform-origin:top;transform:perspective(36vh) rotateX(70deg);background:linear-gradient(#ff45c6aa 2px,transparent 2px),linear-gradient(90deg,#744cff 2px,transparent 2px),#180836;background-size:8vh 8vh;border-top:4px solid #ff86dd;box-shadow:0 -6px 40px #ff24a6}
 #desk h1,#desk h2,#desk h3,#desk p{margin:0}
-#desk h1{font:1000 3.8em/1.2 Arial,sans-serif;letter-spacing:-.055em;margin-top:.2em}
-#desk .brand{color:var(--aqua);font-weight:800;letter-spacing:.075em;font-size:1.15em}
-#desk .date{letter-spacing:.18em;color:#d4c6eb;margin-top:1em;font-size:.78em;font-weight:600}
-#desk .actions{display:grid;grid-template-columns:1fr 1fr;gap:.62em;width:19.5em;max-width:90vw}
+#desk .home>header{position:relative;transform:rotate(-5deg);text-align:center}
+#desk .home>header::before{content:"";position:absolute;z-index:-1;inset:-15% 8% -15% 16%;clip-path:polygon(0 0,100% 18%,58% 100%);background:repeating-linear-gradient(#ff238e 0 5px,transparent 5px 8px);opacity:.55}
+#desk h1{font:italic 1000 4.65em/1.2 "Arial Black",Arial,sans-serif;letter-spacing:-.09em;padding-right:.18em;background:linear-gradient(#706afa 5%,#afffff 31%,white 46%,#391778 48%,#ff67c8 73%,#fff7ed 90%);background-clip:text;color:transparent;-webkit-text-stroke:.018em #fff;filter:drop-shadow(2px 4px #5c2288) drop-shadow(0 0 8px #bc4bff)}
+#desk .brand{color:var(--aqua);font:italic 900 1.17em Arial;letter-spacing:.14em;text-shadow:0 0 12px #14bfff,2px 2px #220934}
+#desk .date{display:inline-block;letter-spacing:.17em;background:#ffcf55;color:#281038;margin-top:.8em;padding:.25em 1em;font:bold .83em monospace;transform:skew(-12deg)}
+#desk .actions{display:grid;grid-template-columns:1fr 1fr;gap:.86em;width:22em;max-width:84vw}
 #desk .actions .wide{grid-column:span 2}
-#desk .actions .primary{font-size:1.3em;padding:.68em}
-#desk #chosen{font-size:.86em;color:#ddcfea;margin-top:.3em}
-#desk .playing{border-left:4px solid var(--pink);background:#120a27eb;padding:.9em 1.1em;width:26em;max-width:90vw;box-shadow:0 8px 35px #0004}
+#desk .actions button,#deskBack{border-radius:2px;text-transform:uppercase;letter-spacing:.1em;font:italic 900 1em "Arial Black",Arial;transform:skew(-10deg);border:2px solid #bd87ff;background:linear-gradient(#532679,#261344);box-shadow:4px 4px #823abc}
+#desk .actions #pickRink{border-color:var(--aqua);box-shadow:4px 4px #117aaf;color:var(--aqua)}
+#desk .actions .primary{font-size:1.35em;padding:.65em;background:linear-gradient(#ff67bc,#ed137e);color:white;border-color:#ffc2f1;box-shadow:4px 5px #9d196a,0 0 22px #ff268c80;text-shadow:2px 2px #9e195a}
+#desk .actions .primary::before{content:"\25B6\25B6";font-size:.7em;margin-right:.9em;color:#fff287}
+#desk .actions button:is(:hover,:focus-visible){transform:skew(-10deg) translateX(.35em);filter:brightness(1.22)}
+#desk .actions button:disabled{opacity:.5;cursor:default}
+#desk #chosen{font:bold .9em monospace;color:#ffe4ff;text-align:center;text-shadow:1px 2px #180728}
+#desk .playing{position:relative;border:2px solid #8773bc;border-radius:9px;background:linear-gradient(105deg,#251842,#0e0a22);padding:.85em 1.15em;width:25em;max-width:85vw;box-shadow:0 6px #100621,0 0 18px #4612a6}
+#desk .playing::before{content:"";position:absolute;top:-4px;left:10%;width:80%;height:5px;background:linear-gradient(90deg,#5ce1ff 33%,#ff409d 33% 67%,#ffd55b 67%)}
 #desk .playing header,#desk .panel header,#desk .setting{display:flex;justify-content:space-between;align-items:center;gap:.6em}
 #desk .playing header{font-size:.78em;color:var(--pink);font-weight:800;letter-spacing:.13em}
 #desk #trackName{display:block;margin:.48em 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -23,35 +36,42 @@ body.atDesk :is(#bar,#foot,#soundbar,#wallet,#dot,#msg,#goNav),#desk [hidden],#d
 #desk #bands{display:flex;gap:4px;align-items:end;height:1.4em}
 #desk #bands i{width:7px;height:100%;transform-origin:bottom}
 #desk .layer{min-height:100%;padding:3.5vw;display:flex;align-items:center;justify-content:center;background:#090521e8}
-#desk .panel{width:min(100%,780px);padding:clamp(16px,3vw,45px);background:#17102e;border-radius:12px;border:1px solid #ffffff24}
+#desk .panel{width:min(100%,780px);padding:clamp(16px,3vw,45px);background:linear-gradient(135deg,#2b1243,#100a29);border-radius:4px;border:2px solid #9764df;box-shadow:6px 6px #651c83}
 #desk .panel header{margin:1.3em 0}
-#desk h2{font-size:clamp(22px,3vw,42px);letter-spacing:-.035em}
+#desk h2{text-transform:uppercase;font:italic 900 clamp(22px,3vw,42px) "Arial Black",Arial;color:white;text-shadow:2px 2px #ee348d,4px 4px #6042c7}
 #desk h3{color:#ffca70;margin:1.45em 0 .4em}
 #desk .panel p{color:#dbd1ea;line-height:1.55}
 #desk .setting{margin:12px 0;background:#ffffff08;padding:12px;border-radius:6px}
 #desk input{accent-color:var(--aqua);max-width:47%;cursor:pointer}
 #desk input[type=checkbox]{width:20px;height:20px}
-#desk .roster{width:min(100%,1320px);padding:0;border:0;background:none}
+#desk input[role=switch]{appearance:none;width:42px;height:24px;border-radius:12px;background:#645c78;padding:3px}
+#desk input[role=switch]::before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:white}
+#desk input[role=switch]:checked{background:var(--aqua)}
+#desk input[role=switch]:checked::before{transform:translateX(18px);background:#17102e}
+#desk .roster{width:min(100%,1320px);padding:0;border:0;background:none;box-shadow:none}
 #cards{display:grid;grid-template-columns:repeat(4,1fr);gap:1vw;margin:1em 0}
 #desk .card{background:#1d1538;border:none;border-top:4px solid var(--accent);overflow:hidden;padding:0 0 1em;text-align:left;font-size:clamp(13px,1.25vw,19px)}
 #desk .card[aria-pressed=true],#desk .card:hover{outline:2px solid var(--accent)}
-#desk .photo{display:block;text-align:center;position:relative;background:linear-gradient(150deg,var(--tint),#110d24)}
-#desk .photo img{display:block;margin:auto;height:clamp(100px,29vh,260px);max-width:100%;object-fit:contain;object-position:bottom}
+#desk .photo{display:block;text-align:center;position:relative;background:repeating-linear-gradient(-35deg,transparent 0 10px,#ffffff0e 10px 12px),radial-gradient(circle at 50% 80%,var(--tint),#110d24)}
+#desk .photo img{display:block;margin:auto;height:clamp(108px,17vh,200px);max-width:100%;object-fit:contain;object-position:bottom}
 #desk .photo strong{position:absolute;left:.85em;top:.6em;color:var(--accent)}
-#desk .gear{display:block;color:var(--accent);letter-spacing:.09em;text-transform:uppercase;margin:1em 6%;font-size:.85em}
-#desk .stat{margin:.8em 6%;display:grid;grid-template-columns:1fr auto;gap:.35em}
-#desk .ticks{grid-column:span 2;display:flex;gap:4px}
+#desk .gear{display:block;color:var(--accent);letter-spacing:.09em;text-transform:uppercase;margin:.5em 6%;font-size:.8em}
+#desk .stat{margin:.28em 6%;display:grid;grid-template-columns:6.2em 1fr auto;align-items:center;gap:.35em;font-size:.85em}
+#desk .ticks{grid-column:2;grid-row:1;display:flex;gap:3px}
 #desk .ticks i{flex:1;height:6px;background:#524466}
 #desk .ticks i.on,#desk .name{background:var(--accent)}
-#desk .name{display:block;text-align:center;color:#141029;font-size:1.25em;margin:1.2em 6% 0;padding:.5em;border-radius:5px}
+#desk .name{display:block;text-align:center;color:#141029;font-size:1.12em;margin:.5em 6% 0;padding:.32em;border-radius:5px}
+#desk .layer:has(.roster){padding:1.5vh 3vw}
+#desk .roster header{margin:.55em 0}
+@media(max-width:420px){#desk .stat{grid-template-columns:1fr auto}#desk .ticks{grid-row:2;grid-column:span 2}}
 @media(max-width:740px){#cards{grid-template-columns:repeat(2,1fr);gap:10px}#desk .photo img{height:16vh}}
-@media(max-aspect-ratio:1/1){#desk .home{justify-content:flex-end;padding-top:42vh;gap:18px;background:linear-gradient(transparent 28%,#0b071ddd 46%)}#desk{background:none}#desk h1{font-size:2.7em}}
+@media(max-aspect-ratio:1/1){#desk .home{justify-content:flex-end;align-items:center;padding-top:40vh;gap:24px;background:linear-gradient(transparent 28%,#0b071ddd 46%)}#desk{background:none}#desk h1{font-size:min(13vw,4em)}}
 @media(max-height:560px) and (orientation:landscape){#desk .home{font-size:12px;gap:12px}#desk h1{font-size:2.6em}#desk .actions button{padding:.5em}#desk .date{margin-top:.4em}}
 </style>
 <div id="desk" role="dialog" aria-label="The Loop">
  <section class="home">
-  <header><div class="stripe"></div><h1>THE LOOP</h1><div class="brand">FAMILY SKATING CENTER</div><div class="date">VALPARAISO, IN &nbsp; / &nbsp; 1988</div></header>
-  <div class="actions"><button class="wide primary" id="startRink">Start</button><button class="wide" id="pickRink">Choose Character</button><button id="optionsRink">Settings</button><button id="storyRink">About</button><div class="wide" id="chosen">Choose a skater to enter the lobby</div></div>
+  <header><h1>THE LOOP</h1><div class="brand">FAMILY SKATING CENTER</div><div class="date">VALPARAISO, IN &nbsp; / &nbsp; 1988</div></header>
+  <div class="actions"><button class="wide primary" id="startRink">Start skating</button><button class="wide" id="pickRink">Choose a Regular</button><button id="optionsRink">Settings</button><button id="storyRink">About</button><div class="wide" id="chosen">Pick one of the eight Regulars</div></div>
   <div class="playing"><header><span id="trackState">MUSIC</span><span id="bands" aria-hidden="true"></span></header><strong id="trackName"></strong><button id="titlePlay">Play music</button><button id="titleNext">Next song</button><button id="titleFiles">Choose MP3s</button><button id="titlePair" hidden>Pair music</button></div>
  </section>
  <section class="layer" hidden><div class="panel">
@@ -61,13 +81,30 @@ body.atDesk :is(#bar,#foot,#soundbar,#wallet,#dot,#msg,#goNav),#desk [hidden],#d
    <label class="setting">Music volume<input id="deskVolume" type="range" min="0" max="100"></label>
    <label class="setting">Light bars<input id="deskBars" type="checkbox"></label>
    <label class="setting">Spotlights<input id="deskSpots" type="checkbox"></label>
+   <label class="setting">Character names<input id="deskNames" type="checkbox" role="switch"></label>
+   <label class="setting">Demo mode<input id="deskDemo" type="checkbox" role="switch"></label>
+   <p>Start to watch your skater explore, race, play hockey, visit the restrooms and DJ, and buy food with their in-game cash. The camera switches between first-person and follow views as they glance at passing skaters, the rink and concessions. Press T to toggle, or move to take over.</p>
    <label class="setting">Mouse sensitivity<input id="deskMouse" type="range" min="40" max="260" step="5"></label>
    <label class="setting">Graphics<select id="deskGraphics"></select></label>
   </div>
   <div id="story">
    <h3>A Friday night in Valparaiso</h3><p>In the late ’80s, Neil and his middle school friends spent their nights skating at The Loop, 601 Wall Street, Valparaiso, Indiana.</p>
    <h3>From memory to a floor plan</h3><p>Aerial measurements gave us the shape of the building. Neil sketched the rooms from memory. Old photos, flyers and free passes helped fill in the details.</p>
-   <h3>Building the rink</h3><p>This walkthrough uses Three.js to draw the rink in your browser. Blender gave the skaters their faces, and the same floor plan guided the Unreal Engine version. The light bars follow the music as it plays.</p>
+   <h3>Skating with friends</h3><p>Pick a skater with 1–8 and the other seven join you. Turn on Character names in Settings to see their names above their heads. Look for them skating counterclockwise, working the DJ booth, playing an arcade game or stopping for snacks. Brush shoulders and you’ll slide past each other without losing all your momentum. During Speed Skate songs each skater’s speed rating sets their racing pace. They speed up and ease off independently, sometimes hugging the cones and sometimes swinging wide. Listen for wheels chattering on fast turns nearby. Music volume controls both the songs and the wheel sounds. Rhonda’s shirt warms from purple to pink as she skates and cools back down when she stops. Press 4 to visit the rink, 6 for the DJ booth or C to switch characters.</p>
+   <h3>Bubble hockey</h3><p>Walk up to the table or choose Close-ups → Bubble hockey and press E to take the USA handles. Select a rod with 1–5 or Left/Right, slide with Up/Down and press Space to spin the stick. First to three wins. Esc steps away.</p>
+   <h3>Getting ready</h3><p>Walk in wearing street shoes. Mike needs to pick up his rentals first: press E at the counter across from the lobby doors. Follow the east wall past the arcade to the lockers, or use the second bank by the ramp. Press E at a locker to spend a quarter. Your skater sits on a nearby bench to change, then returns to store the shoes and pocket the key. Your locker number stays with your wallet. For debugging, room shortcuts 2–9 skip the change without charging you.</p>
+   <h3>All Skate</h3><p>Choose All Skate to keep the current song and queue playing with regular skating and 10% lighting. Jam Skate, racing and games stay off until you choose a music folder or All music.</p>
+   <h3>Jam Skate</h3><p>Michelle, Rhonda and Stephanie form one line, and Neil, Billy, Scott and Styan form another half a lap away. Skate up behind either line to join automatically and match their wide swings and crossovers. Hold the left mouse button and drag to orbit or change height, scroll to zoom, and double-click to reset the view. Press E or steer away to leave the line.</p>
+   <p>Anyone can slip while skating. Rental skates make falls more frequent. A light brush lets you slide past, but a solid hit knocks the other skater down. Hit hard enough and you both fall. You get back up automatically.</p>
+   <h3>Main menu</h3><p>Click Main menu or press Home to return here. Resume skating keeps your place and wallet. Press C to choose another Regular.</p>
+   <h3>Environmental skaters</h3><p>Brad Schwinkendorf, Steve Klemm, Aaron Hunter, Jeff Riley and Crissy Riley skate independently while the Regulars jam. Jeff Barker does his own crossovers and takes frequent spills. A random selection of these six joins each Limbo game. The others watch from the side.</p>
+   <h3>Skate guard</h3><p>Dick, the 20-year-old skate guard, patrols the rink and visits the DJ booth and back room. He stays in the booth during Speed Skate and won’t call out during games.</p>
+   <h3>Limbo</h3><p>When Limbo Rock plays, skate toward the pole at center rink to join. On your first-person approach, hold W to speed up or S to slow down. Hold Space, Down or the left mouse button to duck, or scroll to choose a partial dip. You rise at the same speed as soon as you reach the bottom or let go. Wait until you’re upright and release before ducking again. Clear the pole as it drops 10 cm each round. The lowest successful pass wins, even if the song ends early. Ties go to whoever had more room under the pole. Press M to pause or resume and Esc to leave. Demo mode plays automatically.</p>
+   <h3>Guest DJs</h3><p>Skaters visiting the mixer can switch to one song from any music folder. Watch for their name and pick on screen. Requests take priority, then your shuffle resumes. Guest DJs leave paused music, active speed skates and the open DJ panel alone.</p>
+   <h3>Building the rink</h3><p>This walkthrough uses Three.js to draw the rink in your browser. Blender gave the skaters their faces, and the same floor plan guided the Unreal Engine version. The light bars follow the music as it plays. Arcade black-light illumination stays inside the arcade, fading at its walls without spilling into the DJ booth, bathrooms or neighboring areas.</p>
+   <h3>Testing without admission</h3><p>Ticket-free testing is enabled by default. Doors and room shortcuts work immediately after choosing a skater, without visiting the ticket booth. A DEBUG notice confirms the bypass is active. Add ?admission=1 to the walkthrough URL only when testing normal ticket admission; bypassing admission does not consume your ticket.</p>
+   <h3>Concession menu</h3><p>Check Eddie's ordering panel for current items and prices: pizza $1.50; hot dog $1.00; chips $0.25; small pop $0.75; large pop $1.00; slushie $1.50.</p>
+   <h3>DJ music folders</h3><p>In the DJ booth, click the category buttons above the desk's playback controls, or press R to open the DJ panel. Choose Game, Speed Skate, Jam Skate or Slow Skate to start shuffling that Music subfolder, including any folders beneath it. All music restores the full shuffle. Speed Skate songs raise the house lights to 80% and put four orange cones on the rink. The cones disappear when playback pauses or another category plays. Game songs use 100% lighting; regular music and paused playback use 10%. Empty categories are dimmed. The local server reads MP3, M4A, AAC, OGG, WAV and FLAC files; convert WMA songs to a browser-supported format first. Requests still play before the selected shuffle resumes.</p>
   </div>
  </div></section>
 </div>

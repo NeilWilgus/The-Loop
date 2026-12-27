@@ -13,6 +13,13 @@ with TemporaryDirectory() as d:
     library.folder=Path(d)
     for i in range(12):(Path(d)/f'{i} demo.mp3').write_bytes(bytes(range(100)))
     (Path(d)/'other.txt').write_text('ignore')
+    nested=Path(d)/'JAM SKATE'/'Classics'
+    nested.mkdir(parents=True)
+    (nested/'demo.MP3').write_bytes(bytes(range(100)))
+    (nested/'demo.m4a').write_bytes(bytes(range(100)))
+    (Path(d)/'SLOW SKATE').mkdir()
+    (Path(d)/'empty.mp3').touch()
+    (nested/'unsupported.wma').write_bytes(b'ignore')
     with ThreadingHTTPServer(('127.0.0.1',0),TestPage) as s:
         Thread(target=s.serve_forever,daemon=True).start()
         def get(path,headers=None,body=None):
@@ -22,7 +29,12 @@ with TemporaryDirectory() as d:
             return res.status,res.read(),res.getheader('Set-Cookie')
         assert get('/music.json')[0]==403
         TestPage.local=True
-        data=json.loads(get('/music.json')[1]);assert len(data['tracks'])==12
+        data=json.loads(get('/music.json')[1]);assert len(data['tracks'])==14
+        assert sum(t['category']=='' for t in data['tracks'])==12
+        jams=[t for t in data['tracks'] if t['category']=='JAM SKATE']
+        assert len(jams)==2
+        assert get(jams[0]['url'])[1]==bytes(range(100))
+        assert get(jams[1]['url'],{'Range':'bytes=3-12'})[:2]==(206,bytes(range(3,13)))
         path=data['tracks'][0]['url']
         TestPage.local=False
         assert get(path)[0]==403

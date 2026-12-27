@@ -168,7 +168,7 @@ if arcade:
 if arcade:
  exec(compile((root/'booth_update.py').read_text('utf-8-sig'),'booth_update.py','exec'),{'__file__':str(root/'booth_update.py')})
 for im in bpy.data.images:
- if im.filepath:im.pack();im.filepath='//'+str(Path(im.filepath).relative_to(root.parent)).replace(chr(92),'/')
+ if im.filepath:im.pack();im.filepath='//../'+Path(im.filepath).relative_to(root.parent).as_posix()
 for area in bpy.context.screen.areas:
  if area.type=='VIEW_3D':
   v=area.spaces.active;v.overlay.show_overlays=False
@@ -179,12 +179,13 @@ sc['Source plan']='JSON/The Loop - Cafeteria.json' if arcade else 'JSON/The Loop
 sc['Plan coordinates']='(x, y) -> (x, -y, elevation) in meters'
 bpy.context.view_layer.update()
 print('Built',len(sc.objects),len(materials),'materials',len(bpy.data.images),'images')
-sc.render.filepath='//images/Blender rink.png'
-dest=root.parent/'The Loop.blend'
+sc.render.filepath='//../images/Blender rink.png'
+scenes=root.parent/'Blender'
+dest=scenes/'The Loop.blend'
 if revised:
- dest=root.parent/'The Loop - Revised Rink.blend'
- sc.render.filepath='//images/Revised rink.png'
-if arcade:dest=root.parent/'The Loop - East Arcade Build.blend'
+ dest=scenes/'The Loop - Revised Rink.blend'
+ sc.render.filepath='//../images/Revised rink.png'
+if arcade:dest=scenes/'The Loop - East Arcade Build.blend'
 if dest.exists():
  if '--refine' in sys.argv:dest=root/'Refined.blend'
  elif '--update-arcade' not in sys.argv or not arcade:raise FileExistsError(dest)

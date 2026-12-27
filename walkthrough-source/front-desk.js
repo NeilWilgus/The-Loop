@@ -1,10 +1,12 @@
 const desk=(()=>{
  const roster=/*ROSTER*/[]
  const $=id=>document.getElementById(id),root=$('desk'),home=root.querySelector('.home'),layer=root.querySelector('.layer')
- let opening=true,screen='home',chosen=null,autoStart=false,attempted=false,manualPause=false
+ let opening=true,screen='home',chosen=null,autoStart=false,attempted=false,manualPause=false,resuming=false,resumeZoom=1
  document.body.classList.add('atDesk')
  const switcher=document.createElement('button')
- $('bar').prepend(switcher)
+ const menu=document.createElement('button')
+ menu.id='mainMenu';menu.textContent='Main menu · Home'
+ $('bar').prepend(menu,switcher)
  const bars=['#53edff','#bc98ff','#ff559b','#ffcf57','#55e6c6','#53edff'].map(c=>{
   const el=document.createElement('i');el.style.background=c;$('bands').append(el);return el
  })
@@ -12,7 +14,7 @@ const desk=(()=>{
   screen=page;home.hidden=page!=='home';layer.hidden=!home.hidden
   for(const id of ['skaters','preferences','story'])$(id).hidden=id!==page
   layer.querySelector('.panel').classList.toggle('roster',page==='skaters')
-  layer.querySelector('h2').textContent=({skaters:'Choose your skater',preferences:'Settings',story:'About The Loop'})[page]||''
+  layer.querySelector('h2').textContent=({skaters:'The Regulars',preferences:'Settings',story:'About The Loop'})[page]||''
   root.scrollTop=0
   if(page==='skaters')Array.from($('cards').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(roster[i]===chosen)))
   if(page==='preferences'){
@@ -26,9 +28,27 @@ const desk=(()=>{
  }
  function back(){
   autoStart=false
+  if(resuming&&screen==='home')return start()
   if(opening)show('home');else close()
  }
+ function mainMenu(){
+  if(opening)return
+  if(document.pointerLockElement)document.exitPointerLock()
+  if(hockey.open)$('hockey').close()
+  dragging=false;keys.clear();glideX=glideZ=0
+  resumeZoom=cam.zoom
+  opening=resuming=true;autoStart=false;shape=''
+  $('deskDemo').checked=demo.active
+  $('deskDemo').disabled=lockers.active||limbo.joined
+  $('pickRink').disabled=lockers.active
+  $('startRink').textContent='Resume skating'
+  document.body.classList.add('atDesk');root.hidden=false;show('home')
+  wash.visible=true
+ }
+ menu.onclick=$('limboMenu').onclick=$('hockeyMenu').onclick=mainMenu
  function picker(start=false){
+  friends.leaveJam()
+  if(!opening)demo.stop()
   autoStart=start
   if(document.pointerLockElement)document.exitPointerLock()
   dragging=false;keys.clear();glideX=glideZ=0
@@ -36,12 +56,17 @@ const desk=(()=>{
  }
  function start(){
   if(!chosen)return picker(true)
-  opening=false;close();cam.clearViewOffset();cam.zoom=1;mirror.zoom=1;size()
+  opening=false;close();cam.clearViewOffset();cam.zoom=mirror.zoom=resumeZoom;size()
   introGlow.value=0;wash.visible=false
-  selectWallet(chosen);jump(0)
+  const changed=selectWallet(chosen)
+  if(!resuming||changed)jump(0)
+  resuming=false
+  if($('deskDemo').checked)demo.start();else demo.stop()
  }
  function choose(r){
-  chosen=r;switcher.textContent=r.name+' · C';switcher.title='Change skater'
+  if(chosen!==r&&resuming)demo.stop()
+  if(chosen!==r&&limbo.active)limbo.reset()
+  chosen=r;switcher.textContent=r.name+' · C';switcher.title='Choose a Regular'
   $('chosen').textContent='Skating as '+r.name
   if(autoStart)start();else{if(!opening&&selectWallet(r))jump(0);back()}
  }
@@ -74,6 +99,13 @@ const desk=(()=>{
  }
  $('deskBars').onchange=e=>lightingOn=e.target.checked
  $('deskSpots').onchange=e=>spotsOn=e.target.checked
+ const names=$('deskNames')
+ try{names.checked=localStorage.getItem('loop.names')==='true'}
+ catch(error){console.warn('Could not load character name preference',error)}
+ names.onchange=()=>{
+  try{localStorage.setItem('loop.names',String(names.checked))}
+  catch(error){console.warn('Could not save character name preference',error)}
+ }
  const audible=()=>!player.paused&&(!context||context.state==='running')
  function unlock(){
   if(list.length&&!manualPause&&!audible())begin()
@@ -92,6 +124,7 @@ const desk=(()=>{
  },true)
  function key(e){
   if(root.hidden){
+   if(e.code==='Home'){e.preventDefault();mainMenu();return true}
    if(e.code!=='KeyC')return false
    if(!e.repeat)picker()
    return true
@@ -103,7 +136,7 @@ const desk=(()=>{
   }else if(e.code==='Escape'||e.code==='Backspace')back()
   else if(screen==='home'){
    if(e.code==='Enter'&&!e.target.matches('button'))start()
-   if(e.code==='KeyC')picker()
+   if(e.code==='KeyC'&&!$('pickRink').disabled)picker()
    if(e.code==='KeyM')toggle()
    if(e.code==='KeyN')$('titleNext').click()
   }
@@ -153,8 +186,9 @@ const desk=(()=>{
    cam.zoom=portrait?aspect*1.03:Math.min(1.52,aspect*.68)
    cam.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.17,portrait?innerHeight*.285:0,innerWidth,innerHeight)
   }
-  cam.rotation.y+=.035*sin(.32*t)
+  cam.position.set(center[0]+2.2,1.62,center[2]-1.03)
+  cam.rotation.set(.23,Math.atan2(2.2,-1.03)+.035*sin(.32*t),0,'YXZ')
   wash.material.uniforms.time.value=t;introGlow.value=spotsOn?.78+(live?radialBands[0].level*.39:.12):0
  }
- return {visible:()=>!root.hidden,skater:()=>chosen,animate,key}
+ return {visible:()=>!root.hidden,get paused(){return resuming},skater:()=>chosen,showNames:()=>names.checked,roster,animate,key}
 })()

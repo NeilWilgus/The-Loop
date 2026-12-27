@@ -7,7 +7,7 @@ root=base.parent
 log=(base/'neil_movie.log').open('w')
 def status(*args):print(*args,file=log,flush=True)
 def main():
- b.ops.wm.open_mainfile(filepath=str(root/'The Loop - Neil on the Rink.blend'))
+ b.ops.wm.open_mainfile(filepath=str(root/'Blender'/'The Loop - Neil on the Rink.blend'))
  sc=b.context.scene
  sc.render.use_persistent_data=True
  sc.render.resolution_x=640;sc.render.resolution_y=480;sc.render.resolution_percentage=100

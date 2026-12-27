@@ -71,6 +71,36 @@ function updateMix(force=false){
   move(systemNodes[i].pan.pan,mix.channels[i].pan)
  }
 }
+let wheelClip,lastChatter=-1
+function wheelChatter(X,Z,pace,radius){
+ if(!speedCourse.visible||pace<5||!masterGain||context.state!=='running'||context.currentTime-lastChatter<.38)return
+ const dx=X-x,dz=Z-z,distance=Math.hypot(dx,dz)
+ if(distance>=16||Math.random()>.32+.08*(3-radius))return
+ if(!wheelClip){
+  // Short rubber squeal broken into pulses as the wheels slip and grip again.
+  const rate=context.sampleRate
+  wheelClip=context.createBuffer(1,Math.round(rate*.29),rate)
+  const samples=wheelClip.getChannelData(0)
+  let phase=0,rough=0
+  for(let i=0;i<samples.length;i++){
+   const t=i/rate,u=i/samples.length
+   rough=.76*rough+.24*(2*Math.random()-1)
+   const grip=(.5+.5*sin(2*pi*(19*t+9*t*t)))**3
+   phase+=2*pi*(980+320*sin(pi*u)-260*u+85*grip+130*rough)/rate
+   const envelope=Math.min(1,t*100)*(1-u*u)**2
+   samples[i]=envelope*(.15+.85*grip)*(.47*sin(phase)+.14*sin(2*phase)+.55*rough)
+  }
+ }
+ const source=context.createBufferSource(),gain=context.createGain(),pan=context.createStereoPanner()
+ source.buffer=wheelClip
+ source.playbackRate.value=.84+.22*Math.random()+.045*(pace-6)
+ gain.gain.value=.24*(1-distance/16)**2
+ pan.pan.value=.9*(cos(yaw)*dx-sin(yaw)*dz)/Math.max(1,distance)
+ source.connect(gain).connect(pan).connect(masterGain)
+ source.onended=()=>{source.disconnect();gain.disconnect();pan.disconnect()}
+ source.start()
+ lastChatter=context.currentTime
+}
 function connectMeters(){
  if(!context){
   const AC=window.AudioContext||window.webkitAudioContext
@@ -188,9 +218,55 @@ function begin(){
  if(!current){next();return}
  player.play().catch(()=>{play.textContent='Play'})
 }
-let catalog=[],past=[],future=[],requests=[]
+let catalog=[],past=[],future=[],requests=[],musicCategory='',guestPlaying=false
+function shuffleCategory(category){
+ if(category==='ALL SKATE'){
+  musicCategory=category
+  limbo.reset()
+  friends.leaveJam()
+  updateHouseLights()
+  refreshStudio()
+  return
+ }
+ const selected=catalog.filter(song=>!category||song.category===category)
+ if(!selected.length){alert('No playable songs in this music folder.');return}
+ player.pause();list=selected;musicCategory=category;failed=0
+ past=[];future=[];requests=[]
+ shuffle();current=null;next();refreshStudio()
+}
+const speedCourse=new T.Group(),coneInset=4.8
+speedCourse.visible=false
+scene.add(speedCourse)
+{
+ const orange=new T.MeshStandardMaterial({color:0xff5a08,emissive:0x7a1b00})
+ const cone=new T.Group()
+ const base=new T.Mesh(new T.BoxGeometry(.27,.025,.27),orange)
+ base.position.y=.0125
+ const body=new T.Mesh(new T.CylinderGeometry(.018,.106,.315,24),orange)
+ body.position.y=.025+.315/2
+ cone.add(base,body)
+ // Mark the ends of the two straights, leaving the semicircular turns open.
+ const turn=(R-L)/2
+ for(const X of [L+coneInset,R-coneInset])for(const Z of [N+turn,S-turn]){
+  const marker=cone.clone()
+  marker.position.set(X,-D,Z)
+  speedCourse.add(marker)
+ }
+}
+function playingCategory(){
+ return musicCategory!=='ALL SKATE'&&!player.paused&&!player.ended&&!player.error?current?.category:null
+}
+function updateHouseLights(){
+ const category=playingCategory()
+ speedCourse.visible=category==='SPEED SKATE'
+ house.value=speedCourse.visible?.8:category==='GAME'?1:.1
+ mats.get('#a48c70glow')?.color.set('#a48c70').multiplyScalar(house.value)
+}
 function spinSong(song,remember=true){
  if(!song)return
+ limbo.reset()
+ guestPlaying=false
+ guestNotice.textContent=''
  if(!context||context.state==='suspended')try{connectMeters()}catch{}
  if(remember&&current&&current!==song&&!player.error){
   past.push(current);if(past.length>200)past.shift()
@@ -199,6 +275,7 @@ function spinSong(song,remember=true){
  current=song;bassFloor=0;beat=0
  for(const bar of radialBands){bar.ref=bar.floor;bar.level=bar.peak=bar.hold=0}
  player.src=current.url||(blobURL=URL.createObjectURL(current))
+ updateHouseLights()
  describeSong(current)
  player.play().catch(()=>{if(player.paused)play.textContent='Play'})
 }
@@ -223,7 +300,7 @@ function requestSong(song,now=false){
 }
 function queue(files,auto=false){
  if(!files.length)return
- player.pause();list=files;current=null;failed=0;shuffle()
+ player.pause();list=files;current=null;failed=0;musicCategory='';shuffle()
  past=[];future=[];requests=[]
  catalog=files.slice().sort((a,b)=>songLabel(a).localeCompare(songLabel(b)))
  buildLibrary();catalogTags(catalog)
@@ -232,10 +309,11 @@ function queue(files,auto=false){
  if(auto)begin()
 }
 songs.onchange=()=>{queue(Array.from(songs.files),true);songs.value=''}
-player.onended=next
-player.onplaying=()=>{failed=0;play.textContent='Pause'}
-player.onpause=()=>play.textContent='Play'
+player.onended=()=>{updateHouseLights();next()}
+player.onplaying=()=>{failed=0;play.textContent='Pause';updateHouseLights()}
+player.onpause=()=>{play.textContent='Play';updateHouseLights()}
 player.onerror=()=>{
+ updateHouseLights()
  if(!list.length)return
  if(++failed<list.length)next()
  else{current=null;failed=0;musicInfo.textContent='Could not play files';play.textContent='Retry'}

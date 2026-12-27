@@ -200,7 +200,7 @@ for h in hinges:
  ob.rotation_euler.z=-radians(h['yaw'])
 (out/'stalls.json').write_text(json.dumps(hinges,indent=2))
 (out/'restrooms.json').write_text(json.dumps(palette))
-bpy.ops.wm.save_as_mainfile(filepath=str(root.parent/'The Loop - Hinged Stalls.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(root.parent/'Blender'/'The Loop - Hinged Stalls.blend'),compress=True)
 # Preserve all the other service counters with their original Unreal material keys.
 bpy.ops.object.select_all(action='DESELECT')
 table={v['name']:k for k,v in json.loads((out/'scene.json').read_text())['materials'].items()}

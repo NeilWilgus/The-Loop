@@ -30,5 +30,37 @@
     "style": 5,
     "smoothness": 3,
     "color": "FF8663"
+  },
+  {
+    "name": "Styan",
+    "skates": "Speed",
+    "speed": 5,
+    "style": 3,
+    "smoothness": 5,
+    "color": "A9ED68"
+  },
+  {
+    "name": "Michelle",
+    "skates": "Speed",
+    "speed": 4,
+    "style": 5,
+    "smoothness": 5,
+    "color": "FF91C3"
+  },
+  {
+    "name": "Rhonda",
+    "skates": "Speed",
+    "speed": 4,
+    "style": 4,
+    "smoothness": 5,
+    "color": "FFB66F"
+  },
+  {
+    "name": "Stephanie",
+    "skates": "Speed",
+    "speed": 4,
+    "style": 5,
+    "smoothness": 4,
+    "color": "63CBFF"
   }
 ]
