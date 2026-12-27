@@ -27,7 +27,7 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
   })
   assert.equal(await page.locator('[data-category="SLOW SKATE"]').isDisabled(),true)
   await page.evaluate(()=>begin())
-  assert.deepEqual(await page.evaluate(()=>[musicCategory,playingCategory(),speedCourse.visible,house.value]),['ALL SKATE',null,false,.1])
+  assert.deepEqual(await page.evaluate(()=>[musicCategory,playingCategory(),speedCourse.visible,house.value]),['ALL SKATE',null,false,.4])
   await page.locator('[data-category="GAME"]').click()
   assert.deepEqual(await page.evaluate(()=>[current.name,list.length,player.paused]),['Limbo.mp3',1,false])
   assert.equal(await page.evaluate(()=>house.value),1)
@@ -36,7 +36,7 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
   assert.equal(await page.evaluate(()=>house.value),.1)
   await page.locator('#transport button').nth(1).click()
   assert.equal(await page.evaluate(()=>house.value),1)
-  await page.evaluate(()=>player.onended())
+  await page.evaluate(()=>{player.onended();player.dispatchEvent(new Event('ended'))})
   assert.equal(await page.evaluate(()=>current.name),'Limbo.mp3')
   await page.locator('[data-category="SPEED SKATE"]').click()
   assert.equal(await page.evaluate(()=>house.value),.8)
@@ -72,8 +72,8 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
   const before=await page.evaluate(()=>current.name)
   await page.locator('[data-category="ALL SKATE"]').click()
   assert.deepEqual(await page.evaluate(()=>[current.name,player.currentTime,player.paused,house.value,speedCourse.visible,requests.length,future.length]),
-   [before,23,false,.1,false,1,1])
-  assert.deepEqual(await page.evaluate(()=>{next();return [current.category,playingCategory(),house.value]}),['GAME',null,.1])
+   [before,23,false,.4,false,1,1])
+  assert.deepEqual(await page.evaluate(()=>{next();return [current.category,playingCategory(),house.value]}),['GAME',null,.4])
   await page.locator('[data-category="JAM SKATE"]').click()
   assert.equal(await page.evaluate(()=>playingCategory()),'JAM SKATE')
   assert.deepEqual(await page.evaluate(()=>[house.value,speedCourse.visible]),[.1,false])
@@ -92,10 +92,12 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
   await page.locator('[data-category="ALL SKATE"]').click()
   assert.deepEqual(await page.evaluate(()=>{
    const names=[current.name]
-   djPanel.close();guestPick('Neil');names.push(current.name)
+   djPanel.close();guestPick('Neil')
+   if(current.name!==names[0]||guestPlaying)throw Error('Menu playback unlocked guest DJs')
+   player.onended();names.push(current.name)
    player.onended();openStudio()
    return [names.sort(),list.includes(current),house.value,speedCourse.visible]
-  }),[['A.mp3','B.m4a'],true,.1,false])
+  }),[['A.mp3','B.m4a'],true,.4,false])
   await page.locator('[data-category=""]').click()
   assert.equal(await page.evaluate(()=>list.length),3)
   await page.evaluate(()=>{
@@ -120,21 +122,30 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    return [hit?.label,current?.name]
   })
   assert.deepEqual(deskResult,['Game · Shuffle','Limbo.mp3'])
-  // End the mixer test before the first playable frame calls the guest DJ onto the rink.
+  // Leave the mixer on regular music for the first booth visit.
   await page.evaluate(()=>shuffleCategory('REGULAR'))
   await page.click('#startRink')
   await page.click('#cards button:first-child')
-  const guest=await page.evaluate(()=>{
+  const selection=await page.evaluate(()=>{
    friends.update(0)
    const dj=scene.children.find(c=>c.userData.activity==='DJ booth')
+   const opening=current
    for(let i=0;i<130;i++)friends.update(.05)
-   const pick=[current.category,house.value,guestNotice.textContent.includes(dj.name)]
-   guestPick('Another DJ')
+   if(current!==opening||guestPlaying)throw Error('Guest DJ interrupted the opening song')
+   player.pause();begin();guestPick('Mike')
+   if(current!==opening||guestPlaying)throw Error('Resume unlocked guest DJs')
+   player.onended();player.dispatchEvent(new Event('ended'))
+   jump(5);demo.start()
+   guestPick(dj.name)
+   if(current!==opening||guestPlaying)throw Error('An NPC changed the music after the first song')
+   guestPick(desk.skater().name)
+   const pick=[current.category,house.value,guestNotice.textContent.includes(desk.skater().name)]
+   demo.stop()
    const stillPlaying=current.category
    player.onended()
    return [pick,stillPlaying,current.category,house.value,musicCategory]
   })
-  assert.deepEqual(guest,[['GAME',1,true],'GAME','REGULAR',.1,'REGULAR'])
+  assert.deepEqual(selection,[['GAME',1,true],'GAME','REGULAR',.1,'REGULAR'])
   const contest=await page.evaluate(()=>{
    const pole=scene.getObjectByName('Limbo pole'),banner=document.querySelector('#limboResult')
    const game=catalog.find(song=>song.category==='GAME')
@@ -159,10 +170,10 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    shuffleCategory('REGULAR');friends.update(.05)
    if(!guard.getObjectByName('Guard warning').visible)throw Error('Guard ignored fast skating')
    glideX=0
-   jump(0);shuffleCategory('REGULAR');requestSong(game);guestPick('Mike');advance(10)
-   if(limbo.joined||!limbo.active||x!==places[0][0]||z!==places[0][1])throw Error('Guest DJ took over the entrance')
+   jump(0);shuffleCategory('REGULAR');requestSong(game,true);advance(10)
+   if(limbo.joined||!limbo.active||x!==places[0][0]||z!==places[0][1])throw Error('Limbo took over the entrance')
    jump(5);advance(1)
-   if(limbo.joined||!inStudio())throw Error('Guest DJ blocked the booth')
+   if(limbo.joined||!inStudio())throw Error('Limbo blocked the booth')
    const billy=scene.getObjectByName('Billy'),start=billy.position.clone()
    const holders=desk.roster.filter(r=>r!==desk.skater()&&Math.abs(scene.getObjectByName(r.name).position.z-(N+S)/2)<1)
    if(!pole.visible||start.z<(N+S)/2+7||holders.length!==2||
@@ -419,6 +430,6 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     if(!free(R-.5,rampZ)||singles.some(g=>g.userData.activity==='Watching'))throw Error('Singles did not return after Slow Skate')
    }
   })
-  console.log('DJ categories, requests, history, house lights, guest DJ, Slow Skate and Limbo passed',contest)
+  console.log('DJ categories, requests, history, house lights, player-only DJ, Slow Skate and Limbo passed',contest)
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1})

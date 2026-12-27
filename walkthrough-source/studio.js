@@ -7,9 +7,15 @@ document.querySelector('#djClose').onclick=()=>djPanel.close()
 const categoryButtons=document.querySelectorAll('#musicCategories button')
 categoryButtons.forEach(button=>button.onclick=()=>shuffleCategory(button.dataset.category))
 const guestNotice=document.querySelector('#guestDJ')
-let guestTimer
+let guestTimer,openingSongFinished=false
+player.addEventListener('ended',function finishOpeningSong(){
+ if(desk.visible()&&!desk.paused)return
+ openingSongFinished=true
+ player.removeEventListener('ended',finishOpeningSong)
+})
 function guestPick(name){
- if(!current||player.paused||player.error||djPanel.open||speedCourse.visible||slowSong()||guestPlaying)return
+ if(!demo.active||name!==desk.skater()?.name)return
+ if(!openingSongFinished||!current||player.paused||player.error||djPanel.open||speedCourse.visible||slowSong()||guestPlaying)return
  const pick=items=>items[Math.floor(Math.random()*items.length)]
  if(requests.length||future.length||musicCategory==='ALL SKATE'&&allSkateSongs.length)next()
  else{
@@ -31,7 +37,15 @@ function openStudio(){
  if(document.pointerLockElement)document.exitPointerLock()
  djPanel.showModal();refreshStudio()
 }
+function lightAllSkate(){
+ if(musicCategory!=='ALL SKATE'||house.value===.4)return
+ house.value=.4
+ mats.get('#a48c70glow')?.color.set('#a48c70').multiplyScalar(house.value)
+}
+lightAllSkate()
+player.addEventListener('playing',lightAllSkate)
 function refreshStudio(){
+ lightAllSkate()
  categoryButtons.forEach(button=>{
   const category=button.dataset.category
   button.disabled=category!=='ALL SKATE'&&!catalog.some(song=>!category||song.category===category)

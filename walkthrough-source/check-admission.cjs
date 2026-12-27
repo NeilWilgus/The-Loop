@@ -31,14 +31,14 @@ const {pathToFileURL}=require('url'),path=require('path')
  if(name==='cockpit')await p.evaluate(()=>{x=2.67;z=17.95;yaw=-.638;pitch=-.34})
  await p.waitForTimeout(500);await snap(name)
  }
- for(let j=0;j<4;j++){
- await p.keyboard.press('c');await p.keyboard.press(String(j+1))
+ for(const key of ['1','2','3','8']){
+ await p.keyboard.press('c');await p.keyboard.press(key)
  console.log(await p.evaluate(()=>[wallet,x,z,house.value]))
- if(j<3){
+ if(key!=='8'){
  assert(await p.evaluate(()=>needsPass()&&wallet.cents===400&&x===28.9))
  await p.click('#pass');await p.click('#pass')
  }
- assert(await p.evaluate(()=>!needsPass()&&house.value===.1))
+ assert(await p.evaluate(()=>!needsPass()&&house.value===.4))
  }
  }finally{await b.close()}
 })().catch(e=>{console.error(e.message.slice(0,750));process.exitCode=1})

@@ -6,6 +6,8 @@ Double-click **Start Loop Server.cmd** on a private network and open the address
 
 For offline play, open **The Loop Walkthrough.html** directly. This self-contained version keeps the single-file download and shares the gameplay code with the server.
 
+The server starts in All Skate, shuffling `Music\ALL SKATE` with the house lights at 40%. Only you or your selected character in Automatic Mode can change the music at the booth. Choosing Jam Skate shuffles `Music\JAM SKATE` and dims the lights to 10%.
+
 ## Editing with VS Code, Copilot or Codex
 
 Work in `walkthrough-source`. Check `git status` before switching tools. Keep one editor making changes at a time. The HTML at the project root is generated and will be overwritten by the next publish build.
