@@ -29,7 +29,7 @@
    cards.forEach((card,i)=>{
     const profile=desk.roster[i],pose=players[profile.name]
     card.disabled=pose!==undefined||!!pending
-    const label=card.querySelector('.name'),text=profile.name+(pose!==undefined?' · Taken':'')
+    const label=card.querySelector('.name'),text=skaterName(profile.name)+(pose!==undefined?' · Taken':'')
     if(label.textContent!==text)label.textContent=text
     const remote=remotes.get(profile)
     if(!pose||profile===desk.skater()||!wallet){
@@ -68,7 +68,13 @@
     if(slowSong()&&group.userData.partner)continue
     group.visible=true;group.userData.online=true
     group.position.set(r.x,level(r.x,r.z),r.z);group.rotation.y=r.angle+Math.PI
-    r.actor.pose(r.phase,Math.min(1,d*5),0,dt,0,{walking,sitting:Number(sitting)})
+    // Average packet bursts before inferring skating speed and turn direction.
+    const blend=1-Math.exp(-dt*8)
+    for(const [key,delta] of [['vx',dx],['vz',dz]]){
+     const velocity=r[key]||0
+     r[key]=walking||sitting||d>4||dt<=0?0:velocity+(delta*fraction/dt-velocity)*blend
+    }
+    r.actor.skatePose(r.phase,Math.min(1,d*5),dt,walking,r.vx*dt,r.vz*dt,Number(sitting))
     if(shoes)r.actor.streetGear().dress(carry)
     else r.actor.streetGear().wearSkates()
     bubble.visible=desk.showNames();bubble.position.y=height;bubble.scale.set(1.3,.57,1)
@@ -100,15 +106,17 @@
     current?.url===music.url?current:{name:music.name,url:music.url,category:music.folder,stream:true}
    if(!song)return false
    target={...music,at:performance.now()-latency}
+   const gameChanged=musicCategory!==music.category&&[musicCategory,music.category].includes('SHOOT THE DUCK')
    if(musicCategory!==music.category){
     musicCategory=music.category
-    const pool=musicCategory==='ALL SKATE'?allSkateSongs:catalog.filter(s=>!musicCategory||s.category===musicCategory)
+    const category=musicCategory==='SHOOT THE DUCK'?'GAME':musicCategory
+    const pool=category==='ALL SKATE'?allSkateSongs:catalog.filter(s=>!category||s.category===category)
     list=(pool.length?pool:catalog).slice()
     past=[];future=[];requests=[];shuffle()
    }
-   if(current!==song){
+   if(current!==song||gameChanged){
     blocked=false
-    spinSong(song)
+    spinSong(song,true,music.category)
    }
    if(music.requests&&!sameQueue(music.requests,requests.map(s=>s.url))){
     requests=music.requests.map(url=>catalog.find(s=>s.url===url)).filter(Boolean)
@@ -140,7 +148,7 @@
    // Unlock Web Audio during the actual gesture, before the asynchronous reservation.
    connectMeters()
    pending={i,name:desk.roster[i].name}
-   notice.textContent='Reserving '+pending.name+'...'
+   notice.textContent='Reserving '+skaterName(pending.name)+'...'
    poll()
   }
   cards.forEach((card,i)=>card.addEventListener('click',e=>{
@@ -181,7 +189,7 @@
       name=claim.name
       cards[claim.i].onclick()
       notice.textContent=help
-     }else notice.textContent=claim.name+' is already skating. Choose another Regular.'
+     }else notice.textContent=skaterName(claim.name)+' is already skating. Choose another Regular.'
     }else if(response.status===409){
      name=null
      if(!desk.visible())desk.key({code:'KeyC',preventDefault(){}})

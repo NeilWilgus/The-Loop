@@ -6,6 +6,10 @@
   "Modules": [],
   "Plugins": [
     {
+      "Name": "WebBrowserWidget",
+      "Enabled": true
+    },
+    {
       "Name": "ModelingToolsEditorMode",
       "Enabled": true,
       "TargetAllowList": [

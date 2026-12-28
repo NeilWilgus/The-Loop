@@ -10,7 +10,12 @@
 !/Sounds/Skates/Medium.wav
 !/Sounds/Skates/Fast.wav
 !/Sounds/Skates/Coasting.wav
+!/Sounds/Ambience/*.wav
 !/walkthrough-source/slow-down.wav
+!/walkthrough-source/kim-*.mp3
+!/walkthrough-source/dj-shoot-the-duck.mp3
+!/Sounds/Amy/*.mp3
+!/Sounds/Guard/*.mp3
 *.flac
 *.ogg
 /Unreal/Content/Loop/Songs/
@@ -48,3 +53,7 @@ __pycache__/
 
 # Rebuilt by after-hours.cjs --web
 /web-dist/
+
+/arcade-roms/*
+!/arcade-roms/README.md
+/walkthrough-source/arcade/runtime/

@@ -1,6 +1,8 @@
 """Serve the tour on the local network, with paired music playback."""
 from library import Library
 from rink import Rink
+from io import BytesIO
+from zipfile import ZipFile
 import json
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -25,6 +27,14 @@ site=root/'web-dist'
 asset=re.compile(r'/(?:data|models|images|audio|css|js)/[a-z0-9-]+-[0-9a-f]{16}\.(?:json|bin|png|jpeg|webp|wav|mp3|css|js)')
 mime={'js':'text/javascript','css':'text/css','html':'text/html; charset=utf-8','bin':'application/octet-stream',
       'png':'image/png','jpeg':'image/jpeg','webp':'image/webp','wav':'audio/wav','mp3':'audio/mpeg','json':'application/json'}
+arcade_chips={
+    'galaga':('gg1_10.4f','gg1_11.4d','gg1_1b.3p','gg1_2b.3m','gg1_3.2m',
+              'gg1_4b.2l','gg1_5b.3f','gg1_7b.2c','gg1_9.4l',
+              'prom-1.1d','prom-2.5c','prom-3.1c','prom-4.2n','prom-5.5n'),
+    'excitebk':tuple('mds-eb4-4 a.'+suffix for suffix in ('6a','6b','6c','6d','8a','8b')),
+    'sinistar':tuple(f'sinistar.{i:02}' for i in range(1,12))+('sinistar.snd','speech.ic4','speech.ic5','speech.ic6','speech.ic7'),
+    'starwars':tuple('136021.'+str(i) for i in (102,104,105,107,110,111,112,113,203,206,208,214))
+}
 class Page(Library,BaseHTTPRequestHandler):
     rink=Rink()
     def log_message(self,*args):pass
@@ -32,6 +42,11 @@ class Page(Library,BaseHTTPRequestHandler):
         token=self.cookie('loop_dj')
         return super().paired() or bool(token and self.rink.active_dj(token))
     def do_POST(self):
+        if self.path.startswith('/arcade/'):
+            if not self.owns_library() or not self.same_origin():return self.reply(403,{})
+            game=self.path.removeprefix('/arcade/')
+            if game not in arcade_chips:return self.reply(404,{})
+            return self.arcade(game)
         if self.path!='/rink':return super().do_POST()
         if not self.same_origin():
             return self.reply(403,{})
@@ -42,6 +57,28 @@ class Page(Library,BaseHTTPRequestHandler):
         status,state=self.rink.exchange(data,self.paired())
         dj=state.pop('dj_cookie',None)
         self.reply(status,state,dj=dj)
+    def arcade(self,game):
+        folder=root/'arcade-roms'/game
+        data=BytesIO()
+        try:
+            with ZipFile(data,'w') as archive:
+                for name in arcade_chips[game]:
+                    chip=folder/name
+                    if not chip.exists():chip=folder/name.replace('_','-')
+                    if chip.resolve().parent!=folder or not chip.is_file():return self.reply(404,{})
+                    with chip.open('rb') as stream:part=stream.read(16385)
+                    if len(part)>16384:return self.reply(422,{})
+                    archive.writestr(name,part)
+        except OSError as error:
+            print('Cannot read arcade set:',game,error,flush=True)
+            return self.reply(500,{})
+        self.send_response(200)
+        self.send_header('Content-Type','application/zip')
+        self.send_header('Content-Length',str(data.tell()))
+        self.send_header('Cache-Control','no-store')
+        self.send_header('Cross-Origin-Resource-Policy','same-origin')
+        self.end_headers()
+        self.wfile.write(data.getvalue())
     def do_GET(self):
         if urlsplit(self.path).path.startswith('/music'):return self.music()
         url=urlsplit(self.path).path

@@ -35,7 +35,7 @@ const {pathToFileURL}=require('url'),path=require('path')
  await p.keyboard.press('c');await p.keyboard.press(key)
  console.log(await p.evaluate(()=>[wallet,x,z,house.value]))
  if(key!=='8'){
- assert(await p.evaluate(()=>needsPass()&&wallet.cents===400&&x===28.9))
+ assert(await p.evaluate(()=>needsPass()&&wallet.cents===400&&x===ticketEntry[0]&&z===ticketEntry[1]))
  await p.click('#pass');await p.click('#pass')
  }
  assert(await p.evaluate(()=>!needsPass()&&house.value===.4))

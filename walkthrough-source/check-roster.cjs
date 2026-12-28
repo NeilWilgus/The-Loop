@@ -23,10 +23,10 @@ const {pathToFileURL}=require('url'),path=require('path')
  const cards=await p.locator('#cards button').allInnerTexts()
  console.log(cards)
  const names=['Neil','Billy','Scott','Mike','Styan','Michelle','Rhonda','Stephanie']
- const guests=['Jeff Barker','Brad Schwinkendorf','Steve Klemm','Aaron Hunter','Jeff Riley','Crissy Riley']
+ const guests=['Jeff B','Brad S','Steve K','Aaron H','Jeff R','Crissy R','Michelle J.']
  assert.equal(cards.length,names.length)
  for(const [i,name] of names.entries()){
-  assert(cards[i].toLowerCase().includes(name.toLowerCase()))
+  assert(cards[i].toLowerCase().includes(name==='Michelle'?'michelle s.':name.toLowerCase()))
   assert(cards[i].toLowerCase().includes(name==='Mike'?'rental':'speed'))
  }
  await snap('updated-roster')
@@ -45,7 +45,7 @@ const {pathToFileURL}=require('url'),path=require('path')
  const ankles=Object.fromEntries(names.map(name=>[name,models[name].rest
   .map(([x,y,z],index)=>({x,y,z,index})).filter(j=>j.z>0&&j.z<.2&&j.y===0)]))
  const results=await p.evaluate(ankles=>{
-  const jeff=scene.getObjectByName('Jeff Barker')
+  const jeff=scene.getObjectByName('Jeff B')
   const crowd=friends.skaters()
   const people=crowd.filter(c=>desk.roster.some(r=>r.name===c.name))
   const diners=new Set(),players=new Set(),orders=new Set(),shared=new Set(),rested=new Set()

@@ -64,7 +64,7 @@ const friends=(()=>{
    g.beginPath();g.roundRect(6,5,244,84,42);g.fill();g.stroke()
    g.beginPath();g.moveTo(112,87);g.lineTo(128,108);g.lineTo(144,87);g.fillStyle=g.strokeStyle;g.fill()
    g.font='bold 54px "Segoe UI",sans-serif';g.textAlign='center';g.textBaseline='middle'
-   g.fillStyle='white';g.fillText(profile.name,128,45,204)
+   g.fillStyle='white';g.fillText(skaterName(profile.name),128,45,204)
   })
   const bubble=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}))
   bubble.layers.set(1);bubble.center.set(.5,0)
@@ -95,6 +95,41 @@ const friends=(()=>{
   else logoArt.addEventListener('load',addLogo,{once:true})
   return map
  }
+ function denimJacket(){
+  // The torso unwrap puts the front at u=.25 and the back at u=.75.
+  const map=texture(2048,768,g=>{
+   g.fillStyle='#4774a1';g.fillRect(0,0,2048,768)
+   g.strokeStyle='#b7dcff45';g.lineWidth=2
+   g.beginPath()
+   for(let i=-768;i<2048;i+=6){g.moveTo(i,0);g.lineTo(i+768,768)}
+   g.stroke()
+   function seam(points){
+    g.beginPath()
+    for(const [x,y] of points)g.lineTo(x,y)
+    g.strokeStyle='#294868';g.lineWidth=14;g.stroke()
+    g.strokeStyle='#ebc28a';g.lineWidth=3;g.setLineDash([9,5]);g.stroke();g.setLineDash([])
+   }
+   for(const y of [98,696,742])seam([[0,y],[2048,y]])
+   for(const x of [1110,1962])seam([[x,98],[x,696]])
+   g.clearRect(420,0,184,768)
+   for(const x of [420,604]){
+    const d=x<512?-1:1
+    seam([[x,0],[x,768]])
+    seam([[x+d*44,190],[x+d*234,190],[x+d*234,324],[x+d*140,360],[x+d*44,324],[x+d*44,190]])
+    seam([[x+d*44,222],[x+d*140,254],[x+d*234,222]])
+    g.fillStyle='#e4b778';g.beginPath();g.arc(x+d*140,234,10,0,2*pi);g.fill()
+   }
+   g.translate(1536,330);g.scale(1,.74)
+   g.beginPath();g.moveTo(-368,0);g.lineTo(368,0);g.lineTo(0,514);g.closePath()
+   g.fillStyle='#fffaf0';g.fill();g.strokeStyle='#d3132c';g.lineWidth=24;g.stroke()
+   g.textAlign='center';g.fillStyle='#151522';g.font='bold 132px Georgia'
+   g.fillText('GUESS',0,129,500)
+   g.font='bold 45px Arial';g.fillText('U.S.A.',0,190)
+   g.fillStyle='#d3132c';g.font='bold 268px Georgia';g.fillText('?',0,405)
+  })
+  map.wrapT=T.ClampToEdgeWrapping
+  return map
+ }
  function makeSkater(profile,data=models[profile.name]){
   const geometry=new T.BufferGeometry()
   const buffer=bytes(data.vertices),floats=new T.InterleavedBuffer(new Float32Array(buffer),9)
@@ -109,7 +144,21 @@ const friends=(()=>{
   geometry.setIndex(new T.BufferAttribute(new Uint16Array(bytes(data.indices)),1))
   geometry.boundingSphere=new T.Sphere(new T.Vector3(0,0,.8),1.12)
   const bones=data.rest.map(()=>new T.Matrix4())
-  const art=profile.name==='Dick'?guardStitching():data.tee?new T.TextureLoader().load(data.tee.art):print
+  const jacket=profile.name==='Rhonda'
+  if(jacket){
+   const {joints,pattern,cloth,position,uv}=geometry.attributes
+   for(let i=0;i<position.count;i++){
+    if(pattern.getX(i)===4){
+     uv.setY(i,(position.getZ(i)-.76)/.41)
+     continue
+    }
+    const joint=joints.getX(i)
+    if(![4,5,7,8].includes(joint)||position.getZ(i)<.735)continue
+    pattern.setX(i,0)
+    cloth.setXYZ(i,.07,.17,.36)
+   }
+  }
+  const art=jacket?denimJacket():profile.name==='Dick'?guardStitching():data.tee?new T.TextureLoader().load(data.tee.art):print
   if(data.tee)art.colorSpace=T.SRGBColorSpace
   const warmth={value:0},focus={value:0}
   const material=new T.ShaderMaterial({
@@ -170,25 +219,75 @@ const friends=(()=>{
   shadow.position.y=.012;group.add(body,shadow,bubble);scene.add(group)
   // Player turns follow the direction of travel, independent of where the camera looks.
   let heading=null,bank=0,race=0
-  function skatePose(phase,stride,dt,walking,dx,dz,sitting=0){
+  function skatePose(phase,stride,dt,walking,dx,dz,sitting=0,motion=null){
    const speed=dt>0?Math.hypot(dx,dz)/dt:0
    const moving=!walking&&!sitting&&speed>1&&speed<12
    const angle=moving?Math.atan2(dx,dz):null
    const delta=angle===null||heading===null?0:angle-heading
    heading=angle
-   const normal=1.85+.62*profile.speed
+   const normal=(1.85+.62*profile.speed)*skateSpeedScale
    const fast=moving?T.MathUtils.smoothstep(speed,normal*1.02,normal*1.24):0
    const blend=1-Math.exp(-dt*7)
    race+=((moving?fast:0)-race)*blend
    const rotation=Math.atan2(sin(delta),cos(delta))
    const lean=T.MathUtils.smoothstep(Math.abs(rotation)/Math.max(dt,.001),.12,1.1)
-   bank+=(Math.sign(rotation)*lean*race-bank)*blend
+   const edge=motion?T.MathUtils.smoothstep(speed,1.6,4.8):race
+   bank+=(Math.sign(rotation)*lean*edge-bank)*blend
    if(!moving)bank=race=0
-   pose(phase,stride,0,dt,race,{walking,sitting,banking:bank})
+   if(!motion)return pose(phase,stride,0,dt,race,{walking,sitting,banking:bank})
+   if(motion.fall)return pose(0,0,0,dt,0,{fall:motion.fall})
+   const {drive,back,brake,toe}=motion
+   stride=drive*(1-T.MathUtils.smoothstep(brake,0,.35))
+   pose(phase,stride*(1-.72*back),0,dt,race*(1-back),{banking:bank})
+   const crossing=Math.abs(bank)*stride*(1-back)
+   const crouch=.065*brake+.044*back+.032*(1-drive)*T.MathUtils.smoothstep(speed,.2,2)
+   if(crouch>.001||crossing>.01)adjustSkates(phase,bank,crossing,back*stride,brake,toe,crouch)
   }
-  function pose(phase,stride,reach,dt,boost,{walking=false,bite=0,sitting=0,sequence=null,turn=null,jam=false,rearCross=backCross,fall=0,banking=0}={}){
+  function adjustSkates(phase,lean,crossing,reverse,brake,toe,crouch){
+   const shift=new T.Vector3(0,.026*brake,-crouch)
+   const drop=new T.Matrix4().makeTranslation(shift)
+   for(let j=0;j<10;j++)bones[j].premultiply(drop)
+   for(const hip of [10,15]){
+    const side=hip===10?-1:1
+    const foot=joint(hip+2),target=foot.clone()
+    let swivel=0,tilt=0
+    if(reverse>.001){
+     // Backward swizzles draw an hourglass, with both sets of wheels planted.
+     const beat=phase*2*pi
+     target.lerp(new T.Vector3(side*(.153-.074*cos(beat)),.035*sin(beat),.134),reverse)
+     swivel=-side*.31*sin(beat)*reverse
+    }
+    if(crossing>.01){
+     const outside=side*lean<0
+     const beat=phase*2*pi+(side>0?pi:0)
+     // Step across the planted foot, then let that foot recover underneath.
+     const lift=Math.max(0,cos(beat-.38))
+     const across=outside?.09-.225*sin(beat):.14+.09*sin(beat)
+     target.lerp(new T.Vector3(side*across,(outside?-.105:.105)-.062*cos(beat),.134+.09*lift),crossing)
+    }
+    if(brake>.001){
+     const drag=side<0
+     // Only the toe stop trails a foot. Line both ankles up before pivoting.
+     target.lerp(new T.Vector3(side*.125,(drag?.205:-.078)*toe,.134+(drag?.062*toe:0)),brake)
+     swivel=0
+     if(drag)tilt=.58*brake*toe
+    }
+    const ankle=new T.Matrix4().makeRotationZ(swivel).multiply(new T.Matrix4().makeRotationX(tilt))
+    ankle.setPosition(target.clone().sub(foot.clone().applyMatrix4(ankle)))
+    for(let j=hip+2;j<=hip+4;j++)bones[j].premultiply(ankle)
+    solveLeg(hip,shift,target,foot)
+   }
+   // Turn the stance as a unit so hips, knees and wheel axles stay parallel.
+   const turn=1.49*T.MathUtils.smoothstep(brake,.35,1)*(1-toe)
+   if(turn>0){
+    const pivotTurn=new T.Matrix4().makeRotationZ(turn)
+    for(const bone of bones)bone.premultiply(pivotTurn)
+    glance(-.45*turn,0)
+   }
+  }
+  function pose(phase,stride,reach,dt,boost,{walking=false,bite=0,sitting=0,sequence=null,jam=false,rearCross=backCross,fall=0,banking=0}={}){
    if(fall){
-    phase=fall;stride=1;boost=reach=0;turn=null;sequence=data.fall
+    phase=fall;stride=1;boost=reach=0;sequence=data.fall
    }
    focus.value=boost
    if(data.tee?.warm)warmth.value+=((walking?0:stride)-warmth.value)*(1-Math.exp(-dt*.25))
@@ -196,7 +295,6 @@ const friends=(()=>{
    const f=phase*(sequence?frames.length-1:frames.length),i=Math.floor(f)
    const next=(i+1)%frames.length
    const a=frames[i],b=frames[next]
-   const step=turn?turn.progress*(data.corner.length-1):0,k=Math.floor(step)
    for(let j=0;j<bones.length;j++){
     const rest=data.rest[j],touch=data.reach[j]
     pos.fromArray(a[j]).lerp(pivot.fromArray(b[j]),f-i)
@@ -204,11 +302,6 @@ const friends=(()=>{
     if(boost>0&&boost<1){
      pos.lerp(racePos.fromArray(data.racing[i][j]).lerp(pivot.fromArray(data.racing[next][j]),f-i),boost)
      q.slerp(raceQ.fromArray(data.racing[i][j],3).slerp(end.fromArray(data.racing[next][j],3),f-i),boost)
-    }
-    if(turn){
-     const from=data.corner[k][j],to=data.corner[Math.min(k+1,data.corner.length-1)][j]
-     pos.lerp(racePos.fromArray(from).lerp(pivot.fromArray(to),step-k),turn.weight)
-     q.slerp(raceQ.fromArray(from,3).slerp(end.fromArray(to,3),step-k),turn.weight)
     }
     if(stride<1){
      pos.lerp(pivot.fromArray(rest),1-stride)
@@ -234,7 +327,8 @@ const friends=(()=>{
     pos.sub(pivot.fromArray(rest).applyQuaternion(q))
     bones[j].compose(pos,q,one)
    }
-   const lean=(turn?turn.weight:banking)*stride
+   // Keep both skates on the racing stride clock through the entire bend.
+   const lean=banking*stride
    if(Math.abs(lean)>.005&&!fall)cornerTuck(lean)
   }
   // Blender +X is the skater's left. Sink the hips and bank the chest
@@ -248,20 +342,22 @@ const friends=(()=>{
    trunk.setPosition(waist.clone().add(shift).sub(waist.clone().applyMatrix4(trunk)))
    for(let j=0;j<10;j++)bones[j].premultiply(trunk)
    // Solve each knee in its original bend plane, preserving both segment lengths.
-   for(const hip of [10,15]){
-    const a=joint(hip),b=joint(hip+1),c=joint(hip+2)
+   for(const hip of [10,15])solveLeg(hip,shift,joint(hip+2))
+  }
+  function solveLeg(hip,shift,target,c=target){
+    const a=joint(hip),b=joint(hip+1)
     const upper=a.distanceTo(b),lower=b.distanceTo(c)
-    const start=a.clone().add(shift),axis=c.clone().sub(start)
+    const start=a.clone().add(shift),axis=target.clone().sub(start)
     const span=Math.max(.001,axis.length())
     axis.normalize()
     const along=(upper*upper-lower*lower+span*span)/(2*span)
-    const bend=b.clone().lerpVectors(a,c,.5).sub(b).negate()
+    const bend=b.clone().addScaledVector(a,-.5).addScaledVector(c,-.5)
+    if(bend.lengthSq()<1e-6)bend.set(0,-1,0)
     bend.addScaledVector(axis,-bend.dot(axis)).normalize()
     const knee=start.clone().addScaledVector(axis,along)
      .addScaledVector(bend,Math.sqrt(Math.max(0,upper*upper-along*along)))
     align(hip,a,b,start,knee)
-    align(hip+1,b,c,knee,c)
-   }
+    align(hip+1,b,c,knee,target)
   }
   function align(index,a,b,start,finish){
    q.setFromUnitVectors(pos.subVectors(b,a).normalize(),pivot.subVectors(finish,start).normalize())
@@ -269,17 +365,30 @@ const friends=(()=>{
    m.setPosition(pos.copy(start).sub(pivot.copy(a).applyQuaternion(q)))
    bones[index].premultiply(m)
   }
-  const neck=new T.Matrix4()
-  function glance(angle){
+  const neck=new T.Matrix4(),headTilt=new T.Matrix4()
+  function glance(angle,elevation=0){
    const head=bones[data.head]
    pivot.fromArray(data.rest[data.head]).applyMatrix4(head)
    neck.makeRotationZ(angle)
+   if(elevation)neck.multiply(headTilt.makeRotationX(-elevation))
    pos.copy(pivot).applyMatrix4(neck)
    neck.setPosition(pivot.sub(pos))
    head.premultiply(neck)
   }
   function bend(depth){pose(depth,1,0,0,0,{sequence:data.limbo})}
-  function lace(depth){pose(depth,1,0,0,0,{sequence:data.lacing})}
+  function lace(depth,lifts=[0,0]){
+   pose(depth,1,0,0,0,{sequence:data.lacing})
+   for(const [i,ids] of data.feet.entries()){
+    if(!lifts[i])continue
+    const shin=ids[0]-1
+    const joint=id=>new T.Vector3().fromArray(data.rest[id]).applyMatrix4(bones[id])
+    const knee=joint(shin),foot=joint(ids[0])
+    const raised=foot.clone().sub(knee).applyAxisAngle(new T.Vector3(1,0,0),-lifts[i]).add(knee)
+    align(shin,knee,foot,knee,raised)
+    const offset=new T.Matrix4().makeTranslation(raised.sub(foot))
+    for(const id of ids)bones[id].premultiply(offset)
+   }
+  }
   function hold(height){
    const angle=Math.acos(T.MathUtils.clamp((1.12-height/data.scale)/.456,-1,1))
    pose(angle/pi,1,0,0,0,{sequence:data.holds})
@@ -334,16 +443,16 @@ const friends=(()=>{
   }
   // Blender bind space is Z-up. Flex the hips and knees in opposite directions
   // and lower the pelvis by the lost leg length to keep the wheels on the floor.
-  function jumpPose(crouch,tuck,settle,spread){
-   const flex=.52*crouch+.82*tuck+.64*settle
-   const drop=.66*(1-cos(flex))*(1-.68*tuck)
-   const shift=new T.Matrix4().makeTranslation(0,0,-drop)
-   const rotate=(parent,index,angle,axis='x')=>{
+  function rotate(parent,index,angle,axis='x'){
     const [u,v,h]=data.rest[index]
     const rotation=axis==='x'?new T.Matrix4().makeRotationX(angle):new T.Matrix4().makeRotationY(angle)
     return parent.clone().multiply(new T.Matrix4().makeTranslation(u,v,h)).multiply(rotation)
      .multiply(new T.Matrix4().makeTranslation(-u,-v,-h))
    }
+  function jumpPose(crouch,tuck,settle,spread){
+   const flex=.52*crouch+.82*tuck+.64*settle
+   const drop=.66*(1-cos(flex))*(1-.68*tuck)
+   const shift=new T.Matrix4().makeTranslation(0,0,-drop)
    const trunk=rotate(shift,1,.48*flex)
    for(let k=0;k<4;k++)bones[k].premultiply(trunk)
    for(const side of [-1,1]){
@@ -360,25 +469,39 @@ const friends=(()=>{
    }
   }
 
-  return {profile,group,body,pose,skatePose,jumpPose,shadow,bend,lace,hold,linkHand,clearance,glance,eye,bubble,streetGear,height:data.scale*1.74,hand:bones[data.hand]}
+  function duckPose(depth,lean){
+   pose(0,0,0,0,0)
+   const flex=1.22*depth
+   const hips=new T.Matrix4().makeTranslation(0,0,-.66*(1-cos(flex)))
+   const chest=rotate(rotate(hips,1,.55*depth),1,.35*lean,'y')
+   for(let j=0;j<4;j++)bones[j].copy(chest)
+   for(const arm of [4,7]){
+    const reach=rotate(rotate(chest,arm,-1.65*depth),arm,(arm===4?1:-1)*.32*depth,'y')
+    for(let j=arm;j<arm+3;j++)bones[j].copy(reach)
+   }
+   // Fold the supporting leg symmetrically so the rolling skate stays planted.
+   bones[10].copy(rotate(hips,10,-flex))
+   bones[11].copy(rotate(bones[10],11,2*flex))
+   const straight=rotate(hips,15,-1.5*depth)
+   for(let j=15;j<20;j++)bones[j].copy(straight)
+  }
+  return {profile,group,body,pose,skatePose,jumpPose,duckPose,shadow,bend,lace,hold,linkHand,clearance,glance,eye,bubble,streetGear,height:data.scale*1.74,hand:bones[data.hand]}
  }
 
  const center=(L+R)/2,north=N+(R-L)/2,south=S-(R-L)/2,straight=south-north
  const coneOffset=(R-L)/2-coneInset
  // +Z is south: head north on the east straight, then turn west around the DJ end.
  function lap(lane,d){
-  const {radius,offset}=lane,half=lane.length/2
+  const {cx:center,top:north,bottom:south,run:straight}=lane.track||standardTrack
+  const {radius}=lane,half=lane.length/2
+  d%=lane.length
   const side=d<half?1:-1,yaw=side===1?pi:0
   d%=half
-  if(d<straight)return [center+side*(offset+radius),(side===1?south:north)-side*d,yaw]
-  // Split each semicircle into two quarter turns joined by the short end straight.
-  d-=straight
-  const endZ=side===1?north:south,quarter=pi*radius/2
-  if(d>=quarter&&d<quarter+2*offset)
-   return [center+side*(offset-(d-quarter)),endZ-side*radius,yaw+pi/2]
-  const first=d<quarter,a=(first?d:d-2*offset)/radius
-  return [center+side*((first?offset:-offset)+radius*cos(a)),endZ-side*radius*sin(a),yaw+a]
+  if(d<straight)return [center+side*radius,(side===1?south:north)-side*d,yaw]
+  const endZ=side===1?north:south,a=(d-straight)/radius
+  return [center+side*radius*cos(a),endZ-side*radius*sin(a),yaw+a]
  }
+ const standardTrack={cx:center,top:north,bottom:south,run:straight}
  const studio=[2.9,24.03,'DJ booth',3.36,25.18,16]
  const hall=[21,23.5],crossing=[7,23.5],door=[3.2,23.5],aisle=[7,18.12],corner=[7,9.5]
  const route=[[21,rampZ],hall,crossing,door,studio,door,crossing,hall,[21,rampZ]]
@@ -411,14 +534,32 @@ const friends=(()=>{
   return lane
  }
  const lanes=desk.roster.slice(1).map((_,i)=>makeLane(i))
- const jamBoys=desk.roster.filter(p=>p.skates==='Speed'&&['Neil','Billy','Scott','Styan'].includes(p.name))
- const jamGirls=desk.roster.filter(p=>['Michelle','Rhonda','Stephanie'].includes(p.name))
- const jamLines=[jamBoys,jamGirls]
- const jamRadius=6.85,jamLength=2*(straight+pi*jamRadius),jamPace=4.4,jamGap=1.75
+ const jamLimit=5
+ const canJoinJam=p=>p.name!=='Styan'&&!p.soloJam
+ let jamLines=[],jamRoster=null
+ function arrangeJam(){
+  const available=racers.filter(l=>!l.actor.group.userData.online)
+   .map(l=>l.actor.profile).filter(p=>canJoinJam(p)&&p.skates==='Speed')
+  if(jamRoster&&available.length===jamRoster.length&&available.every((p,i)=>p===jamRoster[i]))return
+  if(rider)leaveJam()
+  jamRoster=available
+  // Leave one place at each tail for a player. Spread guests across the lines.
+  const count=Math.ceil(available.length/(jamLimit-1))
+  jamLines=Array.from({length:count},()=>[])
+  let slot=0
+  for(const pool of [available.filter(p=>desk.roster.includes(p)),available.filter(p=>!desk.roster.includes(p))]){
+   while(pool.length)jamLines[slot++%count].push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])
+  }
+ }
+ const jamRadius=6.85,jamLength=2*(straight+pi*jamRadius),jamGap=1.75
+ const jamPace=()=>4.4*skateSpeedScale
  let rider=null,joinDelay=0
  let jamDistance=0,backCross=false,frontsLeft=2
  const strideLength=5
  const balance=new Map()
+ function loseBalance(profile){
+  if(!balance.get(profile)?.elapsed)balance.set(profile,{remaining:0,elapsed:.001})
+ }
  function stumble(profile,dt,moving){
   let state=balance.get(profile)
   if(!state){
@@ -437,7 +578,27 @@ const friends=(()=>{
   return T.MathUtils.smoothstep(state.elapsed,0,.48)*(1-T.MathUtils.smoothstep(state.elapsed,1.35,2.4))
  }
  const guard=makeLane(lanes.length)
- const guests=Object.values(models).filter(model=>model.guest).map(model=>model.guest)
+ const guests=Object.values(models).filter(model=>model.guest).map(model=>{
+  const [first,last]=model.guest.name.split(' ')
+  const name=first+' '+last[0]
+  models[name]=model
+  return {...model.guest,name}
+ })
+ const michelleJ={name:'Michelle J.',age:13,gender:'female',skates:'Rental',speed:3,style:3,smoothness:3,color:'64e4cf'}
+ // Share the rig and animation clips, but never recolor Crissy's vertex buffer.
+ const base=models['Crissy R']
+ const blonde=new Uint8Array(bytes(base.vertices).slice(0))
+ const palette=new Map([
+  [0x3d0b04,0xcf8c32],[0xa8320f,0xffdc85],
+  [0xbe0f4e,0x088775],[0x2ed7c9,0xffcd59],
+  [0xfffdfb,0x874016],[0xd90307,0xd92a03]
+ ])
+ for(let i=15;i<blonde.length;i+=36){
+  const color=palette.get(blonde[i]<<16|blonde[i+1]<<8|blonde[i+2])
+  if(color!==undefined)blonde.set([color>>16,color>>8,color],i)
+ }
+ models[michelleJ.name]={...base,guest:michelleJ,vertices:blonde.buffer,scale:.88}
+ guests.push(michelleJ)
  // Stagger guests between the Regulars' routes, starting near the middle.
  const guestLanes=guests.map((profile,i)=>{
   const slot=((i+Math.floor(guests.length/2))%guests.length+.5)*(lanes.length-1)/guests.length
@@ -554,23 +715,95 @@ const friends=(()=>{
   [7,2.5,'Back room',9,3,22],...staffDoor.slice().reverse(),aisle,crossing,hall,route[0],lap(guard,2).slice(0,2)]
  guard.canVisit=[lap(guard,guard.exit),...guard.path].every((p,i,path)=>!i||clearPath(path[i-1],p))
  guard.laps=0
- const call=new Audio('data:audio/wav;base64,GUARD_CALL')
- const warning=new T.Sprite(new T.SpriteMaterial({map:texture(512,112,g=>{
-  g.fillStyle='#ffdf86';g.beginPath();g.roundRect(0,0,512,92,22);g.fill()
-  g.beginPath();g.moveTo(235,91);g.lineTo(256,112);g.lineTo(277,91);g.fill()
-  g.fillStyle='#301910';g.font='bold 55px Segoe UI';g.textAlign='center';g.fillText('SLOW DOWN!',256,65)
- }),depthWrite:false}))
- warning.layers.set(1);warning.scale.set(2.35,.514,1);warning.visible=false
+ const calls=/*GUARD_CALLS*/{}
+ const call=new Audio()
+ const warning=new T.Sprite(new T.SpriteMaterial({depthWrite:false}))
+ warning.layers.set(1);warning.scale.set(3,.58,1);warning.visible=false
  warning.name='Guard warning'
- let cooldown=0
- function stageWarning(){
-  cooldown=15
-  call.volume=Number(volumeKnob.value)/100
-  call.currentTime=0
+ let cooldown=0,shouting=0,incidents=[],chase=null,guardClock=0
+ function shout(id,line,volume=1,angry=false){
+  cooldown=15;shouting=2.7
+  warning.userData.line=line
+  warning.material.map?.dispose()
+  warning.material.map=texture(640,124,g=>{
+   g.fillStyle=angry?'#ff774f':'#ffdf86';g.beginPath();g.roundRect(0,0,640,103,22);g.fill()
+   g.beginPath();g.moveTo(299,102);g.lineTo(320,124);g.lineTo(341,102);g.fill()
+   g.fillStyle='#301910';g.font='bold 51px Segoe UI';g.textAlign='center';g.fillText(line.toUpperCase(),320,70,605)
+  })
+  warning.material.needsUpdate=true
+  if(!volume)return
+  call.src=calls[id]||calls.default
+  call.volume=Number(volumeKnob.value)/100*volume
   call.play().catch(()=>{})
  }
+ function stageWarning(){shout('default','Slow down!')}
+ function knockdown(){
+  if(speedCourse.visible||slowSong()||playingCategory()==='GAME'||limbo.active||demo.active)return
+  incidents=incidents.filter(t=>guardClock-t<30)
+  incidents.push(guardClock)
+  if(chase){
+   chase.time=0;chase.caught=0;chase.threat=true
+   shout('kickout',"I'm gonna kick you out!",1,true)
+  }else if(incidents.length===1)shout('dammit','Dammit! Watch it!',1,true)
+  else if(incidents.length===2)shout('lastwarning','Goddamn it, slow down!',1,true)
+  else{
+   chase={time:0,pace:Math.max(2.35,guard.pace||0),caught:0}
+   shout('chase','You little shits! Get back here!',1,true)
+  }
+ }
+ function returnToPatrol(){
+  if(!chase)return
+  if(guard.point<0){
+   let best=Infinity
+   for(let d=0;d<guard.length;d+=.25){
+    const [a,b]=lap(guard,d),dist=Math.hypot(a-guard.x,b-guard.z)
+    if(dist<best){best=dist;guard.distance=d}
+   }
+   // Let follow() ease the physical skater back onto the nearest patrol line.
+   ;[guard.routeX,guard.routeZ]=lap(guard,guard.distance)
+   guard.laps=0
+  }
+  chase=null;incidents=[]
+ }
+ function pursue(dt){
+  if(!chase)return false
+  if(level(x,z)!==-D||demo.active||seat||rider||playingCategory()==='GAME'||chase.time>=14||chase.caught>=1.7&&chase.time>3.5){
+   returnToPatrol();return false
+  }
+  if(guard.point>=0){
+   // Finish a scheduled break by retracing the clear path to the rink.
+   const path=guard.path
+   // Turn at the previous waypoint, including the dogleg through the DJ door.
+   const reverse=path.lastIndexOf(path[guard.point-1])
+   if(guard.point===0)guard.point=path.length-1
+   else if(reverse>guard.point)guard.point=reverse
+   else if(guard.point===path.indexOf(booth))guard.point=path.lastIndexOf(door)
+   guard.stop=0
+   return false
+  }
+  if(guard.fall)return false
+  chase.time+=dt
+  const dx=x-guard.x,dz=z-guard.z,d=Math.hypot(dx,dz)
+  if(d<1.48)chase.caught+=dt
+  if(!chase.threat&&chase.time>2.65){
+   shout('kickout',"I'm gonna kick you out!",1,true);chase.threat=true
+  }
+  const turn=Math.atan2(dx,dz)-guard.yaw
+  guard.yaw+=Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-dt*8))
+  chase.pace=Math.min(7.9*skateSpeedScale,chase.pace+dt*4*skateSpeedScale)
+  const step=Math.min(chase.pace*dt,Math.max(0,d-1.04))
+  if(d){guard.x+=dx*step/d;guard.z+=dz*step/d}
+  guard.pace=dt?step/dt:0
+  guard.phase=(guard.phase+step/4.9)%1
+  guard.stride=Math.min(1,guard.pace/3)
+  guard.boost=Math.min(1,guard.pace/7)
+  guard.actor.group.rotation.y=guard.yaw
+  guard.actor.group.userData.duty='Chasing'
+  return true
+ }
  function patrol(dt){
-  cooldown=Math.max(0,cooldown-dt)
+  guardClock+=dt
+  cooldown=Math.max(0,cooldown-dt);shouting=Math.max(0,shouting-dt)
   const {group,bubble}=guard.actor
   const quiet=guard.point>=0||guard.fall||speedCourse.visible||playingCategory()==='GAME'||limbo.active
   if(quiet){
@@ -580,18 +813,14 @@ const friends=(()=>{
   }
   const pos=group.position,distance=Math.hypot(x-pos.x,z-pos.z)
   if(!cooldown){
-   const speeding=level(x,z)===-D&&distance<9&&Math.hypot(glideX,glideZ)>4.8
-   const fast=racers.find(l=>l.point<0&&!l.jam&&l.pace>4.8&&pos.distanceTo(l.actor.group.position)<9)
+   const speeding=level(x,z)===-D&&distance<9&&Math.hypot(glideX,glideZ)>4.8*skateSpeedScale
+   const fast=racers.find(l=>l.point<0&&!l.jam&&l.pace>4.8*skateSpeedScale&&pos.distanceTo(l.actor.group.position)<9)
    if(speeding||fast){
-    cooldown=15
-    if(distance<16&&level(x,z)===-D){
-     call.volume=Number(volumeKnob.value)/100*Math.min(1,(16-distance)/7)
-     call.currentTime=0
-     call.play().catch(error=>console.warn('Skate guard audio unavailable',error))
-    }
+    const name=(speeding?chosen:fast.actor.profile).name
+    shout(name.split(' ')[0].toLowerCase(),'Hey '+skaterName(name)+', slow down!',level(x,z)===-D?T.MathUtils.clamp((16-distance)/7,0,1):0)
    }
   }
-  warning.visible=cooldown>12.8
+  warning.visible=shouting>0
   warning.position.y=guard.actor.height+(bubble.visible?.5:.03)
  }
  let visitor=null,turn=0,chosen=null
@@ -620,14 +849,22 @@ const friends=(()=>{
   }
  })
  function changeLane(lane,offset){
-  // Preserve progress through each end as the curve centers move out to the cones.
+  // Preserve the turn angle while blending out to a lane beyond the cones.
   const half=lane.length/2,second=lane.distance>=half,d=lane.distance%half
+  const oldRun=lane.track?.run??straight,blend=offset/coneOffset
+  const p=lane.actor.profile
+  const route=racePlan?.[p.speed+p.style+p.smoothness>=racePlan.cutoff?'advanced':'developing']
+  if(route&&offset){
+   const top=T.MathUtils.lerp(north,route.n,blend),bottom=T.MathUtils.lerp(south,route.s,blend)
+   lane.track={cx:T.MathUtils.lerp(center,route.x,blend),top,bottom,run:bottom-top}
+  }else lane.track=null
+  const track=lane.track||standardTrack
   lane.offset=offset
-  lane.radius=T.MathUtils.lerp(lane.normalRadius,lane.raceRadius,offset/coneOffset)
-  const bend=pi*lane.radius+2*offset
-  lane.length=2*(straight+bend)
-  lane.distance=(second?lane.length/2:0)+(d<=straight?d:straight+(d-straight)*bend/(half-straight))
-  lane.path.at(-1)[0]=center+offset+lane.radius
+  lane.radius=T.MathUtils.lerp(lane.normalRadius,route?.r??coneOffset+lane.raceRadius,blend)
+  const bend=pi*lane.radius
+  lane.length=2*(track.run+bend)
+  lane.distance=(second?lane.length/2:0)+(d<=oldRun?d*track.run/oldRun:track.run+(d-oldRun)*bend/(half-oldRun))
+  lane.path.at(-1)[0]=track.cx+lane.radius
  }
  function planApproach(lane){
   // Use each line once in random order, so nobody stays on the same rail.
@@ -641,7 +878,8 @@ const friends=(()=>{
   const racing=speedCourse.visible&&lane!==guard
   const profile=lane.actor.profile
   const session=playingCategory()==='JAM SKATE'
-  const team=session&&(lane===rider?rider.team:jamLines.find(line=>line.includes(profile)))
+  const team=session&&(lane===rider?rider.team:lane.demo&&canJoinJam(profile)&&profile.skates==='Speed'
+   ?jamLines.at(-1):jamLines.find(line=>line.includes(profile)))
   const solo=session&&profile.soloJam
   const wantsJam=solo||!!team
   const called=session||rinkEvent()
@@ -649,7 +887,7 @@ const friends=(()=>{
   lane.jam=wantsJam&&lane.point<0
   let targetRadius=lane.homeRadius
   if(lane.jam&&!solo)targetRadius=jamRadius
-  else if(session&&lane.profile&&Math.abs(targetRadius-jamRadius)<.7)targetRadius=jamRadius+1.7
+  else if(session&&Math.abs(targetRadius-jamRadius)<.7)targetRadius=jamRadius+1.7
   const shifting=lane.normalRadius!==targetRadius
   lane.normalRadius+=T.MathUtils.clamp(targetRadius-lane.normalRadius,-dt*1.3,dt*1.3)
   const offset=T.MathUtils.clamp(lane.offset+(racing?1:-1)*dt*coneOffset/3,0,coneOffset)
@@ -663,20 +901,21 @@ const friends=(()=>{
   if(merging)changeLane(lane,offset)
   lane.boost=Math.max(0,Math.min(1,lane.boost+(racing&&lane.point<0?dt:-dt)*.6))
   const rating=lane.actor.profile.speed
-  let direction,pace=0,corner=null
+  let direction,pace=0,banking=0
   if(lane.point<0){
    lane.effort+=(lane.targetEffort-lane.effort)*(1-Math.exp(-dt*1.6))
    pace=lane===guard?2.35:T.MathUtils.lerp(2.8+rating*.46,3+rating*1.1+lane.effort,lane.boost)
    if(solo)pace=4.65
    else if(lane.jam){
-    const line=team.filter(p=>p!==desk.skater())
-    const slot=lane.demo?line.length:line.indexOf(profile)
-    const lead=jamDistance+(team===jamGirls?jamLength/2:0)
+    const slot=lane.demo?team.length:team.indexOf(profile)
+    const lead=jamDistance+jamLength*jamLines.indexOf(team)/jamLines.length
     const gap=lead-slot*jamGap-lane.distance*jamLength/lane.length
     const error=T.MathUtils.euclideanModulo(gap+jamLength/2,jamLength)-jamLength/2
-    pace=jamPace+T.MathUtils.clamp(error*1.6,-2.6,2.6)
+    pace=jamPace()+T.MathUtils.clamp(error*1.6,-2.6,2.6)
    }
-   const onStraight=lane.distance%(lane.length/2)<straight-5
+   if(solo||!lane.jam)pace*=skateSpeedScale
+   const run=lane.track?.run??straight
+   const onStraight=lane.distance%(lane.length/2)<run-5
    lane.fall=stumble(profile,dt,lane!==guard&&(!racing||onStraight))
    if(lane.fall)pace*=1-lane.fall
    let travel=pace*dt
@@ -689,10 +928,9 @@ const friends=(()=>{
    const next=lane.distance+travel
    if(racing&&offset===coneOffset){
     const half=lane.length/2,d=lane.distance%half
-    const second=straight+pi*lane.radius/2+2*offset
-    if((d<straight&&d+travel>=straight)||(d<second&&d+travel>=second))
+    if(d<run&&d+travel>=run)
      wheelChatter(lane.x,lane.z,pace,lane.radius)
-    if(d+travel>=half)planApproach(lane)
+    if(!racePlan&&d+travel>=half)planApproach(lane)
    }
    if((lane.demo||lane===guard)&&next>=lane.length)lane.laps++
    if(lane===guard&&!lane.fall&&lane.laps>=2&&lane.canVisit&&lane.distance<lane.exit&&next>=lane.exit)lane.point=0
@@ -706,16 +944,9 @@ const friends=(()=>{
    }
    lane.distance=next%lane.length
    if(racing&&lane.boost){
-    const d=lane.distance%(lane.length/2),arc=pi*lane.radius/2
-    // Blend on the straights, keeping the glide leg locked throughout each arc.
-    for(const start of [straight,straight+arc+2*lane.offset]){
-     const along=d<2?d+lane.length/2-start:d-start
-     const gap=Math.max(-along,along-arc,0)
-     if(gap<1.7){
-      corner={progress:clamp01(along/arc),weight:lane.boost*(1-T.MathUtils.smoothstep(gap,0,1.7))}
-      break
-     }
-    }
+    const d=lane.distance%(lane.length/2)
+    const gap=Math.max(0,Math.min(d,run-d))
+    if(gap<1.7)banking=lane.boost*(1-T.MathUtils.smoothstep(gap,0,1.7))
    }
    ;[lane.x,lane.z,direction]=lap(lane,lane.distance)
    if(lane.boost)direction=lap(lane,lane.distance+pace*.065*lane.boost)[2]
@@ -742,6 +973,7 @@ const friends=(()=>{
    const [u,v]=lane.path[lane.point],dx=u-lane.x,dz=v-lane.z,d=Math.hypot(dx,dz)
    direction=Math.atan2(dx,dz);lane.activity='Rolling'
    pace=lane.returning?3.6:d>3&&lane!==guard?2.65:1.65
+   if(level(lane.x,lane.z)<0)pace*=skateSpeedScale
    if(d<=pace*dt)arrive(lane)
    else{lane.x+=dx*pace*dt/d;lane.z+=dz*pace*dt/d}
   }
@@ -758,12 +990,14 @@ const friends=(()=>{
   if(lane.activity==='Arcade')gesture=.82+.18*sin(lane.stop*9)
   lane.reach+=(gesture-lane.reach)*(1-Math.exp(-dt*6))
   const {group,pose,bubble,height}=lane.actor
-  if(lane.demo)return pose(lane.phase,lane.stride,lane.reach,dt,lane.boost,{turn:corner,jam:lane.jam,fall:lane.fall})
-  lane.corner=corner
+  if(lane.demo)return pose(lane.phase,lane.stride,lane.reach,dt,lane.boost,{banking,jam:lane.jam,fall:lane.fall})
+  lane.banking=banking
   group.rotation.y=lane.yaw
   lane.pace=pace
   group.userData.fall=lane.fall
   group.userData.jam=lane.jam
+  group.userData.jamLine=lane.jam&&team?jamLines.indexOf(team):-1
+  group.userData.jamSlot=lane.jam&&team?team.indexOf(profile):-1
   if(lane===guard)group.userData.duty=lane.activity
   else group.userData.activity=lane.activity
   const distance=Math.hypot(x-lane.x,z-lane.z)
@@ -792,8 +1026,7 @@ const friends=(()=>{
    piece(new T.CylinderGeometry(top,bottom,height,12).rotateX(pi/2),color,0,0,z)
   }
   if(kind===1){
-   piece(new T.CylinderGeometry(.17,.17,.024,12,1,-.45,.9).rotateX(pi/2),0xffbf50,0,.09)
-   for(const u of [-.032,.032])piece(new T.CircleGeometry(.019,10),0xc83820,u,-.035,.013)
+   food.add(makePanPizza())
   }else{
    cup(.065,.042,.145,0xe33e35,0)
    cup(.059,.054,.04,0xfff5d7,0)
@@ -852,10 +1085,10 @@ const friends=(()=>{
    return
   }
   if(!rider){
-   if(joinDelay||balance.get(chosen)?.elapsed||!(keys.has('KeyW')||keys.has('ArrowUp')))return
+   if(!canJoinJam(chosen)||joinDelay||balance.get(chosen)?.elapsed||!(keys.has('KeyW')||keys.has('ArrowUp')))return
    for(const team of jamLines){
-    const last=team.filter(p=>p!==chosen).at(-1)
-    const tail=lanes.find(l=>l.actor.profile===last)
+    if(team.length>=jamLimit)continue
+    const tail=racers.find(l=>l.actor.profile===team.at(-1))
     if(!tail?.jam||tail.fall||tail.radius!==jamRadius||tail.offset)continue
     const dx=tail.bodyX-x,dz=tail.bodyZ-z,fx=sin(tail.yaw),fz=cos(tail.yaw)
     const behind=dx*fx+dz*fz
@@ -863,7 +1096,7 @@ const friends=(()=>{
        glideX*fx+glideZ*fz<2||Math.abs(glideX*fz-glideZ*fx)>2.2)continue
     rider=demoLane(actorFor(chosen))
     rider.team=team
-    rider.distance=T.MathUtils.euclideanModulo(tail.distance-behind-jamPace*dt,jamLength)
+    rider.distance=T.MathUtils.euclideanModulo(tail.distance-behind-jamPace()*dt,jamLength)
     rider.yaw=tail.yaw
     break
    }
@@ -892,7 +1125,7 @@ const friends=(()=>{
  const spacing=.62
  function follow(lane,dt){
   const p=lane.actor.group.position
-  const limit=(speedCourse.visible||lane.boost?8.99:lane.jam?7.1:5.39)*dt
+  const limit=(speedCourse.visible||lane.boost?8.99:lane.jam?7.1:5.39)*dt*skateSpeedScale
   lane.prevX=lane.bodyX??lane.x;lane.prevZ=lane.bodyZ??lane.z;lane.limit=limit
   const decay=Math.exp(-dt*4)
   const X=lane.x+(lane.prevX-(lane.routeX??lane.x))*decay
@@ -906,10 +1139,11 @@ const friends=(()=>{
   const p=lane.actor.group.position
   let X=p.x+dx,Z=p.z+dz
   if(lane.offset===coneOffset&&lane.point<0){
-   const u=T.MathUtils.clamp(X,center-coneOffset,center+coneOffset),v=T.MathUtils.clamp(Z,north,south)
+   const track=lane.track||standardTrack
+   const u=track.cx,v=T.MathUtils.clamp(Z,track.top,track.bottom)
    const d=Math.hypot(X-u,Z-v)
    if(d){
-    const scale=T.MathUtils.clamp(d,.91,3.24)/d
+    const scale=(lane.track?T.MathUtils.clamp(d,lane.radius-.42,lane.radius+.42):T.MathUtils.clamp(d,coneOffset+.91,coneOffset+3.24))/d
     X=u+(X-u)*scale;Z=v+(Z-v)*scale
    }
   }
@@ -923,6 +1157,7 @@ const friends=(()=>{
   else if(clearFloor(p.x,Z)&&!onDeck(p.x,Z,.19))p.set(p.x,level(p.x,Z),Z)
  }
  function slidePlayer(nx,nz,gap,slide){
+  if(arcade.active)return
   const X=x-nx*gap+nz*slide,Z=z-nz*gap-nx*slide
   if(free(X,Z)){x=X;z=Z}
   else if(free(x-nx*gap,z-nz*gap)){x-=nx*gap;z-=nz*gap}
@@ -943,6 +1178,7 @@ const friends=(()=>{
   guard.actor.pose(0,0,0,dt,0)
  }
  function passLimbo(dt){
+  returnToPatrol()
   leaveJam()
   for(const lane of racers)if(lane.food)lane.food.visible=false
   if(guard.actor){staffBooth(dt);patrol(dt)}
@@ -963,6 +1199,7 @@ const friends=(()=>{
   const closing=inward-((p.x-lane.prevX)*nx+(p.z-lane.prevZ)*nz)/dt
   if(closing<3.5)return
   balance.set(lane.actor.profile,{remaining:0,elapsed:dt})
+  if(lane!==guard&&!lane.paired)knockdown()
   if(closing>=5.5)balance.set(chosen,{remaining:0,elapsed:dt})
  }
  function brush(a,b,dt){
@@ -977,7 +1214,7 @@ const friends=(()=>{
   // Give square hits a sideways component so following skaters can pass.
   const side=Math.sign(oldX*nz-oldZ*nx)||1
   const slide=side*Math.min(dt*1.5,spacing-d)
-  const share=b ? .5 : rider||slow.joined||demo.active||seat||pulling||hockey.open||lockers.active ? 1 : .55
+  const share=b ? .5 : rider||slow.joined||demo.active||seat||pulling||hockey.open||arcade.active||lockers.active ? 1 : .55
   if(!b&&share<1)impact(a,nx,nz,dt)
   const gap=spacing-(p.x-q.x)*nx-(p.z-q.z)*nz
   push(a,(nx*gap-nz*slide)*share,(nz*gap+nx*slide)*share)
@@ -996,6 +1233,7 @@ const friends=(()=>{
   if(desk.visible()||!desk.skater())return
   if(!rinkEvent()&&!playingCategory())tables.forEach(invite)
   if(chosen!==desk.skater()){
+   returnToPatrol();incidents=[];cooldown=shouting=0;call.pause()
    slow.end()
    chosen=desk.skater()
    const available=desk.roster.filter(r=>r!==chosen&&!lanes.some(l=>l.actor?.profile===r))
@@ -1015,19 +1253,23 @@ const friends=(()=>{
    for(const lane of guestLanes){lane.actor=actorFor(lane.profile);lane.actor.group.visible=true}
   }
   if(playingCategory()==='JAM SKATE'){
+   arrangeJam()
    const cycle=Math.floor(jamDistance/strideLength)
-   jamDistance+=jamPace*dt
+   jamDistance+=jamPace()*dt
    // Choose once per full stride so the entire line crosses on the same beat.
    if(Math.floor(jamDistance/strideLength)!==cycle){
     backCross=frontsLeft===0
     frontsLeft=backCross?2+Math.floor(Math.random()*3):frontsLeft-1
    }
-  }
+  }else if(jamRoster){jamRoster=null;jamLines=[]}
   const offDuty=speedCourse.visible||slowSong()
-  if(offDuty)staffBooth(dt)
+  if(offDuty){returnToPatrol();staffBooth(dt)}
   slow.update(dt)
   const moving=offDuty?racers:crowd
-  for(const lane of moving)if(!lane.paired){move(lane,dt);follow(lane,dt)}
+  for(const lane of moving)if(!lane.paired){
+   if(lane!==guard||!pursue(dt))move(lane,dt)
+   follow(lane,dt)
+  }
   rideJam(dt)
   for(let pass=0;pass<8;pass++){
    let contact=false
@@ -1045,13 +1287,10 @@ const friends=(()=>{
    if(lane.paired)continue
    lane.bodyX=lane.actor.group.position.x;lane.bodyZ=lane.actor.group.position.z
    // A brush can carry the body across a bend boundary before its route does.
-   let turn=lane.corner
+   let banking=lane.banking
    if(lane.boost&&lane.point<0&&lane.offset===coneOffset){
-    const u=Math.abs(lane.bodyX-center)-coneOffset,v=Math.max(north-lane.bodyZ,lane.bodyZ-south)
-    if(u>0&&v>0){
-     const first=(lane.bodyX>center)===(lane.bodyZ<north)
-     turn={progress:Math.atan2(first?v:u,first?u:v)*2/pi,weight:lane.boost}
-    }
+    const track=lane.track||standardTrack
+    if(lane.bodyZ<track.top||lane.bodyZ>track.bottom)banking=lane.boost
    }
    const rearCross=lane.actor.profile.soloJam?!!lane.rearCross:backCross
    const eating=lane.activity==='Eating'
@@ -1065,11 +1304,13 @@ const friends=(()=>{
     group.position.z+=sitting*(lane.chair.z-group.position.z)
     group.position.y=sitting*(.45-.35*body.scale.z)
    }
-   lane.actor.pose(lane.phase,lane.stride,lane.reach,dt,lane.boost,{turn,jam:lane.jam,rearCross,fall:lane.fall,sitting,bite})
+   lane.actor.pose(lane.phase,lane.stride,lane.reach,dt,lane.boost,{banking,jam:lane.jam,rearCross,fall:lane.fall,sitting,bite})
    if(lane.carrying||lane.food)serveSnack(lane)
   }
   patrol(dt)
  }
- return {stageWarning,makeAttendant:()=>makeAttendant(models.Michelle,makeSkater,bytes),snacks,prepare,update,actorFor,guests,demoLane,move,slow,passLimbo,gatherForLimbo,stumble,leaveJam,jamCamera,get jamming(){return !!rider},
+ return {stageWarning,lap,straight,makeAttendant:()=>makeAttendant(models.Michelle,makeSkater,bytes),snacks,prepare,update,actorFor,guests,demoLane,move,slow,passLimbo,gatherForLimbo,stumble,loseBalance,leaveJam,jamCamera,get jamming(){return !!rider},
+  get canJoinJam(){return !!chosen&&canJoinJam(chosen)&&jamLines.some(line=>line.length<jamLimit)},
+  nearbySkaters:()=>crowd,
   skaters:()=>racers.filter(l=>l.actor).map(l=>l.actor.group)}
 })()

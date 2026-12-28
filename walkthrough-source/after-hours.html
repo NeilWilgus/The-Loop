@@ -12,6 +12,8 @@ body.jamLine #dot{display:none}
 body:not(.limbo) #limboScore:not(:empty){top:auto;bottom:225px}
 #leaveLimbo{display:none;position:fixed;top:12px;right:12px;background:#281f38;color:#ffe4ac}
 body.limbo #leaveLimbo{display:block}
+#duckBalance{position:fixed;bottom:14%;left:50%;transform:translateX(-50%);width:min(340px,70vw);height:16px;border:2px solid #fff1d9;border-radius:12px;background:linear-gradient(90deg,#fc3959,#ffb52b 25%,#33cca0 44% 56%,#ffb52b 75%,#fc3959);pointer-events:none}
+#duckBalance i{position:absolute;top:-7px;left:50%;width:6px;height:26px;background:white;box-shadow:0 0 5px 2px #170c29;border-radius:4px;transform:translateX(-50%)}
 #limboResult:not(:empty){position:fixed;bottom:175px;left:50%;transform:translateX(-50%);background:#241830ef;color:#ffda78;padding:12px 20px;border-radius:12px;text-align:center;pointer-events:none;width:max-content;max-width:94vw}
 #musicInfo{max-width:15vw;color:#ffbf78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #musicVolume{width:74px;accent-color:#ffb868}
@@ -78,6 +80,7 @@ body.demo #bar [aria-pressed=true]{background:#f6b461;color:#271731}
 </dialog>
 <div id="guestDJ" role="status"></div>
 <div id="limboScore" role="status"></div>
+<div id="duckBalance" hidden><i></i></div>
 <button id="leaveLimbo">Leave Limbo · Esc</button>
 <button id="limboMenu">Main menu · Home</button>
 <div id="limboResult" role="status"></div>
@@ -93,10 +96,11 @@ body.demo #bar [aria-pressed=true]{background:#f6b461;color:#271731}
 <button data-category="SLOW SKATE" aria-pressed="false" disabled>Slow Skate</button>
 <button data-category="ALL SKATE" aria-pressed="true" title="Shuffle the All Skate folder with regular skating and lighting">All Skate</button>
 </div>
+<button id="shootDuck">Shoot the Duck</button>
 <div id="djStatus"></div><div id="records"></div></dialog>
 <dialog id="printView" aria-labelledby="printTitle"><header><strong id="printTitle"></strong><button id="printClose">Close</button></header><img id="printImage" alt=""></dialog>
 <div id="dot"></div><div id="msg"></div><div id="foot"><label>Mouse <input type="range" id="mouseSpeed" min="40" max="260" step="5" value="135"><output id="mouseValue" for="mouseSpeed"></output></label>
-<select id="graphics" aria-label="Graphics quality"><option value="fast">Performance</option><option value="balanced" selected>Balanced</option><option value="high">Full quality</option></select> <strong>Click to look around</strong>　WASD walk　·　Shift faster   &#183;   L bars   &#183;   P spots   &#183;   Esc release mouse</div>
+<select id="graphics" aria-label="Graphics quality"><option value="fast">Performance</option><option value="balanced" selected>Balanced</option><option value="high">Full quality</option></select> <strong>Click to look around</strong>　WASD move · S backward · Shift faster · X sideways stop · Z toe stop · Space jump   &#183;   L bars   &#183;   P spots   &#183;   Esc release mouse</div>
 <!--FRONT_DESK-->
 <script>/*LIB*/</script>
 <script>
@@ -387,7 +391,7 @@ stage.lineTo(sx,70);stage.lineTo(0,70);stage.closePath()
 const deck=new T.ExtrudeGeometry(stage,{depth:stageHeight,bevelEnabled:false,curveSegments:20})
 add(deck.rotateX(-pi/2).scale(1,1,-1),brown,'stage')
 function onDeck(X,Z,margin=0){
- return X<=sx+margin && Z>=sz-margin && Math.hypot(Math.min(0,X-sx),Math.max(0,Z-sz))>=r-margin
+ return X>=0&&Z<=70&&X<=sx+margin && Z>=sz-margin && Math.hypot(Math.min(0,X-sx),Math.max(0,Z-sz))>=r-margin
 }
 // Rise from the epoxy to carpet level across from the storage-end lockers.
 const ramp=settings.ramp||original.scene.ramp
@@ -461,7 +465,8 @@ points.slice(1).forEach((p,i)=>{
  let [b,w]=segment(prev.x,prev.y,p.x,p.y)
  if(w>.001)b(0,-D/2,0,w+.006,D,.024,'#8f573e')
 })
-block(16,H+.05,35,32,.1,70,ceil)
+block(12.5,H+.05,35,25,.1,70,ceil)
+block(28.5,H+.05,8,7,.1,16,ceil)
 block(2.5,0,9.875,5,.018,9.75,tile)
 
 for(let x=2.4384;x<32;x+=4.8768)for(let z=3.048;z<70;z+=6.096){
@@ -673,19 +678,9 @@ for(let z of [7.5,12.375]){
  const door=z===7.5?7.75:12.5
  for(let [start,end] of [[z-len/2,door-.5],[door+.5,z+len/2]])block(4.916,H/2,(start+end)/2,.025,H,end-start,tile)
  block(4.916,2.92,door,.025,1.48,1,tile)
- for(let dz of [-1,1]){
- block(1.0,1.12,z+dz*.13,1.8,1.8,.055,'#bbc5d2',0,'lit',true)
- block(.32,.82,z+dz,.4,.52,.58,'#fefefe')
- block(.75,.25,z+dz,.55,.5,.42,'#efefef')
- block(.75,.51,z+dz,.67,.08,.49,'white')
- block(3.45,.84,z+dz*(len/2-.39),1.16,.18,.58,'white',0,'lit',true)
- block(3.45,1.55,z+dz*(len/2-.12),1.14,.92,.055,'#a6bccc')
- block(3.45,1,z+dz*(len/2-.24),.08,.22,.13,'#7e8091')
- block(.64,.21,z+dz,.72,.42,.44,'#f5f5f5',0,'lit',true)
- }
 }
-block(28.5,1.15,15.99,2.4,2.3,.04,'#273240',0,'lit',true)
-for(let x of [28,29])block(x,1.35,15.94,.87,1.54,.04,'#64788b')
+/*RESTROOMS*/
+/*OUTSIDE*/
 
 for(let j=0;j<5;j++)block(20.32,.42+j*.35,7.5,.5,.055,6.5,pine)
 // Match the checkout surfaces to the wall endpoints, including designer previews.
@@ -813,6 +808,7 @@ logoArt.onload=()=>{
  ctx.fillStyle='blue';ctx.beginPath()
  ctx.moveTo(2473,2049);ctx.lineTo(2827,2049);ctx.lineTo(2392,2711);ctx.lineTo(2036,2711);ctx.fill()
  ticketDesk?.logo(canvas)
+ outside.mural(canvas)
  hangShopShirts(logoArt)
  const pixels=ctx.getImageData(0,0,w,h),data=pixels.data
  // Signed edge distance supplies a continuous enamel rim even on the wheels.
@@ -901,7 +897,8 @@ function level(x,z){
  }
  if(onDeck(x,z))return stageHeight;const dx=Math.max(L+r-x,0,x-R+r),dz=Math.max(N+r-z,0,z-S+r);return dx*dx+dz*dz<r*r?-D:0}
 /*CONCESSIONS*/
-const places=[[28.9,13.5,.246],[15.75,19.6,.84],[5.83,21.45,.796],[12,30,-pi+.11],[6.58,13.8,.78],[2.04,23.56,-2.816],[20.6,25.5,-2.62],[2.1,67.85,2.36],[R+.62,rampZ,pi/2]]
+const ticketEntry=[24.92,1.5,Math.atan2(24.92-(ticketDesk?.X??22),1.5-(ticketDesk?.Z??1.5))]
+const places=[ticketEntry,[15.75,19.6,.84],[5.83,21.45,.796],[12,30,-pi+.11],[6.58,13.8,.78],[2.04,23.56,-2.816],[20.6,25.5,-2.62],[2.1,67.85,2.36],[R+.62,rampZ,pi/2]]
 places.push([21.32,6.83,2.045],[...snackView],[2.81,23.92,0],[20.66,21.16,-1.57],[3.12,12.5,-1.571],[22.97,12.02+lobbyShift,-1.79],[7.38,7.52,0],[7.08,10.42,1.404],[28.68,10.84,1.346],[23.94,13.132+lobbyShift,-pi/2],[22.68,9.93,pi/2],[22.88,9.26,1.39],[22.88,8.64,1.39],[22.88,8.02,1.39],[22.76,23.32,-pi/2],[11.19,19.17,-1.067],[22.67,18.12,-2.079],[10.33,11.82,-.666],[12.96,12.1,-.46]);
 let pulling=null,glideX=0,glideZ=0,hardTurn=false
 function detailZoom(zoom){
@@ -1006,10 +1003,13 @@ const tricks=(()=>{
   const dist=j.approach*(j.hop?p:.55*p+.45*p*p)+j.speed*t
   x=j.startX+j.dx*dist;z=j.startZ+j.dz*dist
   const turn=j.facing-j.startYaw
-  yaw=j.startYaw+Math.atan2(sin(turn),cos(turn))*T.MathUtils.smoothstep(p,0,1)
+  if(!j.hop)yaw=j.startYaw+Math.atan2(sin(turn),cos(turn))*T.MathUtils.smoothstep(p,0,1)
   j.height=j.floor+j.lift*t-4.905*t*t
   if(air>=j.flight&&!j.landed){
    j.landed=true;j.height=j.landing
+   // Catch an edge only after a sharp midair turn that lands broadside.
+   j.unsteady=j.hop&&j.landing===-D&&j.speed>3.2&&cos(yaw-j.startYaw)<.56&&
+    Math.abs(j.dx*cos(yaw)-j.dz*sin(yaw))>.91
    if(!j.hop)pitch=-.11
    glideX=j.dx*j.speed;glideZ=j.dz*j.speed
    if(j.stage){
@@ -1052,6 +1052,7 @@ const tricks=(()=>{
     actor.shadow.position.y=.012;actor.shadow.scale.setScalar(1)
     root.visible=j.hop&&follow;actor.pose(0,0,0,0,0)
     document.body.classList.remove('jumpShot')
+    if(j.unsteady&&level(x,z)===-D)friends.loseBalance(desk.skater())
     run=null;eye=1.62+level(x,z)
    }else j.t+=dt
   }
@@ -1067,9 +1068,9 @@ function jump(i){
  if(wallet){friends.leaveJam();friends.slow.leave()}
  if((needsPass()||wallet?.buzz>0)&&i!==0&&i!==28)i=28
  if(i>=1&&i<=8&&needsLocker())wallet.skipLocker=true
- glideX=glideZ=0;detailZoom(i===shirtView?1.95:i===27?2.48:i===26?1.89:i===25?1.23:i>=20&&i<=22?2.95:i===19?2.1:i===15?.72:1);pulling=null
+ glideX=glideZ=0;detailZoom(i>=outdoorView?1:i===shirtView?1.95:i===27?2.48:i===26?1.89:i===25?1.23:i>=20&&i<=22?2.95:i===19?2.1:i===15?.72:1);pulling=null
  ;[x,z,yaw]=wallet&&slowSong()&&(i===3||i===8)?[rampEnd,rampZ,pi/2]:places[i]
- pitch=i===shirtView?.37:i===28?.07:i===29?-.14:i===27?-.05:i===26?.184:i===25?-.45:i===24?-.413:i===23?-.44:i>=20?-.571:i===18?-.166:i===19?-.747:i===17?-.16:i===16?-.448:i===15?-.94:i===14?-.094:i===5?-.42:i===9?-.25:i===10?-.149:i===11?-.145:i===12?-.145:i===8?-.45:i===6?-.145:i===1?-.22:-.08;eye=1.62+level(x,z);seat=null;keys.clear()}
+ pitch=i>=outdoorView?[.015,-.04][i-outdoorView]:i===shirtView?.37:i===28?.07:i===29?-.14:i===27?-.05:i===26?.184:i===25?-.45:i===24?-.413:i===23?-.44:i>=20?-.571:i===18?-.166:i===19?-.747:i===17?-.16:i===16?-.448:i===15?-.94:i===14?-.094:i===5?-.42:i===9?-.25:i===10?-.149:i===11?-.145:i===12?-.145:i===8?-.45:i===6?-.145:i===1?-.22:-.08;eye=1.62+level(x,z);seat=null;keys.clear()}
 if(plan.some(s=>s.name==='3 ft wall 81')){
  for(const [name,place] of [['Ticket window',[24.18,1.59,1.53]],['Behind the register',[20.51,2.37,-.41]]]){
   document.querySelector('#look').add(new Option(name,places.length))
@@ -1079,6 +1080,11 @@ if(plan.some(s=>s.name==='3 ft wall 81')){
 document.querySelector('#look').add(new Option('Showcase T-shirts',places.length))
 places.push([7.2,8.35,0])
 const shirtView=places.length-1
+const outdoorView=places.length
+for(const [name,place] of [['Parking lot · The Loop',[41,56,1.92]],['Front entrance',[34,20.5,.84]]]){
+ document.querySelector('#look').add(new Option(name,places.length))
+ places.push(place)
+}
 jump(location.hash==="#benches"?6:0)
 document.querySelectorAll('#bar button').forEach((el,i)=>{if(i<9){el.dataset.room=i;el.onclick=()=>{jump(i);el.blur()}}})
 function free(X,Z,margin=0){
@@ -1095,6 +1101,8 @@ function clearFloor(X,Z,margin=0,sight=false){
  let rad=o.radius||0,dx=Math.max(0,Math.abs(a*o.c+b*o.s)-o.w+rad),dz=Math.max(0,Math.abs(b*o.c-a*o.s)-o.d+rad)
  if(dx*dx+dz*dz<(.19+rad+margin)**2)return false
  }
+ if(Math.abs(X-29)<.27-margin&&Math.abs(Z-16)<.43)return outside.travel>.8
+ if(outside.outdoors(X,Z))return outside.clear(X,Z,margin)
  return X>.19&&X<31.81&&Z>.19&&Z<69.81&&(Z<15.81||X<24.81)
 }
 function visitStage(){
@@ -1112,6 +1120,9 @@ function sit(){
 /*DETAILS*/
 /*MUSIC*/
 /*FRONT_DESK*/
+const baseSkateSpeed=1.2
+let skateSpeedScale=baseSkateSpeed
+/*TEMPO*/
 /*FRIENDS*/
 /*DEMO*/
 const attendant=snackWall?createService(friends):null
@@ -1144,7 +1155,7 @@ onkeydown=e=>{
  if(e.code==='KeyF')sit()
  if(e.code==='KeyV'&&!demo.active)lockers.toggleCamera()
  if(e.code==='KeyR'&&inStudio())openStudio()
- if(e.code==='KeyE'&&!hockey.start()&&!givePass()&&!lockers.use()&&!orderSnacks()&&!openPrint()&&!studioAction()&&!(e.shiftKey&&pullBottom())&&!openDoubleDoors())visitStage()
+ if(e.code==='KeyE'&&!outside.use()&&!restrooms.use()&&!hockey.start()&&!arcade.start()&&!givePass()&&!lockers.use()&&!orderSnacks()&&!openPrint()&&!studioAction()&&!pullBottom()&&!openDoubleDoors())visitStage()
 
  if(e.code==='KeyP')spotsOn=!spotsOn
  if(e.code==='KeyL')lightingOn=!lightingOn
@@ -1152,20 +1163,63 @@ onkeydown=e=>{
 }
 onkeyup=e=>keys.delete(e.code);onblur=()=>keys.clear()
 let dragging=false
+const unrealLook=typeof loopAssets!=='undefined'&&loopAssets.unreal?(()=>{
+ let released=false,active=false,last=null,centerUntil=0
+ function update(){
+  const enabled=!released&&!desk.visible()&&!demo.active&&!lockers.active&&!limbo.joined&&
+   !jamOrbit.active()&&!arcade.active&&!hockey.open&&!document.querySelector('dialog[open]')
+  if(enabled===active)return
+  active=enabled;last=null;centerUntil=0;dragging=false
+  document.body.classList.toggle('lock',active)
+  view.style.cursor=active?'none':''
+ }
+ function release(){
+  if(!active)return
+  released=true;update()
+ }
+ window.addEventListener('blur',release)
+ window.addEventListener('keydown',e=>{if(e.code==='Escape')release()})
+ function resume(){
+  released=false;update()
+ }
+ function move(e){
+  if(!active||e.target!==view)return
+  const cx=innerWidth/2,cy=innerHeight/2
+  const dx=e.clientX-cx,dy=e.clientY-cy
+  // Slate recenters the cursor near the edge. Never rotate back on that event.
+  if(centerUntil&&Math.abs(dx)<cx*.15&&Math.abs(dy)<cy*.15){last=null;centerUntil=0}
+  if(last)turnCamera(e.clientX-last.clientX,e.clientY-last.clientY)
+  last=e
+  if(e.timeStamp>=centerUntil&&(Math.abs(dx)>cx*.6||Math.abs(dy)>cy*.6)){
+   centerUntil=e.timeStamp+150;console.log('Loop:center')
+  }
+ }
+ return {update,resume,move,get active(){return active}}
+})():null
 view.onmousedown=e=>{
  if(limbo.joined||lockers.active||e.button!==0||djPanel.open||shop.open)return
  if(jamOrbit.active()){dragging=true;return}
+ if(unrealLook&&!unrealLook.active&&!demo.active){unrealLook.resume();return}
+ if(unrealLook?.active){
+  if(!orderSnacks()&&!(nearKim()&&needsPass()&&givePass())&&!openPrint())studioAction()
+  return
+ }
  if(orderSnacks(e))return
  if((nearKim()&&needsPass()&&e.clientX>innerWidth*.37&&e.clientX<innerWidth*.63&&Math.abs(e.clientY-innerHeight*.5)<innerHeight*.23&&givePass())||openPrint(e)||studioAction(e))return
+ if(unrealLook)return
  dragging=true
  if(!document.pointerLockElement)view.requestPointerLock?.()?.catch(()=>{})
 }
 onmouseup=()=>dragging=false;window.addEventListener("blur",()=>dragging=false)
 document.onpointerlockchange=()=>{document.body.classList.toggle('lock',!!document.pointerLockElement);keys.clear()}
 onmousemove=e=>{
+ if(unrealLook?.active){unrealLook.move(e);return}
  if(lockers.active||!(document.pointerLockElement||dragging))return
  if(jamOrbit.active()){jamOrbit.rotate(e);return}
- yaw-=e.movementX*sensitivity;pitch=Math.max(-1.35,Math.min(1.35,pitch-e.movementY*sensitivity))
+ turnCamera(e.movementX,e.movementY)
+}
+function turnCamera(dx,dy){
+ yaw-=dx*sensitivity;pitch=Math.max(-1.35,Math.min(1.35,pitch-dy*sensitivity))
 }
 const key=k=>+keys.has(k)
 ice.geometry.computeBoundingBox()
@@ -1175,11 +1229,14 @@ function rinkVisible(){
  return rinkFrustum.setFromProjectionMatrix(projectionView.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)).intersectsBox(ice.geometry.boundingBox)
 }
 function frame(){
+ unrealLook?.update()
  frameMeter()
  const prevX=x,prevZ=z
  let coasting=false
  const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05)
- swingDoors(dt);sampleMusic(dt);driveProps(clock.elapsedTime);followBeat(clock.elapsedTime,dt)
+ skateTempo.update(elapsed)
+ ambience.update()
+ swingDoors(dt);restrooms.tick(dt);sampleMusic(dt);driveProps(clock.elapsedTime);followBeat(clock.elapsedTime,dt)
  if(desk.paused){
   skateAudio.stop()
   desk.animate(clock.elapsedTime);renderWalk();requestAnimationFrame(frame);return
@@ -1190,6 +1247,12 @@ function frame(){
  if(demo.active&&!limbo.joined)demo.update(dt)
  if(!desk.visible())attendant?.update(Math.min(elapsed,.1))
  if(hockey.open){skateAudio.stop();if(!limbo.active)friends.update(dt);hockey.update(dt);requestAnimationFrame(frame);return}
+ if(arcade.active){
+  skateAudio.stop()
+  if(!limbo.active)friends.update(dt)
+  arcade.update(elapsed)
+  requestAnimationFrame(frame);return
+ }
  spin.value=(clock.elapsedTime*.106)%(2*pi)
  for(const ball of balls)ball.rotation.y=-spin.value
  yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*1.85
@@ -1202,29 +1265,11 @@ function frame(){
  let dx=(cos(yaw)*s-sin(yaw)*f)*speed,dz=(-sin(yaw)*s-cos(yaw)*f)*speed
  if(level(x,z)<=-D+.00001){
   const profile=desk.skater()
-  const input=Math.hypot(dx,dz),pace=Math.hypot(glideX,glideZ)
-  fall=friends.stumble(profile,dt,pace>1.5&&!limbo.active)
-  if(fall){
-   const brake=Math.max(0,1-dt*9)
-   glideX*=brake;glideZ*=brake
-  }else if(input){
-   const top=(1.85+.62*profile.speed)*(input>3*dt?1.28:1)
-   const accel=(5.1+.9*profile.speed)*dt
-   const a=Math.atan2(dz,dx),b=Math.atan2(glideZ,glideX)
-   const braking=pace>.05&&cos(a-b)<-.8
-   coasting=braking
-   const angle=braking?b:pace<.05?a:b+Math.atan2(sin(a-b),cos(a-b))*(1-Math.exp(-(2+2.4*profile.style)*dt))
-   const v=braking?Math.max(0,pace-accel*1.6):pace+Math.max(-accel,Math.min(accel,top-pace))
-   turning=speedCourse.visible&&v>=5&&Math.abs(angle-b)>dt*1.7&&speedCourse.children.some(({position:p})=>Math.hypot(p.x-x,p.z-z)<3.5)
-   if(turning&&!hardTurn)wheelChatter(x,z,v,1)
-   glideX=cos(angle)*v;glideZ=sin(angle)*v
-  }else if(pace){
-   coasting=true
-   const drag=Math.max(0,1-(9-1.4*profile.smoothness)*dt/pace)
-   glideX*=drag;glideZ*=drag
-  }
+  fall=friends.stumble(profile,dt,Math.hypot(glideX,glideZ)>1.5&&!limbo.active)
+  skating.step(dt,profile,dx,dz,f<0,key('KeyX'),key('KeyZ'),fall)
+  coasting=skating.state.coasting;turning=skating.state.turning
   dx=glideX*dt;dz=glideZ*dt
- }else glideX=glideZ=0
+ }else{glideX=glideZ=0;skating.reset()}
  if(free(x+dx,z))x+=dx;else glideX=0
  if(free(x,z+dz))z+=dz;else glideZ=0
  if(!tricks.active)tricks.rampCheck(prevX,prevZ,dt)
@@ -1242,8 +1287,8 @@ function frame(){
   let distance=Math.hypot(o.x-x,o.z-z)
   if(distance<closest){closest=distance;near=o}
  }
- const prompt=hockey.near()?'E  ·  Play bubble hockey':snackHint()||admissionHint()||printHint()||studioHint()||doorHint()||(onDeck(x,z)?'E  ·  Return to rink':onDeck(x,z,1.45)?'E  ·  Go on stage':seat?'F  ·  Stand up':near?.bench?'F  ·  Sit on bench':near?'F  ·  Sit in booth':'')
- const jamHint=friends.jamming?'Jam Skate · Drag to orbit · Scroll to zoom · E to leave':playingCategory()==='JAM SKATE'&&level(x,z)===-D?'Skate up behind the last jam skater to join':''
+ const prompt=doorHint()||outside.hint()||(hockey.near()?'E  ·  Play bubble hockey':restrooms.hint()||arcade.hint()||snackHint()||admissionHint()||printHint()||studioHint()||(onDeck(x,z)?'E  ·  Return to rink':onDeck(x,z,1.45)?'E  ·  Go on stage':seat?'F  ·  Stand up':near?.bench?'F  ·  Sit on bench':near?'F  ·  Sit in booth':''))
+ const jamHint=friends.jamming?'Jam Skate · Drag to orbit · Scroll to zoom · E to leave':playingCategory()==='JAM SKATE'&&level(x,z)===-D&&friends.canJoinJam?'Skate up behind the last jam skater to join':''
  const message=tricks.active?'':tricks.hint()||(lockers.active?lockers.hint():friends.slow.hint()||(demo.active?demo.caption:fall?'You slipped! Getting back up…':prompt||lockers.hint()||jamHint))
  if(msg.textContent!==message)msg.textContent=message
  eye+=((seat?1.17:1.62)+level(x,z)-eye)*(1-Math.exp(-dt*18))
@@ -1255,11 +1300,14 @@ function frame(){
  lockers.camera()
  attendant?.camera(dt)
  if(!desk.visible())tricks.camera(dt)
+ if(wallet?.buzz>0&&nearKim()&&!desk.visible())ticketDesk.camera(admissionTime-wallet.buzz)
  desk.animate(clock.elapsedTime)
+ outside.update(dt)
  // From this side of the closed doors the only sightline is into the ticket booth.
  interiorProps.visible=!(cam.position.x>25.12&&cam.position.z>3&&doorTravel===0&&project===original)
  updateMix();sweepSpots(clock.elapsedTime)
  lightFrame(clock.elapsedTime)
+ restrooms.reflect()
  if(interiorProps.visible&&(limbo.joined||z>13)&&rinkVisible()){
  mirror.position.set(cam.position.x,-2*D-cam.position.y,cam.position.z);mirror.rotation.set(-cam.rotation.x,cam.rotation.y,0,'YXZ')
  ice.visible=halos.visible=floorGlow.visible=false;renderer.setRenderTarget(target);renderer.render(scene,mirror)

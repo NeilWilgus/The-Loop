@@ -15,18 +15,30 @@ const limbo=(()=>{
  let entrant,joined=false,automatic=false,firstPerson=false,lastDistance,duck=0,mouseDown=false
  const distance=()=>Math.hypot(x-X,z-Z)
  const exit=document.querySelector('#leaveLimbo')
+ const duckButton=document.querySelector('#shootDuck')
+ let contest=null
+ duckButton.onclick=()=>{
+  const song=catalog.find(duckTrack)
+  if(song)shuffleCategory('GAME',song)
+  else{
+   reset()
+   start(true,true)
+  }
+  djPanel.close()
+ }
  exit.onclick=()=>leave()
- view.addEventListener('mousedown',e=>{if(joined&&e.button===0)mouseDown=true})
+ view.addEventListener('mousedown',e=>{if(joined&&!contest&&e.button===0)mouseDown=true})
  window.addEventListener('mouseup',()=>mouseDown=false)
  window.addEventListener('blur',()=>mouseDown=false)
  view.addEventListener('wheel',e=>{
-  if(!joined||automatic)return
+  if(!joined||automatic||contest)return
   e.preventDefault()
   if(firstPerson&&!entrant.rising&&!entrant.locked)duck=clamp01(duck+Math.sign(e.deltaY)*.1)
  },{passive:false})
  function key(e){
   if(e.code==='Escape'){leave();return}
   if(e.code==='KeyM'&&!e.repeat)play.click()
+  if(contest)return contest.key(e)
   if(['Space','ArrowDown','ArrowUp','KeyW','KeyS'].includes(e.code)){
    e.preventDefault();keys.add(e.code)
   }
@@ -38,6 +50,10 @@ const limbo=(()=>{
   if(document.pointerLockElement)document.exitPointerLock()
   document.body.classList.add('limbo')
   if(automatic)demo.recall()
+  if(contest){
+   entrant=contest.join(friends.actorFor(desk.skater()),automatic)
+   return
+  }
   entrant=competitor(friends.actorFor(desk.skater()),players.length)
   players.push(entrant)
   prepare(entrant,Math.max(time+.5,line.at(-1).runAt+1.9))
@@ -47,6 +63,7 @@ const limbo=(()=>{
   if(!joined)return
   joined=false;firstPerson=false;keys.clear();mouseDown=false
   entrant.withdrawn=true;entrant.actor.group.visible=false
+  contest?.leave()
   document.body.classList.remove('limbo')
   detailZoom(zoom)
  }
@@ -91,9 +108,15 @@ const limbo=(()=>{
   line=players.filter(p=>!p.out&&!p.withdrawn)
   line.forEach((p,i)=>prepare(p,i*1.9))
  }
- function start(){
+ function start(shoot=false,practice=false){
   friends.gatherForLimbo()
   active=true;round=0;entrant=null;lastDistance=distance()
+  exit.textContent=shoot?'Leave Shoot the Duck · Esc':'Leave Limbo · Esc'
+  if(shoot){
+   clearTimeout(notice);banner.textContent=''
+   contest=shootTheDuck(practice,place,score)
+   return
+  }
   pole.visible=true
   const actors=desk.roster.filter(r=>r!==desk.skater()).map(friends.actorFor)
   const girls=actors.filter(a=>['Michelle','Rhonda','Stephanie'].includes(a.profile.name))
@@ -109,14 +132,18 @@ const limbo=(()=>{
   players=actors.filter(a=>!holders.includes(a)).map(competitor)
   startRound()
  }
- function finish(){
+ function limboResult(){
   const ranked=players.filter(p=>Number.isFinite(p.best)).sort((a,b)=>a.best-b.best||b.margin-a.margin)
   const winner=ranked[0]
+  for(const a of [...holders,...spectators,...players.map(p=>p.actor)])a.group.visible=false
+  return winner?`LIMBO   ·   ${skaterName(winner.actor.profile.name)} wins!   ·   ${cm(winner.best)} cleared`:'LIMBO   ·   No clearances'
+ }
+ function finish(){
   score.textContent=''
-  banner.textContent=winner?`LIMBO   ·   ${winner.actor.profile.name} wins!   ·   ${cm(winner.best)} cleared`:'LIMBO   ·   No clearances'
+  banner.textContent=contest?contest.finish():limboResult()
+  contest=null
   clearTimeout(notice)
   notice=setTimeout(()=>{banner.textContent=''},7000)
-  for(const a of [...holders,...spectators,...players.map(p=>p.actor)])a.group.visible=false
   pole.visible=false;active=false;finished=true
   leave()
  }
@@ -129,7 +156,7 @@ const limbo=(()=>{
   p.out=p.shape.height>=bar
   if(p.out)flash=.45
   else{p.best=bar;p.margin=bar-p.shape.height}
-  result=p.actor.profile.name+(p.out?' · Hit the pole! Out':' · Clear!')
+  result=skaterName(p.actor.profile.name)+(p.out?' · Hit the pole! Out':' · Clear!')
  }
  // The player starts last. Use distance for their pass and normal time on return.
  function passTime(p){
@@ -201,17 +228,24 @@ const limbo=(()=>{
   if(p===entrant&&firstPerson)a.group.visible=false
  }
  function update(dt){
-  if(active&&(!current||player.error||player.ended)){finish();return}
+  if(active&&!contest?.practice&&(!current||player.error||player.ended)){finish();return}
   if(!active){
-   if(finished||playingCategory()!=='GAME'||!/\blimbo\b/i.test(current.name.replaceAll('_',' ')+' '+songInfo(current).title)||
+   if(finished||playingCategory()!=='GAME'||
       desk.visible()||needsPass()||pulling||document.querySelector('dialog[open]'))return
-   start()
+   if(musicCategory==='SHOOT THE DUCK'||duckTrack(current))start(true)
+   else if(limboTrack(current))start()
+   else return
   }
-  if(player.paused)dt=0
+  const paused=player.paused&&!contest?.practice
+  if(paused)dt=0
   const range=distance()
-  if(!entrant&&!needsLocker()&&!player.paused&&!desk.visible()&&!seat&&!pulling&&!document.querySelector('dialog[open]')&&
+  if(!entrant&&!needsLocker()&&!paused&&!desk.visible()&&!seat&&!pulling&&!document.querySelector('dialog[open]')&&
      (demo.active||(range<=6.5&&range<lastDistance&&level(x,z)===-D)))join()
   lastDistance=range
+  if(contest){
+   if(contest.update(dt))finish()
+   return
+  }
   time+=dt;flash=Math.max(0,flash-dt)
   hold(bar+radius+(round===1?0:.1*(1-T.MathUtils.smoothstep(time,0,1))))
   spectators.forEach((actor,i)=>{
@@ -224,7 +258,7 @@ const limbo=(()=>{
   paint.color.set(flash?0xff2424:0xffb52b)
   const remaining=players.filter(p=>!p.out&&!p.withdrawn).length
   const next=line.find(p=>!p.judged&&!p.withdrawn)
-  let status=next&&time>1.5+next.runAt?next.actor.profile.name+' approaches':result
+  let status=next&&time>1.5+next.runAt?skaterName(next.actor.profile.name)+' approaches':result
   if(joined&&!automatic&&!entrant.out&&!entrant.judged){
    status=firstPerson?`Your turn · ${entrant.speed} m/s · W faster / S slower · ${entrant.rising?'Rising':entrant.locked?'Release to reset':'Space to duck'} ${Math.round(entrant.depth*100)}%`:
     `${status} · Your turn in ${Math.ceil(entrant.runAt-time)}s`
@@ -238,6 +272,7 @@ const limbo=(()=>{
   else if(last>1+(24+(remaining-1)*1.25)/5)startRound()
  }
  function camera(){
+  if(contest)return contest.camera()
   if(firstPerson){
    const a=entrant.actor
    cam.position.copy(a.eye())

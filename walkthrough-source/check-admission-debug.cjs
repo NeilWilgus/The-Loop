@@ -90,7 +90,7 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     const admitted=await page.evaluate(()=>{
      jump(28)
      if(!givePass()||needsPass()||wallet.pass||free(23.5,3))return false
-     for(let i=0;i<50;i++)swingDoors(.05)
+     for(let i=0;i<Math.ceil((admissionTime+1)/.05);i++)swingDoors(.05)
      if(rentalDoor.travel!==1||!free(23.5,3)||doorTravel||free(25,10))return false
      x=23.5;z=3
      for(let i=0;i<35;i++)swingDoors(.05)

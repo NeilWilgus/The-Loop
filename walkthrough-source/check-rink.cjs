@@ -41,6 +41,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Browser) as server:
   const a=await open(false)
   await choose(a,0)
   await a.waitForFunction(()=>player.currentTime>1&&hostCode)
+  assert.deepEqual(await a.evaluate(()=>[current.category,musicCategory,house.value]),['JAM SKATE','ALL SKATE',.4])
   await a.waitForFunction(()=>player.currentTime>=30,null,{timeout:60000})
   assert.equal((await claim('b')).status,200)
   const b=await open(true)
@@ -94,12 +95,31 @@ with ThreadingHTTPServer(('127.0.0.1',0),Browser) as server:
   await audible()
   await synced()
   await b.keyboard.press('r')
-  await b.click('[data-category="GAME"]')
-  await a.waitForFunction(()=>playingCategory()==='GAME'&&house.value===1&&limbo.active)
+  async function game(roll){
+   await b.evaluate(value=>{
+    const random=Math.random
+    try{
+     Math.random=()=>value
+     document.querySelector('[data-category="GAME"]').click()
+    }finally{Math.random=random}
+   },roll)
+  }
+  await game(.75)
+  await a.waitForFunction(()=>playingCategory()==='GAME'&&house.value===1&&limbo.active&&djSpeaking?.currentTime>.1)
+  if(await a.evaluate(()=>catalog.some(s=>s.name==='Beasty Boys- girls.mp3'&&s.category==='GAME'))){
+   await a.waitForFunction(()=>player.currentTime>.2)
+   assert.deepEqual(await a.evaluate(()=>[current.name,songLabel(current)]),['Beasty Boys- girls.mp3','Beastie Boys / Girls'])
+  }
+  await a.evaluate(()=>player.muted=true)
+  await a.waitForFunction(()=>djSpeaking.muted)
+  await a.evaluate(()=>player.muted=false)
+  await a.waitForFunction(()=>!djSpeaking.muted)
   await b.click('#transport button:nth-child(3)')
-  await a.waitForFunction(()=>player.paused)
+  await a.waitForFunction(()=>player.paused&&djSpeaking.paused)
   await b.click('#transport button:nth-child(2)')
-  await a.waitForFunction(()=>!player.paused)
+  await a.waitForFunction(()=>!player.paused&&!djSpeaking.paused)
+  await game(.25)
+  await a.waitForFunction(()=>!djSpeaking&&scene.getObjectByName('Limbo pole').visible)
   await b.click('[data-category="ALL SKATE"]')
   await a.waitForFunction(()=>musicCategory==='ALL SKATE'&&house.value===.4)
   const index=await b.evaluate(()=>catalog.findIndex(song=>song.category==='ALL SKATE'&&song!==current))

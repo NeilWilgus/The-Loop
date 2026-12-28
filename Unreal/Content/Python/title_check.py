@@ -9,7 +9,7 @@ def exercise(p,log):
   assert p.active and ui.mode=='home' and p.pc.is_move_input_ignored()
   p.initial=p.sound
  if i in (1,3,5,6,7,9):ui.buttons[{1:'About',3:'Back',5:'Settings',6:'Back',7:'Choose Character',9:'Neil'}[i]]()
- if i==10:ui.buttons['Start']()
+ if i==10:ui.buttons['Unreal tour']()
  if i==11:
   assert p.sound==p.initial and not p.pc.is_move_input_ignored() and p.walk.skater['name']=='Neil'
   assert not p.show.intro and not p.opening

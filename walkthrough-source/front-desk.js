@@ -1,3 +1,5 @@
+// Keep the original reservation and asset key for the regular.
+function skaterName(name){return name==='Michelle'?'Michelle S.':name}
 const desk=(()=>{
  const roster=/*ROSTER*/[]
  const $=id=>document.getElementById(id),root=$('desk'),home=root.querySelector('.home'),layer=root.querySelector('.layer')
@@ -73,8 +75,8 @@ const desk=(()=>{
  function choose(r){
   if(chosen!==r&&resuming)demo.stop()
   if(chosen!==r&&limbo.active)limbo.reset()
-  chosen=r;switcher.textContent=r.name+' · C';switcher.title='Choose a Regular'
-  $('chosen').textContent='Skating as '+r.name
+  chosen=r;switcher.textContent=skaterName(r.name)+' · C';switcher.title='Choose a Regular'
+  $('chosen').textContent='Skating as '+skaterName(r.name)
   if(autoStart)start();else{if(!opening&&selectWallet(r))jump(0);back()}
  }
  roster.forEach((r,i)=>{
@@ -93,7 +95,7 @@ const desk=(()=>{
    const row=document.createElement('span');row.className='ticks';stat.append(row)
    for(let n=0;n<5;n++){const mark=document.createElement('i');if(n<v)mark.className='on';row.append(mark)}
   }
-  span('name',r.name);card.onclick=()=>choose(r);$('cards').append(card)
+  span('name',skaterName(r.name));card.onclick=()=>choose(r);$('cards').append(card)
  })
  $('deskBack').onclick=back;switcher.onclick=$('pickRink').onclick=()=>picker()
  $('optionsRink').onclick=()=>show('preferences');$('storyRink').onclick=()=>show('story')

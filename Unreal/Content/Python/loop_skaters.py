@@ -5,6 +5,9 @@ from pathlib import Path
 DIRECTORY=Path(__file__).resolve().parents[1]/'Skaters'
 ROSTER=json.loads((DIRECTORY/'roster.json').read_text('utf-8-sig'))
 NUMBERS=('One','Two','Three','Four')
+def display_name(entry):
+ return 'Michelle S.' if entry['name']=='Michelle' else entry['name']
+
 if not ROSTER or len(set(r['name'] for r in ROSTER))!=len(ROSTER):
  raise ValueError('Skaters need unique names')
 for r in ROSTER:

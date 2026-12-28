@@ -1,7 +1,7 @@
 """Unreal viewport controls. Layout uses logical viewport units, independent of DPI."""
 import unreal as u
 from math import ceil
-from loop_skaters import DIRECTORY,ROSTER,NUMBERS
+from loop_skaters import DIRECTORY,ROSTER,NUMBERS,display_name
 C=u.LinearColor
 ink=C(.011,.009,.021,.97)
 wine=C(.045,.034,.072,1)
@@ -19,6 +19,7 @@ class Panel:
   self.tree=self.canvas.get_outer()
   self.page=0;self.mode='';self.last=None;self.refs=[];self.actions=[]
   self.portraits={}
+  self.game=None;self.game_error=''
   self.first=0
   self.start_after_pick=False
   if player.opening:
@@ -32,6 +33,27 @@ class Panel:
  def unlock(self):
   self.pc.set_ignore_move_input(False)
   self.pc.set_ignore_look_input(False)
+ def play(self,automatic):
+  if self.game or not self.p.opening:return
+  from loop_shared import SharedGame
+  try:
+   self.game=SharedGame(self,automatic)
+  except (OSError,RuntimeError) as error:
+   from loop_music import log
+   log(('Shared game unavailable',str(error)))
+   self.game_error=str(error)[:70]
+   self.last=None
+   return
+  self.game_error=''
+  self.resume_music=bool(self.p.sound and not self.p.paused)
+  self.p.pause()
+  self.change('shared')
+ def leave_game(self):
+  if not self.game:return
+  self.game.close()
+  self.game=None
+  self.home()
+  if self.resume_music:self.p.begin()
  def start_game(self):
   if not self.p.opening:return
   if not self.p.walk.skater:
@@ -52,7 +74,7 @@ class Panel:
    if self.mode=='audio':self.audio()
    else:self.home()
   elif self.mode=='home':
-   if 'Enter' in pressed:self.start_game()
+   if 'Enter' in pressed:self.play(False)
    elif 'C' in pressed:self.open_picker()
    elif 'M' in pressed:self.p.toggle()
    elif 'N' in pressed:self.p.advance()
@@ -121,7 +143,7 @@ class Panel:
     for j in range(5):rect(x+20+j*54,y+30,49,8,c if j<r[k] else C(.095,.073,.155,1))
    select=lambda entry=r:self.choose(entry)
    self.btn(ox+x*scale,oy+118*scale,304*scale,558*scale,'',select,False,C(0,0,0,0))
-   button(x+18,596,268,58,name,select,c)
+   button(x+18,596,268,58,display_name(r),select,c)
   label('Speed sets your pace.     Style sharpens turns.     Smoothness extends your glide.',8,701,1030,16,soft)
   if len(ROSTER)>4:
    button(1040,694,103,42,'Previous',lambda:self.flip(-1),gold)
@@ -183,6 +205,9 @@ class Panel:
   scale=u.WidgetLayoutLibrary.get_viewport_scale(self.world)
   W,H=round(size.x/scale),round(size.y/scale)
   if W<200 or H<100:return
+  if self.game:
+   self.game.update(W,H)
+   return
   if self.mode=='pick':
    state=(W,H,'pick',self.first)
    if self.last!=state:
@@ -202,7 +227,7 @@ class Panel:
   self.last=state;self.canvas.clear_children();self.refs=[];self.buttons={}
   if self.mode in ('bar',''):
    self.box(18,18,224,42,ink)
-   self.text(p.walk.skater['name']+'     /     C   Skaters',32,26,200,14,mint)
+   self.text(display_name(p.walk.skater)+'     /     C   Skaters',32,26,200,14,mint)
   if self.mode in ('home','settings','about'):
    from loop_title import draw
    draw(self,W,H)

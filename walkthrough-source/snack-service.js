@@ -44,8 +44,11 @@ function createService(friends){
    snack.position.y=kind===1?.016:.077
    item.add(snack)
    if(i===0){
-    part(item,new T.CylinderGeometry(.117,.105,.009,24),0xffedd0,0,.004,0)
-    part(item,new T.CylinderGeometry(.014,.014,.144,10),0xc66526,0,.024,-.08).rotation.z=pi/2
+    part(item,new T.BoxGeometry(.207,.005,.156),0xb6a998,0,.004,0)
+    for(const s of [-1,1]){
+     part(item,new T.BoxGeometry(.21,.012,.004),0xe8ded3,0,.008,s*.078)
+     part(item,new T.BoxGeometry(.004,.012,.156),0xe8ded3,s*.103,.008,0)
+    }
    }
    if(i===4)item.scale.setScalar(1.23)
    if(i===5){
@@ -68,6 +71,54 @@ function createService(friends){
   item.visible=false;station.add(item);return item
  }
  const items=snackMenu.map((_,i)=>prop(i))
+ const tray=items[0],slice=tray.children[0]
+ const blade=part(station,new T.BoxGeometry(.145,.004,.14),0xbdbcbc,0,0,0)
+ const grip=part(blade,new T.BoxGeometry(.032,.022,.138),0x472317,0,0,.139)
+ blade.visible=false
+ const bakeTime=4.6
+ // The baking rack pulls straight out with the oven face. All pickup points
+ // use the oven's local frame so the skater counter can move in the editor.
+ function ovenPoint(x,y,z){
+  return station.worldToLocal(servingOven.oven.localToWorld(new T.Vector3(x,y,z)))
+ }
+ const stand=servingOven&&ovenPoint(0,-.907,0)
+ const ovenYaw=stand?pi+Math.atan2(ovenPoint(0,-1,0).x-stand.x,ovenPoint(0,-1,0).z-stand.z):pi
+ const bakeStand=stand?[stand.x,stand.z,ovenYaw,1.17]:null
+ function resetOven(){
+  if(servingOven)servingOven.drawer.position.y=0
+  blade.visible=false
+  slice.position.set(0,.016,0)
+ }
+ function bake(t){
+  const ease=(a,b)=>T.MathUtils.smoothstep(t,a,b)
+  const pull=ease(.42,1.16)-ease(3.62,4.19)
+  servingOven.drawer.position.y=-.268*pull
+  const carry=ease(2,2.7),lift=ease(1.58,2)-ease(2.7,3.1)
+  const out=ease(1.17,1.56)-ease(3.11,3.5)
+  const ready=ease(4.16,bakeTime)
+  const dest=ovenPoint(.205,-.635,-.015)
+  const home=station.worldToLocal(root.localToWorld(new T.Vector3(0,1.174,.285)))
+  tray.visible=true
+  tray.position.copy(dest).lerp(home,ready)
+  tray.rotation.y=angle
+  const onRack=ovenPoint(-.108,-.167-.268*pull,.016)
+  const level=onRack.lerp(dest.clone().add(new T.Vector3(0,.016,0)),carry)
+  level.y+=.197*lift
+  slice.position.copy(tray.worldToLocal(station.localToWorld(level.clone())))
+  blade.visible=t>=1.16&&t<3.52
+  blade.rotation.y=angle-pi
+  blade.position.copy(level)
+  blade.position.y-=.011
+  blade.translateZ(.22*(1-out))
+  const handle=ovenPoint(-.113,-.45-.268*pull,.054)
+  const hand=station.worldToLocal(grip.getWorldPosition(new T.Vector3()))
+  const rest=station.worldToLocal(root.localToWorld(new T.Vector3(.165,1.11,.19)))
+  handle.lerp(hand,ease(1.13,1.47)-ease(3.21,3.61))
+  rest.lerp(handle,ease(0,.42)-ease(4.18,4.55))
+  const left=tray.position.clone().add(new T.Vector3(.086,-.008,0))
+  actor.linkHand(-1,station.localToWorld(left))
+  actor.linkHand(1,station.localToWorld(rest))
+ }
  const stream=part(station,new T.CylinderGeometry(.007,.009,1,8),0x572816,0,0,0)
  stream.visible=false
  const prepTray=prop(0),prepDrink=prop(5),prepCorn=prop(6)
@@ -85,6 +136,7 @@ function createService(friends){
  const delta=a=>Math.atan2(sin(a),cos(a))
  function enter(name){activity=name;timer=0}
  function clear(){
+  resetOven()
   for(const item of items)item.visible=false
   held=null;active=null;customer=null;enter('idle')
  }
@@ -98,6 +150,12 @@ function createService(friends){
  function camera(dt){
   if(watch&&(!paid||demo.active||desk.visible()||yaw!==watch.yaw||pitch!==watch.pitch||
     Math.hypot(x-watch.x,z-watch.z)>.08||seat||lockers.active))watch=null
+  if((watch||demo.active)&&paid&&active===paid&&activity==='fetch'&&paid.list[0]===0&&timer>0&&
+     servingOven&&!renderer.xr.isPresenting&&!headsetMode&&!desk.visible()){
+   cam.position.copy(servingOven.oven.localToWorld(new T.Vector3(.81,-1.03,.59)))
+   cam.lookAt(servingOven.oven.localToWorld(new T.Vector3(-.035,-.51,.098)))
+   return
+  }
   if(!watch&&!pan&&!tilt)return
   const dx=hit.x-cam.position.x,dz=hit.z-cam.position.z
   const speed=1-Math.exp(-dt*5)
@@ -134,12 +192,14 @@ function createService(friends){
   if(activity==='idle'||activity==='greet'||activity==='register')enter(jobs[job][0])
  }
  function update(dt){
+  amySpeech.update(dt)
   if(owner!==wallet){owner=wallet;ready=0}
   time+=dt;ready=Math.max(0,ready-dt)
   choose()
   const i=active?.list[0],place=jobs[job][1]
   const wiping=activity==='wipe',prepping=activity==='prep',fetching=activity==='fetch',giving=activity==='give'
-  const target=wiping?[place,-.425,0,1.03]:prepping?place:fetching?stations[i]:[register,giving?-.32:-.52,0,1.18]
+  const baking=fetching&&i===0&&bakeStand
+  const target=baking?bakeStand:wiping?[place,-.425,0,1.03]:prepping?place:fetching?stations[i]:[register,giving?-.32:-.52,0,1.18]
   const [X,Z,A,H]=target,dx=X-u,dz=Z-d,dist=Math.hypot(dx,dz)
   const step=Math.min(dist,dt*Math.min(1.36,.38+dist*4))
   const walking=dist>.025
@@ -162,10 +222,12 @@ function createService(friends){
   actor.badge.position.z=.125+lean;actor.badge.position.y=1.06-.17*lean;actor.badge.rotation.x=lean;actor.badge.visible=stride<.3
   const arm=(side,a,h,r)=>actor.linkHand(side,root.localToWorld(new T.Vector3(a,h,r)))
   const working=wiping||prepping||fetching
-  const duration=wiping?3.3:prepping?2.45:i===3||i===4||i===5?1.45:1.1
+  const duration=baking?bakeTime:wiping?3.3:prepping?2.45:i===3||i===4||i===5?1.45:1.1
   const reach=smooth(timer/.35)*(1-smooth((timer-duration+.35)/.35))
   rag.visible=stream.visible=prepTray.visible=prepDrink.visible=prepCorn.visible=false
-  if(held){
+  if(baking&&arrived){
+   bake(timer)
+  }else if(held){
    held.visible=true
    const out=giving?smooth(timer/.58)*(1-release):0
    const forward=.285+.325*out,height=1.16+.045*sin(time*2)-.09*out
@@ -211,9 +273,12 @@ function createService(friends){
   }
   if(!arrived)return
   if((wiping||prepping)&&timer>=duration){job=(job+1)%jobs.length;enter('idle')}
-  else if(activity==='register'&&timer>.62)enter(active?'fetch':'greet')
+  else if(activity==='register'&&timer>.62){
+   if(active)ambience.play('till',snackLine[0]+register*cos(counterAngle),snackLine[1]+register*sin(counterAngle))
+   enter(active?'fetch':'greet')
+  }
   else if(activity==='greet'&&active)enter('register')
-  else if(fetching&&timer>=duration){held=items[i];enter('give')}
+  else if(fetching&&timer>=duration){if(baking)resetOven();held=items[i];enter('give')}
   else if(giving&&timer>1.47){
    held.visible=false;held=null;active.list.shift()
    if(active.list.length){enter('fetch');return}

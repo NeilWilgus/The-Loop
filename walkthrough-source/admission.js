@@ -27,29 +27,108 @@ function selectWallet(skater){
  showAdmission()
  return true
 }
+const admissionTime=4.25
+const kimLines=/*KIM_AUDIO*/[]
+const kimAudio=new Map()
+const kimSources=new WeakMap()
+let kimGain
+function kimLevel(clip){
+ if(masterGain&&!kimSources.has(clip)){
+  try{
+   if(!kimGain){
+    kimGain=context.createGain()
+    kimGain.gain.value=1.3
+    kimGain.connect(masterGain)
+   }
+   const source=context.createMediaElementSource(clip)
+   source.connect(kimGain)
+   kimSources.set(clip,source)
+  }catch{}
+ }
+ clip.volume=kimSources.has(clip)?1:Math.min(1,1.3*Number(volumeKnob.value)/100)
+}
+function kimClip(id){
+ if(!kimAudio.has(id))kimAudio.set(id,new Audio(kimLines[id]))
+ return kimAudio.get(id)
+}
+let speaking,greeted,transaction,reminder
+const boys=new Set(['neil','billy','scott','mike','styan'])
+function kimSays(index){
+ speaking?.pause()
+ speaking=kimClip(index)
+ speaking.currentTime=0
+ kimLevel(speaking)
+ speaking.play().catch(()=>{})
+}
+function doorBuzz(){
+ if(!masterGain)return
+ const tone=context.createOscillator(),gain=context.createGain(),now=context.currentTime
+ tone.type='sawtooth';tone.frequency.value=115
+ gain.gain.setValueAtTime(0,now)
+ gain.gain.linearRampToValueAtTime(.23,now+.025)
+ gain.gain.setValueAtTime(.23,now+1.03)
+ gain.gain.exponentialRampToValueAtTime(.001,now+1.22)
+ tone.connect(gain).connect(masterGain)
+ tone.start(now);tone.stop(now+1.23)
+}
 function givePass(){
  if(!needsPass()||!nearKim())return false
  wallet.pass=false
- wallet.buzz=1.2
+ wallet.buzz=admissionTime
+ transaction=wallet
+ const name=wallet.name.split(' ')[0].toLowerCase()
+ if(boys.has(name))kimClip('warning')
+ kimSays(Object.hasOwn(kimLines,name)?name:'thanks')
  passButton.hidden=true
  connectMeters()
  return true
 }
 function updateAdmission(dt){
- if(wallet?.buzz==null)return
- if(wallet.buzz>0){
-  wallet.buzz=Math.max(0,wallet.buzz-dt)
-  if(wallet.buzz)return
-  if(masterGain){
-   const tone=context.createOscillator(),gain=context.createGain(),now=context.currentTime
-   tone.type='sawtooth';tone.frequency.value=115
-   gain.gain.setValueAtTime(.14,now)
-   gain.gain.exponentialRampToValueAtTime(.001,now+.55)
-   tone.connect(gain).connect(masterGain)
-   tone.start();tone.stop(now+.55)
+ if(!ticketDesk||!wallet||desk.visible())return
+ if(reminder){
+  if(reminder.owner!==wallet)reminder=null
+  else if((reminder.delay-=dt)<=0){
+   reminder=null
+   kimSays('warning')
   }
  }
+ if(transaction&&transaction!==wallet){
+  ticketDesk.animate(0,false)
+  transaction=null
+  speaking?.pause()
+ }
+ if(needsPass()&&nearKim()&&greeted!==wallet){
+  greeted=wallet
+  kimSays('hi')
+ }
+ if(speaking){
+  if(speaking.paused||speaking.ended){
+   ticketDesk.talk(-1,0)
+   if(speaking.ended)speaking=null
+  }else{
+   kimLevel(speaking)
+   ticketDesk.talk(speaking===kimAudio.get('hi')?0:speaking===kimAudio.get('warning')?2:1,speaking.currentTime,speaking.duration)
+  }
+ }
+ if(wallet.buzz>0){
+  transaction=wallet
+  const before=admissionTime-wallet.buzz
+  wallet.buzz=Math.max(0,wallet.buzz-dt)
+  for(const [at,name] of [[1.86,'till'],[3.22,'drawer']]){
+   if(before<at&&admissionTime-wallet.buzz>=at)ambience.play(name,ticketDesk.X,ticketDesk.Z)
+  }
+  ticketDesk.animate(admissionTime-wallet.buzz,true)
+  if(!wallet.buzz)doorBuzz()
+  return
+ }
+ if(transaction){
+  ticketDesk.animate(0,false)
+  transaction=null
+ }
+ if(wallet.buzz==null)return
  if(x<25&&z>rentalDoor.z+1.25){
+  // Once per admission, after the buzzer has finished and the skater is through.
+  if(boys.has(wallet.name.split(' ')[0].toLowerCase()))reminder={owner:wallet,delay:.16}
   delete wallet.buzz
   welcomeUntil=performance.now()+2500
  }
@@ -57,14 +136,13 @@ function updateAdmission(dt){
 passButton.onclick=()=>{if(!givePass())jump(28);passButton.blur()}
 function admissionHint(){
  if(!wallet)return ''
- if(wallet.buzz>0)return 'Kim: “Thanks, '+wallet.name+'! Let me buzz you in.”'
+ if(wallet.buzz>0)return ''
  if(wallet.buzz===0)return 'Kim buzzed you in! Go through the door beside her window to Skate Rental.'
- if(performance.now()<welcomeUntil)return 'Kim: “Welcome to The Loop, '+wallet.name+'!”'
  if(!needsPass())return ''
  const close=nearKim(),label=close?'Give pass (E)':'Go to Kim'
  const caption=passButton.querySelector('span')
  if(caption.textContent!==label)caption.textContent=label
- if(close)return 'Kim: “Hi, '+wallet.name+'! Have a free pass?”   ·   Press E to hand it over.'
+ if(close)return 'Press E to hand Kim your free pass.'
  if(x<25.4&&z<2.9)return 'Walk up to the ticket window and press E to give Kim your pass.'
  if(z<2.7)return 'Turn left through the doorway to Kim. Press E at her window.'
  return 'Walk to the far end of the lobby and turn left, or select “Go to Kim”. Press E at her window.'

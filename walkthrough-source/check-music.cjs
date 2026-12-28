@@ -16,7 +16,8 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    }
   })
   await page.route('**/music-fixture/**',route=>route.fulfill({body:Buffer.alloc(10)}))
-  await page.goto(pathToFileURL(path.resolve(__dirname,'..','The Loop Walkthrough.html')).href)
+  const file=process.argv.includes('--preview')?path.join(__dirname,'preview.html'):path.resolve(__dirname,'..','The Loop Walkthrough.html')
+  await page.goto(pathToFileURL(file).href)
   await page.evaluate(()=>{
    queue([
     {name:'Limbo.mp3',category:'GAME',url:'https://loop.test/music-fixture/limbo'},
@@ -27,8 +28,15 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
   })
   assert.equal(await page.locator('[data-category="SLOW SKATE"]').isDisabled(),true)
   await page.evaluate(()=>begin())
+  assert.equal(await page.evaluate(()=>current.category),'JAM SKATE')
   assert.deepEqual(await page.evaluate(()=>[musicCategory,playingCategory(),speedCourse.visible,house.value]),['ALL SKATE',null,false,.4])
-  await page.locator('[data-category="GAME"]').click()
+  await page.evaluate(()=>{
+   const random=Math.random
+   try{
+    Math.random=()=>.25
+    document.querySelector('[data-category="GAME"]').click()
+   }finally{Math.random=random}
+  })
   assert.deepEqual(await page.evaluate(()=>[current.name,list.length,player.paused]),['Limbo.mp3',1,false])
   assert.equal(await page.evaluate(()=>house.value),1)
   assert.equal(await page.evaluate(()=>mats.get('#a48c70glow').color.equals(new T.Color('#a48c70'))),true)
@@ -80,6 +88,17 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
   assert.deepEqual(await page.evaluate(()=>[current.name,requests.length,future.length,past.length]),['Jam.m4a',0,0,0])
   await page.locator('[data-category=""]').click()
   assert.equal(await page.evaluate(()=>list.length),5)
+  assert.deepEqual(await page.evaluate(()=>{
+   const files=['ALL SKATE','JAM SKATE','JAM SKATE','SPEED SKATE'].map((category,i)=>({
+    category,name:i+'.mp3',url:'https://loop.test/music-fixture/'+i
+   }))
+   queue(files,true,true)
+   const first=current.category
+   player.onended()
+   const second=current.category
+   queue([files[0]],true,true)
+   return [first,second,current]
+  }),['JAM SKATE','ALL SKATE',null])
   await page.evaluate(()=>{
    queue([
     {name:'A.mp3',category:'ALL SKATE',url:'https://loop.test/music-fixture/a'},
@@ -118,7 +137,11 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    cam.clearViewOffset();cam.zoom=1;cam.updateProjectionMatrix()
    cam.position.set(x,1.62,z);cam.lookAt(point);cam.updateMatrixWorld()
    const hit=studioTarget()
-   hit?.run()
+   const random=Math.random
+   try{
+    Math.random=()=>.25
+    hit?.run()
+   }finally{Math.random=random}
    return [hit?.label,current?.name]
   })
   assert.deepEqual(deskResult,['Game · Shuffle','Limbo.mp3'])
@@ -163,11 +186,16 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     throw Error('All skaters should be on the rink during a game')
    const guard=scene.getObjectByName('Dick')
    for(let i=0;i<320;i++){
-    x=guard.position.x+2;z=guard.position.z;glideX=6
+    x=guard.position.x+(guard.position.x<(L+R)/2?2:-2);z=guard.position.z;glideX=6*skateSpeedScale
     friends.update(.05)
     if(guard.getObjectByName('Guard warning').visible)throw Error('Guard interrupted a game')
    }
-   shuffleCategory('REGULAR');friends.update(.05)
+   shuffleCategory('REGULAR')
+   // The guard may still be on a scheduled booth break when the game ends.
+   for(let i=0;i<3600&&!guard.getObjectByName('Guard warning').visible;i++){
+    x=guard.position.x+(guard.position.x<(L+R)/2?2:-2);z=guard.position.z;glideX=6*skateSpeedScale
+    friends.update(.05)
+   }
    if(!guard.getObjectByName('Guard warning').visible)throw Error('Guard ignored fast skating')
    glideX=0
    jump(0);shuffleCategory('REGULAR');requestSong(game,true);advance(10)
@@ -243,6 +271,7 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    heights.add(132)
    scene.updateMatrixWorld()
    const down=new T.Raycaster(new T.Vector3((L+R)/2,6,(N+S)/2),new T.Vector3(0,-1,0))
+   down.camera=cam
    const ceiling=Math.min(...down.intersectObjects(scene.children,true).map(hit=>hit.point.y).filter(y=>y>3))
    if(!Number.isFinite(ceiling))throw Error('Missing rink ceiling')
    for(let i=0;i<3200&&limbo.active;i++){
@@ -264,37 +293,105 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
   assert.equal(contest.out.length,6+contest.guestCount)
   assert(contest.out.includes('Neil'))
   assert(contest.heights.length>=3&&contest.heights.every((h,i)=>h===132-10*i))
+  await page.evaluate(()=>{
+   const button=document.querySelector('#shootDuck'),score=document.querySelector('#limboScore')
+   const gauge=document.querySelector('#duckBalance'),needle=gauge.firstElementChild
+   const advance=n=>{for(let i=0;i<n;i++)limbo.update(.025)}
+   function approach(){
+    x=(L+R)/2;z=(N+S)/2+7
+    openStudio();button.click();advance(1)
+    if(limbo.joined||!limbo.active||scene.getObjectByName('Limbo pole').visible)throw Error('Wrong game at approach')
+    z-=1;advance(1)
+    if(!limbo.joined||!score.textContent.includes('Press Space'))throw Error(score.textContent)
+   }
+   approach()
+   if(!score.textContent.includes('Practice'))throw Error('Missing track should offer practice')
+   limbo.reset()
+   function game(roll){
+    const random=Math.random
+    try{
+     Math.random=()=>roll
+     document.querySelector('[data-category="GAME"]').click()
+    }finally{Math.random=random}
+    advance(1)
+   }
+   game(.75)
+   if(!score.textContent.includes('SHOOT THE DUCK')||current.name!=='Regular.mp3'||house.value!==1)throw Error('Missing Girls forced Limbo')
+   game(.25)
+   if(!scene.getObjectByName('Limbo pole').visible||current.name!=='Limbo.mp3')throw Error('Game did not select Limbo')
+   const girls='Beasty Boys- girls.mp3'
+   queue([{name:girls,category:'GAME',url:'https://loop.test/music-fixture/girls'},
+    {name:'Limbo Rock.mp3',category:'GAME',url:'https://loop.test/music-fixture/limbo'}])
+   game(.75)
+   if(!score.textContent.includes('SHOOT THE DUCK')||current.name!==girls)throw Error('Game did not select Girls')
+   approach()
+   if(current.name!==girls||player.paused||house.value!==1||score.textContent.includes('Practice'))throw Error('Wrong DJ selection')
+   const space=()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true,cancelable:true}))
+   const actor=friends.actorFor(desk.skater())
+   const height=actor.clearance().height
+   space();advance(25);limbo.camera()
+   if(gauge.hidden||actor.clearance().height>height-.25||tricks.active)throw Error('Expected one-skate crouch instead of a jump')
+   player.pause()
+   const paused=needle.style.left
+   advance(120)
+   if(needle.style.left!==paused||gauge.hidden)throw Error('Balance changed during pause')
+   begin();advance(200)
+   if(!gauge.hidden||!score.textContent.includes('Fell at')&&!score.textContent.includes('Press Space'))throw Error('Unattended skater never fell')
+   advance(100);space()
+   for(let i=0;i<400;i++){
+    advance(1)
+    if(gauge.hidden)throw Error('Corrected skater fell at '+i)
+    const tilt=parseFloat(needle.style.left)/50-1
+    window.dispatchEvent(new MouseEvent('mousemove',{movementX:Math.round(-tilt/(2*sensitivity))}))
+   }
+   if(!score.textContent.includes('Best 10.0s'))throw Error(score.textContent)
+   limbo.key({code:'Escape'})
+   if(limbo.joined||!gauge.hidden||actor.group.visible)throw Error('Duck exit failed')
+   spinSong(catalog.find(s=>s.name.startsWith('Limbo')));advance(1)
+   if(!scene.getObjectByName('Limbo pole').visible||!document.querySelector('#limboResult').textContent.includes('SHOOT THE DUCK'))throw Error('Game transition failed')
+   limbo.reset()
+   demo.start()
+   spinSong(catalog.find(s=>s.name===girls));advance(100)
+   if(!limbo.joined||!gauge.hidden||!score.textContent.includes('Balancing'))throw Error('Automatic skater did not balance')
+   player.onended()
+   if(limbo.joined||actor.group.visible)throw Error('Automatic skater not released at song end')
+   demo.stop()
+  })
+  console.log('Shoot the Duck: practice, Girls selection, approach, crouch, pause, fall, mouse recovery, exit and Limbo handoff passed')
   const rig=require('./skaters.json').Billy
   await page.evaluate(feet=>{
    queue([{name:'Jam.mp3',category:'JAM SKATE',url:'https://loop.test/music-fixture/jam'}])
    shuffleCategory('JAM SKATE')
    jump(0)
-   const line=['Billy','Scott','Styan'].map(name=>scene.getObjectByName(name))
-   const girls=['Michelle','Rhonda','Stephanie'].map(name=>scene.getObjectByName(name))
    for(let i=0;i<1600;i++)friends.update(.05)
-   const solo=scene.getObjectByName('Jeff Barker')
-   if(!solo.userData.jam||friends.skaters().some(c=>!!c.userData.jam!==[...line,...girls,solo].includes(c)))throw Error('Wrong Jam Skate lineup')
+   const solo=scene.getObjectByName('Jeff B')
+   const lines=[]
+   for(const c of friends.skaters()){
+    const {jam,jamLine,jamSlot}=c.userData
+    if(!!jam===['Styan','Mike','Michelle J.'].includes(c.name))throw Error('Wrong jam participation: '+c.name)
+    if(c===solo||!jam){
+     if(jamLine!==-1)throw Error('Unexpected group assignment: '+c.name)
+    }else (lines[jamLine]??=[])[jamSlot]=c
+   }
+   if(lines.length!==3||lines.some(team=>team.length>4||!team.some(c=>friends.guests.some(g=>g.name===c.name))))
+    throw Error('Expected three lines with guests and room for a player')
+   const line=lines[0]
    const start=line[0].position.clone()
    for(let i=0;i<20;i++){
     friends.update(.05)
-    if(girls[0].position.distanceTo(line[0].position)<12)throw Error('Jam lines not on opposite sides')
-    for(const team of [line,girls])for(let j=1;j<team.length;j++){
+    if(lines.slice(1).some(team=>team[0].position.distanceTo(line[0].position)<12))throw Error('Jam lines too close')
+    for(const team of lines)for(let j=1;j<team.length;j++){
      const gap=team[j].position.distanceTo(team[j-1].position)
      if(gap<1.4||gap>2.1)throw Error('Lost single-file jam spacing: '+gap)
     }
    }
    const pace=start.distanceTo(line[0].position)
-   if(pace<4||pace>4.8)throw Error('Unexpected jam pace: '+pace)
+   if(pace<4*skateSpeedScale||pace>4.8*skateSpeedScale)throw Error('Unexpected jam pace: '+pace)
    const moves=[]
    for(let i=0;i<200;i++){
     friends.update(.05)
     if(solo.position.z>40&&solo.position.z<55&&Math.abs(solo.position.x-(L+R)/2)>5.6)
      throw Error('Jeff should jam on his own inside the lines')
-    for(const guest of friends.guests){
-     const p=scene.getObjectByName(guest.name).position
-     if(p.z>40&&p.z<55&&Math.abs(Math.abs(p.x-(L+R)/2)-6.85)<.6)
-      throw Error(guest.name+' is skating in the jam line')
-    }
     const poses=line.map(c=>{
      const bones=c.children[0].material.uniforms.bones.value
      const [right,left]=feet.map(({index,point})=>new T.Vector3(...point).applyMatrix4(bones[index]))
@@ -347,13 +444,13 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    if(!cam.position.equals(initial)||!friends.jamming)throw Error('Could not restore the jam follow view')
    player.pause();friends.update(.05)
    if(friends.jamming||me.visible)throw Error('Player stuck in the jam line after pause')
-   if([...line,...girls,solo].some(c=>c.userData.jam))throw Error('Jam Skate persisted after pause')
+   if([...lines.flat(),solo].some(c=>c.userData.jam))throw Error('Jam Skate persisted after pause')
   },rig.feet.map(([index])=>({index,point:rig.rest[index].slice(0,3)})))
   assert.deepEqual(errors,[])
   await page.evaluate(()=>{
    queue([{name:'Slow.mp3',category:'SLOW SKATE',url:'https://loop.test/music-fixture/slow'},
     {name:'Regular.mp3',category:'REGULAR',url:'https://loop.test/music-fixture/regular'}])
-   const pairs=[['Neil','Michelle'],['Styan','Stephanie'],['Billy','Rhonda'],['Scott','Crissy Riley']]
+   const pairs=[['Neil','Michelle'],['Styan','Stephanie'],['Billy','Rhonda'],['Scott','Crissy R']]
    const palm=(g,side)=>{
     const body=g.children[0],matrix=body.material.uniforms.bones.value[side===1?9:6]
     return body.localToWorld(new T.Vector3(side*.277,0,.665).applyMatrix4(matrix))
@@ -387,7 +484,7 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     if(friends.skaters().some(g=>!g.userData.partner&&level(g.position.x,g.position.z)<0))
      throw Error('An unpaired skater stayed on the floor before Neil joined')
     approachMichelle()
-    if(!friends.slow.hint().includes(roll<.5?'Ask Michelle':'Michelle:'))throw Error('Wrong invitation')
+    if(!friends.slow.hint().includes(roll<.5?'Ask Michelle S.':'Michelle S.:'))throw Error('Wrong invitation')
     yaw+=Math.PI
     if(friends.slow.toggle())throw Error('Invited Michelle while looking away')
     yaw-=Math.PI
@@ -401,7 +498,7 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     }
     if(!asked)throw Error('Missing invitation bubble')
     const singles=friends.skaters().filter(g=>!g.userData.partner)
-    if(singles.length!==6||singles.some(g=>level(g.position.x,g.position.z)<0))
+    if(singles.length!==7||singles.some(g=>level(g.position.x,g.position.z)<0))
      throw Error('An unpaired skater stayed on the floor')
     const beforeStep=pairs.map(names=>names.map(n=>scene.getObjectByName(n).position.clone()))
     friends.update(.05)

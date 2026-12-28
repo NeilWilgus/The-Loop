@@ -3,7 +3,7 @@ import unreal as u
 import json,random,traceback,math,re
 from pathlib import Path
 from loop_panel import Panel
-from loop_skaters import ROSTER,NUMBERS
+from loop_skaters import ROSTER,NUMBERS,display_name
 root=Path(__file__).resolve().parents[2]
 check='-LoopCheck' in u.SystemLibrary.get_command_line()
 def log(text):
@@ -31,6 +31,7 @@ class RinkMusic:
   self.stall_check='-StallCheck' in u.SystemLibrary.get_command_line()
   self.skater_check='-SkaterCheck' in u.SystemLibrary.get_command_line()
   self.title_check='-TitleCheck' in u.SystemLibrary.get_command_line()
+  self.shared_check='-SharedCheck' in u.SystemLibrary.get_command_line()
   self.opening=not (check or self.room_check or self.walk_check or self.stall_check or self.arcade_check or self.phone_check or self.skater_check)
   for name in ('C','Enter','BackSpace',*NUMBERS):self.keys[name]=key(name)
  def bind(self):
@@ -60,7 +61,7 @@ class RinkMusic:
   if self.opening:
    self.walk.move_to(236,4320)
    self.pc.set_control_rotation(u.Rotator(0,12,140))
-   if self.title_check:self.volume=.002
+   if self.title_check or self.shared_check:self.volume=.002
    if self.tracks:self.begin()
   from loop_stalls import find_doors
   self.stalls=find_doors(w)
@@ -209,6 +210,12 @@ class RinkMusic:
   try:
    if not self.pc and not self.bind():return
    self.elapsed+=min(dt,.1)
+   if self.shared_check:
+    from shared_check import exercise
+    exercise(self,log)
+   if self.panel.game:
+    self.panel.update()
+    return
    if getattr(self,'restore_id',None):
     self.switch(self.restore_id)
     self.restore_id=None
@@ -276,7 +283,7 @@ class RinkMusic:
    log(traceback.format_exc())
    self.failed=True
    if hasattr(self,'handle'):u.unregister_slate_post_tick_callback(self.handle)
-   if (check or self.stall_check or self.walk_check or self.skater_check or self.title_check) and self.pc:u.SystemLibrary.quit_game(self.world,self.pc,u.QuitPreference.QUIT,False)
+   if (check or self.stall_check or self.walk_check or self.skater_check or self.title_check or self.shared_check) and self.pc:u.SystemLibrary.quit_game(self.world,self.pc,u.QuitPreference.QUIT,False)
  def check_skaters(self):
   if self.elapsed<.5*(self.phase+1):return
   i=self.phase;self.phase+=1
@@ -288,7 +295,7 @@ class RinkMusic:
    j=i//2
    assert self.panel.portraits[ROSTER[j]['name']]
    if j%2:self.panel.pick_keys({NUMBERS[j%len(NUMBERS)]})
-   else:self.panel.buttons[ROSTER[j]['name']]()
+   else:self.panel.buttons[display_name(ROSTER[j])]()
   elif i<=2*len(ROSTER):
    r=ROSTER[i//2-1]
    assert self.walk.skater==r and not self.pc.is_move_input_ignored()
@@ -395,6 +402,7 @@ def watch_editor():
   try:
    w=u.get_editor_subsystem(u.UnrealEditorSubsystem).get_game_world()
    if not w or not w.get_path_name().startswith('/Game/Maps/UEDPIE_') or not w.get_name().endswith('TheLoop'):
+    if current and getattr(current,'panel',None) and current.panel.game:current.panel.game.stop_server()
     current=None
     return
    if current is None or current.world!=w:

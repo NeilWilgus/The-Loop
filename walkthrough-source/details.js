@@ -50,6 +50,12 @@ function hangShopShirts(logo){
 }
 const liveMeters=[],propMaterials=[],cabinetModels=['Excitebike',"Dragon's Lair",'Galaga','Sinistar','Gauntlet II','Star Wars']
 function decodeProp(encoded){
+ if(encoded.points){
+  const points=decodeProp(encoded.points),indices=new Uint32Array(decodeProp(encoded.indices).buffer)
+  const bytes=new Uint8Array(indices.length*24)
+  for(let j=0;j<indices.length;j++)bytes.set(points.subarray(indices[j]*24,indices[j]*24+24),j*24)
+  return bytes
+ }
  const raw=atob(encoded),buf=new Uint8Array(raw.length)
  for(let j=0;j<buf.length;j++)buf[j]=raw.charCodeAt(j)
  return buf
@@ -57,10 +63,12 @@ function decodeProp(encoded){
 // All children are on the interior side of the lobby partition.
 const interiorProps=new T.Group()
 scene.add(interiorProps)
+const screenFrames=new Map()
 function installProps(data){
+ concessionAssets=data.concession
  const axes=new T.Matrix4().makeRotationX(-pi/2),cache={},tex=new T.TextureLoader()
  const layouts=plan.filter(s=>s.kind==='Arcade'&&!s.model)
- const offset=new Map(),screenFrames=new Map()
+ const offset=new Map()
  const home=[[24.25,22.13],[24.25,21.25],[1.5,15.5],[.58,17.5],[3.5,15.5],[.75,19.5]]
  for(let [i,name] of cabinetModels.entries()){
   const t=layouts.find(t=>t.name==='Arcade '+(i+1))||layouts[i]
@@ -162,7 +170,10 @@ function installProps(data){
   if(parent==='GTE coin telephone'||(group==='Lobby'&&/^(Pinned |Cork and oak|Pushpins )/.test(key)))matrix.elements[14]+=lobbyShift
   if(group==='Snack bar'){
    if(fountainParts.has(key))matrix.premultiply(fountainMove)
-   else if(key==='Pizza ovens and microwave')matrix.premultiply(ovenMove).premultiply(backMove)
+   else if(key==='Pizza ovens and microwave'){
+    matrix.premultiply(ovenMove).premultiply(backMove)
+    installPizzaOvens(matrix)
+   }
    else if(/^(Menu lightbox|Backlit Coke menu|Slush Puppie)/.test(key))matrix.premultiply(backMove)
    else {
     matrix.premultiply(adjustCounter)
@@ -181,7 +192,7 @@ function installProps(data){
   }
   if(key==='Rental high top'){instances.push(matrix);if(instances.length>1)continue}
   for(const [mode,encoded] of Object.entries(data.geometry[key])){
-   const buf=typeof encoded==='string'?decodeProp(encoded):encoded
+   const buf=encoded instanceof Uint8Array?encoded:decodeProp(encoded)
    const count=buf.byteLength/24
    const G=new T.BufferGeometry(),U=new Uint16Array(buf.buffer,buf.byteOffset,count*12),F=new Float32Array(buf.buffer,buf.byteOffset,count*6)
    const normals=new Float32Array(count*3),finish=new Float32Array(count),P=new Float32Array(count*3),V=new Float32Array(count*2),C=new Float32Array(count*3)

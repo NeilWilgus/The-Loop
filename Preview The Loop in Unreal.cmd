@@ -6,4 +6,13 @@ if not exist "%UE%" (
   pause
   exit /b 1
 )
+where node >nul 2>nul
+if not errorlevel 1 (
+  node "%~dp0walkthrough-source\after-hours.cjs" --web
+  if errorlevel 1 (
+    echo Game build failed. The native tour is still available through the editor.
+    pause
+    exit /b 1
+  )
+)
 start "The Loop" "%UE%" "%~dp0Unreal\TheLoop.uproject" /Game/Maps/TheLoop -game -windowed -ResX=1440 -ResY=810 -NoSplash -LoopPreview -Sound

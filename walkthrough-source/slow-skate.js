@@ -1,5 +1,5 @@
 const slow=(()=>{
- const matches=[['Neil','Michelle'],['Styan','Stephanie'],['Billy','Rhonda'],['Scott','Crissy Riley']]
+ const matches=[['Neil','Michelle'],['Styan','Stephanie'],['Billy','Rhonda'],['Scott','Crissy R']]
  const styles=['Side by side','Face to face']
  const track={radius:6,offset:0,length:2*(straight+6*pi)}
  let pairs=[],mine,manual,elapsed=0
@@ -37,7 +37,7 @@ const slow=(()=>{
    return [...path,game,...path.reverse()]
   }
   if(lane.slowBreak==='restroom'){
-   const girls=['Michelle','Rhonda','Stephanie','Crissy Riley'].includes(lane.actor.profile.name)
+   const girls=['Michelle','Rhonda','Stephanie','Crissy R','Michelle J.'].includes(lane.actor.profile.name)
    const path=girls?[hall,[14.25,23.5],[5.5,12.75]]:[hall,[10,23.5],[6,10.5],[5.5,8]]
    const doorZ=girls?12.5:7.75
    return [...path,[3.12,doorZ,'Restroom',2,doorZ,5],...path.reverse()]
@@ -86,7 +86,7 @@ const slow=(()=>{
     g.fillStyle='#ffe8bf';g.beginPath();g.roundRect(4,4,632,84,32);g.fill()
     g.beginPath();g.moveTo(298,86);g.lineTo(320,112);g.lineTo(342,86);g.fill()
     g.fillStyle='#451538';g.font='bold 42px Segoe UI';g.textAlign='center'
-    g.fillText(name.split(' ')[0]+', want to skate?',320,60,590)
+    g.fillText(skaterName(name)+', want to skate?',320,60,590)
    })
    const sign=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}))
    sign.layers.set(1);sign.scale.set(3.2,.56,1)
@@ -161,7 +161,7 @@ const slow=(()=>{
   if(mine.members.length)return 'Leave Slow Skate'
   if(manual)return 'Cancel invitation'
   const asked=online[other]?offers[other]:mine.names[mine.ask]===other
-  return asked?`${other}: “${chosen.name}, want to skate?” · Accept`:`Ask ${other} to skate`
+  return asked?`${skaterName(other)}: “${skaterName(chosen.name)}, want to skate?” · Accept`:`Ask ${skaterName(other)} to skate`
  }
  function showInvite(){
   const targeted=!manual&&nearbyPartner()
@@ -191,14 +191,15 @@ const slow=(()=>{
   if(!mine)return ''
   if(mine.members.length&&mine.time>=3)return `Slow Skate · ${mine.style} · ${demo.active?'T to take over':'E to leave'}`
   if(!manual&&!demo.skatingLane&&!canJoin())return ''
+  const label=skaterName(partner())
   if(manual&&!mine.members.length){
-   if(online[partner()]&&!offers[partner()])return `Waiting for ${partner()} to answer · E to cancel`
-   return (manual.path.length?'Heading to the ramp':`Waiting for ${partner()} at the ramp`)+' · E to cancel'
+   if(online[partner()]&&!offers[partner()])return `Waiting for ${label} to answer · E to cancel`
+   return (manual.path.length?'Heading to the ramp':`Waiting for ${label} at the ramp`)+' · E to cancel'
   }
-  if(demo.active||mine.members.length)return `Meeting ${partner()} · ${demo.active?'Automatic Mode':'E to leave'}`
+  if(demo.active||mine.members.length)return `Meeting ${label} · ${demo.active?'Automatic Mode':'E to leave'}`
   if(nearbyPartner())return 'E · '+action()
-  if(offers[partner()]||mine.sign.parent)return `${partner()} wants to skate · Look at ${partner()} up close and press E`
-  return atRamp()?`Couples only · Find ${partner()} and press E while looking at them`:''
+  if(offers[partner()]||mine.sign.parent)return `${label} wants to skate · Look at ${label} up close and press E`
+  return atRamp()?`Couples only · Find ${label} and press E while looking at them`:''
  }
  function approach(dt){
   if(!manual||mine.members.length)return
@@ -255,8 +256,9 @@ const slow=(()=>{
  function movePair(pair,dt){
   const side=pair.style==='Side by side'
   const step=Math.max(0,pair.time-3),sway=sin(step*2.2)
+  // Online partners share the song clock even with different local preferences.
   const clockTime=pair.shared?player.currentTime:elapsed
-  const [cx,cz,heading]=lap(track,(clockTime*2.15+pair.index*track.length/pairs.length)%track.length)
+  const [cx,cz,heading]=lap(track,(clockTime*2.15*baseSkateSpeed+pair.index*track.length/pairs.length)%track.length)
   const turn=side?T.MathUtils.smoothstep(step,0,1.2):0
   const axis=heading+turn*pi/2,gap=side?.42:.36
   const asking=pair.time>0&&pair.time<3
@@ -306,7 +308,7 @@ const slow=(()=>{
   if(!slowSong()){if(pairs.length)end();return}
   if(!pairs.length)begin()
   if(player.paused)dt=0
-  elapsed+=dt
+  elapsed+=dt*skateSpeedScale/baseSkateSpeed
   if(mine){
    const other=partner()
    if(mine.confirmed&&!offers[other])leave()

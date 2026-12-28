@@ -5,7 +5,7 @@ const transportLabels=['Previous','Play','Pause','Next']
 document.querySelectorAll('#transport button').forEach((button,i)=>button.onclick=transports[i])
 document.querySelector('#djClose').onclick=()=>djPanel.close()
 const categoryButtons=document.querySelectorAll('#musicCategories button')
-categoryButtons.forEach(button=>button.onclick=()=>shuffleCategory(button.dataset.category))
+categoryButtons.forEach(button=>button.onclick=()=>button.dataset.category==='GAME'?randomGame():shuffleCategory(button.dataset.category))
 const guestNotice=document.querySelector('#guestDJ')
 let guestTimer,openingSongFinished=false
 player.addEventListener('ended',function finishOpeningSong(){
@@ -27,7 +27,7 @@ function guestPick(name){
   spinSong(pick(alternatives.filter(song=>!category||song.category===category)))
  }
  guestPlaying=true
- guestNotice.textContent=`DJ ${name} · ${current.category||'All music'} · ${songLabel(current)}`
+ guestNotice.textContent=`DJ ${skaterName(name)} · ${current.category||'All music'} · ${songLabel(current)}`
  clearTimeout(guestTimer)
  guestTimer=setTimeout(()=>{guestNotice.textContent=''},6000)
 }
@@ -49,10 +49,11 @@ function refreshStudio(){
  categoryButtons.forEach(button=>{
   const category=button.dataset.category
   button.disabled=category!=='ALL SKATE'&&!catalog.some(song=>!category||song.category===category)
-  button.setAttribute('aria-pressed',String(musicCategory===category))
+  button.setAttribute('aria-pressed',String(musicCategory===category||category==='GAME'&&musicCategory==='SHOOT THE DUCK'))
  })
  paintCategories()
  if(!djPanel.open)return
+ document.querySelector('#shootDuck').textContent=catalog.some(duckTrack)?'Shoot the Duck · Beastie Boys · Girls':'Shoot the Duck · Practice (no Girls track)'
  document.querySelector('#djNow').textContent=current?(player.paused?'Paused':'On air')+'  ·  '+songLabel(current):'The Loop'
  document.querySelector('#djStatus').textContent=requests.length?'Up next · '+songLabel(requests[0])+(requests.length>1?'  +'+(requests.length-1):''):catalog.length?(musicCategory||'All music')+' · '+list.length+' songs  ·  Requests play in order before shuffle resumes.':'Use Pair music or Shuffle files to load songs.'
  catalog.forEach((song,i)=>{
@@ -93,7 +94,7 @@ function paintCategories(){
  g.fillStyle='#161419';g.fillRect(0,0,1024,128);g.textAlign='center';g.font='bold 30px monospace'
  categoryButtons.forEach((button,i)=>{
   const u=(i+.5)*width
-  g.fillStyle=button.disabled?'#48434a':button.dataset.category===musicCategory?'#f6b461':'#9edcc9'
+  g.fillStyle=button.disabled?'#48434a':button.getAttribute('aria-pressed')==='true'?'#f6b461':'#9edcc9'
   g.fillRect(i*width+5,9,width-10,110)
   g.fillStyle=button.disabled?'#b0a8b4':'#21191c'
   const words=button.textContent.toUpperCase().split(' ')
@@ -160,7 +161,7 @@ function studioTarget(e){
  if(hit.object===categoriesFace){
   const button=categoryButtons[Math.min(categoryButtons.length-1,Math.floor(hit.uv.x*categoryButtons.length))]
   const action=button.dataset.category==='ALL SKATE'&&!allSkateSongs.length?'Keep playing':button.disabled?'No songs':'Shuffle'
-  return {label:button.textContent+' · '+action,run:()=>shuffleCategory(button.dataset.category)}
+  return {label:button.textContent+' · '+action,run:()=>button.click()}
  }
  if(hit.object===deckFace){
   const i=Math.min(3,Math.floor(hit.uv.x*4))

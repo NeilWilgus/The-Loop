@@ -18,22 +18,25 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    await page.goto(url+(admission?'?admission=1':''))
    await page.waitForFunction(()=>!document.querySelector('#boot'))
    await page.getByRole('button',{name:'Automatic Mode',exact:true}).click()
-   await page.click('#cards button:'+(admission?'last':'first')+'-child')
-   assert(await page.evaluate(()=>demo.active))
+   await page.locator('#cards button').filter({hasText:admission?'Mike':'Neil'}).first().click()
+   await page.waitForFunction(()=>demo.active,undefined,{polling:100})
    assert(await page.locator('#bar').isHidden())
    await page.keyboard.press('Home')
    await page.click('#automaticRink')
    assert(await page.evaluate(()=>demo.active&&!desk.visible()))
    const result=await page.evaluate(admission=>{
     const actor=scene.getObjectByName(desk.skater().name)
-    const visits=new Set(),views=new Set()
+    const visits=new Set(),views=new Set(),change=new Set()
     if(admission)wallet.cents=25
     let played=false,ate=false,breakTaken=false,glanced=false,handed=false,buzzed=false,crossed=false,closed=false
     const rolls=admission?[.1,.8,.95]:[.05,.5,.2],random=Math.random
-    let breaks=0,leaving=false
+    let breaks=0,leaving=false,filed=false
+    const drawer=scene.getObjectByName('Kim • cash drawer'),ticket=scene.getObjectByName('Kim • free pass')
     for(let i=0;i<12000&&demo.active;i++){
      const a=x,b=z
      swingDoors(.05)
+     if(ticket.visible&&drawer.position.x<-.93&&ticket.position.y<1.05)filed=true
+     if(rentalDoor.travel&&(!filed||ticket.visible||drawer.position.x<-.72))throw Error('Door opened before Kim filed the pass and closed the drawer')
      if(leaving)Math.random=()=>rolls[breaks]
      try{demo.update(.05)}finally{Math.random=random}
      attendant?.update(.05);friends.update(.05);lockers.update(.05)
@@ -41,11 +44,13 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
      if(!clearFloor(x,z)||Math.hypot(x-a,z-b)>.46)throw Error('Blocked or jumped at '+x+','+z)
      if(!visits.has('Skating')&&level(x,z)<0&&z>40)throw Error('Unexpected detour to '+z)
      visits.add(demo.caption.split(' · ')[0])
+     if(lockers.active)change.add(lockers.hint().split(' locker')[0])
      if(leaving&&!demo.caption.startsWith('Leaving the rink'))breaks++
      leaving=demo.caption.startsWith('Leaving the rink')
      if(wallet.key&&!visits.has('Skating')&&!/^(Changing into skates|Stepping onto the rink|Rolling onto the rink)/.test(demo.caption))
       throw Error('Expected skating first, got '+demo.caption)
      if(!handed&&!wallet.pass){
+      if(!speaking||speaking!==kimAudio.get(wallet.name.toLowerCase()))throw Error('Kim missed the skater name')
       if(!nearKim()||doorTravel||!wallet.buzz)throw Error('Expected ticket handoff at Kim’s window before the doors open')
       handed=true
      }
@@ -71,10 +76,17 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
       if(!actor.visible&&demo.caption.startsWith('Heading to')&&Math.abs(cam.rotation.y-yaw)>.3)glanced=true
       if(actor.visible&&demo.caption.startsWith('Eating'))ate=true
      }
-     if(x<4&&Math.abs(z-(admission?12.5:7.75))<.4)breakTaken=true
+     if(x<4&&Math.abs(z-7.75)<.4)breakTaken=true
      if(breaks===rolls.length&&demo.caption.startsWith('Stepping onto the rink'))break
     }
     if(!closed)throw Error('Demo did not enter through the rental door and let it close')
+    const tour=['Looking at the rental shelves',admission?'Picking up rentals':'Checking out the speed skates',
+     'Looking over at concessions','Checking out the arcade','Heading to the benches','Walking to the bench']
+    if([...visits].filter(v=>tour.includes(v)).join()!==tour.join())throw Error('Incomplete arrival '+[...visits])
+    const sequence=['Sitting down','Taking off shoes','Putting on skates','Picking up shoes','Returning to','Inserting a quarter','Storing shoes in','Pocketing']
+    if([...change].join()!==sequence.join())throw Error('Unexpected locker sequence '+[...change])
+    const stored=lockerSlots.find(s=>s.number===wallet.key)
+    if(!stored?.taken||stored.shoes?.length!==2||stored.hinge.rotation.y!==0)throw Error('Shoes were not secured')
     return {played,ate,breakTaken,glanced,views:views.size,visits:[...visits],balance:wallet.cents,orders:wallet.orders,needsPass:needsPass(),key:wallet.key}
    },admission)
    assert(!result.needsPass&&result.views===2,JSON.stringify(result))

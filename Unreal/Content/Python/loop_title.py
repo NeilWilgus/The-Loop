@@ -1,5 +1,6 @@
 """Front desk, before the player steps into the lobby."""
 from loop_panel import C,ink,gold,pale,mint,soft,crop
+from loop_skaters import display_name
 pink=C(1,.058,.36,1)
 cyan=C(.08,.82,1,1)
 purple=C(.49,.19,1,1)
@@ -21,11 +22,15 @@ def draw(ui,W,H):
   label('THE LOOP',0,31,465,54)
   label('FAMILY SKATING CENTER',4,119,430,19,cyan)
   label('VALPARAISO, IN    /    1988',5,161,430,14,soft)
-  button('Start',2,235,320,66,ui.start_game,cyan,24)
-  button('Choose Character',2,313,320,59,ui.open_picker)
-  button('Settings',2,384,154,51,lambda:ui.change('settings'))
-  button('About',168,384,154,51,lambda:ui.change('about'))
-  label('Skating as  '+p.walk.skater['name'] if p.walk.skater else 'Choose a skater to enter the lobby',4,452,430,14,mint if p.walk.skater else soft)
+  button('Free Roam',2,215,208,55,lambda:ui.play(False),cyan,20)
+  button('Automatic Mode',222,215,242,55,lambda:ui.play(True),mint,19)
+  label('Full game  /  Shared rink',4,280,445,14,soft)
+  button('Unreal tour',2,334,208,51,ui.start_game)
+  button('Choose Character',222,334,242,51,ui.open_picker)
+  button('Settings',2,396,208,47,lambda:ui.change('settings'))
+  button('About',222,396,242,47,lambda:ui.change('about'))
+  label('Tour as  '+display_name(p.walk.skater) if p.walk.skater else 'Native tour  /  Choose a skater',4,455,450,14,mint if p.walk.skater else soft)
+  if ui.game_error:label(ui.game_error,4,495,620,13,gold)
   box(2,543,462,113,dark);box(2,543,5,113,pink)
   label('NOW PLAYING' if p.active else 'PAUSED' if p.track else 'MUSIC',22,555,225,13,pink)
   label(crop(p.track['title'],38) if p.track else 'No tracks available',22,581,435,15)

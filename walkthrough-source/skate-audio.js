@@ -132,5 +132,5 @@ const skateAudio=(()=>{
   current.source.playbackRate.setTargetAtTime(rate,now,.1)
   current.gain.gain.setTargetAtTime(Math.min(1,pace/(coasting?1.6:3.2)),now,.065)
  }
- return {init,update,stop,endTest,syncVolume,get status(){return problem||(!percent?'muted':context?.state!=='running'?'paused':current?.name||'idle')},get output(){return output},get playing(){return current?.name},get loaded(){return Object.keys(buffers).length}}
+ return {init,update,stop,endTest,syncVolume,buffer:name=>buffers[name],get status(){return problem||(!percent?'muted':context?.state!=='running'?'paused':current?.name||'idle')},get output(){return output},get playing(){return current?.name},get loaded(){return Object.keys(buffers).length}}
 })()

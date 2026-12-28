@@ -1,7 +1,7 @@
 // Static release builder. Only public assets referenced by the walkthrough go here.
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto')
 const {gzipSync}=require('node:zlib')
-module.exports=function buildSite({read,props,roster,render,skateClips}){
+module.exports=function buildSite({read,props,roster,render,skateClips,kimClips,guardClips}){
  const out=path.resolve(__dirname,'../web-dist')
  const files=new Set()
  function emit(dir,name,ext,bytes){
@@ -43,6 +43,10 @@ module.exports=function buildSite({read,props,roster,render,skateClips}){
  }
  flush()
  props.images=images
+ const snacks=props.concession
+ snacks.pizza=image(snacks.pizza);snacks.oven=image(snacks.oven)
+ for(const [id,src] of Object.entries(snacks.amy))
+  snacks.amy[id]=emit('audio','amy-'+id,'mp3',Buffer.from(src.split(',')[1],'base64'))
  const models=JSON.parse(read('skaters.json'))
  for(const m of Object.values(models)){
   if(!m.vertices)continue
@@ -59,11 +63,13 @@ module.exports=function buildSite({read,props,roster,render,skateClips}){
   logo:emit('images','logo','png',fs.readFileSync('../images/loop.png')),
   carpet:emit('images','carpet','png',fs.readFileSync('../images/carpet.png')),
   wheels:Object.fromEntries(Object.entries(skateClips).map(([name,clip])=>[name,emit('audio',name.toLowerCase(),'wav',clip)])),
-  guard:emit('audio','guard','wav',fs.readFileSync('slow-down.wav')),
+  guard:{default:emit('audio','guard','wav',fs.readFileSync('slow-down.wav')),
+   ...Object.fromEntries(Object.entries(guardClips).map(([id,clip])=>[id,emit('audio','guard-'+id,'mp3',clip)]))},
+  kim:Object.fromEntries(Object.entries(kimClips).map(([id,clip])=>[id,emit('audio','kim-'+id,'mp3',clip)])),
   vendor:emit('js','three','js',read('package/build/three.min.js'))
  }
  // Keep classic script semantics: the planner, headset and tests use these globals.
- const [markup,code]=render(true).split('<script>/*VENDOR*/</script>')
+ const [markup,code]=render(true,emit).split('<script>/*VENDOR*/</script>')
  if(!code)throw Error('Missing engine split point')
  const headset=read('headset.html')
  const css=[]

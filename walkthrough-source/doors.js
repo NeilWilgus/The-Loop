@@ -62,6 +62,7 @@ function nearDoubleDoors(){
 }
 function openDoubleDoors(){
  if(!nearDoubleDoors())return false
+ if(x>25&&outside.returning&&!demo.active&&!doorTravel)return pullBottom()
  if(doorTravel===0){
   openedSide=0
   // Stand clear of the outward swing when opening from the tiled lobby.
@@ -72,7 +73,9 @@ function openDoubleDoors(){
 }
 function doorHint(){
  if(!nearDoubleDoors()||doorTravel>=1||doorHold>0)return ''
- return 'E · Open double doors'+(bottomEdge()?'   /   Shift + E · Pull bottom edge':'')
+ if(bottomEdge())return 'E · Pull the bottom edge'
+ if(x>25&&outside.returning)return x>26.28?'Move closer to the wooden doors':'Look down at the bottom of one door · E to pull'
+ return 'E · Open double doors'
 }
 function swingDoors(dt){
  updateAdmission(dt)

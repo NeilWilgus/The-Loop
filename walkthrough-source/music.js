@@ -35,6 +35,10 @@ function sampleMusic(dt){
  }
 }
 function roomMix(X,Z){
+ if(outside.outdoors(X,Z)){
+  const leak=Math.exp(-Math.hypot(X-29,Z-16)/5)*(.25+.75*outside.travel)
+  return {gain:.035+.28*leak,cutoff:380+4700*leak,restroom:0}
+ }
  // Signed distance to the rounded epoxy perimeter, in metres.
  const dx=Math.max(L+r-X,0,X-R+r),dz=Math.max(N+r-Z,0,Z-S+r)
  const beyond=Math.max(0,Math.hypot(dx,dz)-r)
@@ -65,13 +69,13 @@ function updateMix(force=false){
  const mix=field(x,z,yaw,eye)
  const move=(param,target)=>force?param.setValueAtTime(target,now):param.setTargetAtTime(target,now,.11)
  move(roomFilter.frequency,Math.min(mix.cutoff,context.sampleRate*.46))
- move(roomGain.gain,mix.gain)
+ move(roomGain.gain,mix.gain*(djSpeaking&&!djSpeaking.paused ? .35 : 1))
  for(let i=0;i<systemNodes.length;i++){
   move(systemNodes[i].gain.gain,mix.channels[i].weight)
   move(systemNodes[i].pan.pan,mix.channels[i].pan)
  }
 }
-let wheelClip,lastChatter=-1
+let wheelClip,lastChatter=-1,djSpeaking=null
 function wheelChatter(X,Z,pace,radius){
  if(!speedCourse.visible||pace<5||!masterGain||context.state!=='running'||context.currentTime-lastChatter<.38)return
  const dx=X-x,dz=Z-z,distance=Math.hypot(dx,dz)
@@ -120,6 +124,7 @@ function connectMeters(){
   if(!systemNodes.length)analyser.connect(roomFilter)
   roomFilter.connect(roomGain);roomGain.connect(masterGain);masterGain.connect(context.destination)
   skateAudio.init(context)
+  ambience.init(context)
   activeTrack=context.createMediaElementSource(player);activeTrack.connect(analyser)
   player.volume=1
   updateMix(true)
@@ -180,6 +185,8 @@ function tags(bytes){
 }
 const metadata=new WeakMap()
 function songInfo(song){
+ // The local Girls recording is tagged "Track 6".
+ if(duckTrack(song))return {artist:'Beastie Boys',title:'Girls'}
  if(metadata.has(song))return metadata.get(song)
  const base=song.name.replace(/\.[^.]+$/,'').replaceAll('_',' ').replace(/^\d+\s*[-.]?\s+/,'').trim()
  const parts=base.split(' - '),artist=parts.length>1?parts.shift():'',title=parts.join(' - ')
@@ -220,7 +227,24 @@ function begin(){
  player.play().catch(()=>{play.textContent='Play'})
 }
 let catalog=[],allSkateSongs=[],past=[],future=[],requests=[],musicCategory='ALL SKATE',guestPlaying=false
-function shuffleCategory(category){
+// Opening music is a one-song selection, independent of the rink's skating mode.
+let openingPool=null
+function duckTrack(song){
+ return song?.category==='GAME'&&/^beast(?:y|ie) boys\s*-\s*girls\.mp3$/i.test(song.name)
+}
+function limboTrack(song){
+ return song?.category==='GAME'&&/\blimbo\b/i.test(song.name.replaceAll('_',' ')+' '+songInfo(song).title)
+}
+function randomGame(){
+ const limboSong=catalog.find(limboTrack),girls=catalog.find(duckTrack)
+ const fallback=allSkateSongs.length?allSkateSongs:catalog.filter(song=>song.category!=='GAME')
+ if(limboSong&&Math.random()<.5)return shuffleCategory('GAME',limboSong)
+ if(girls)return shuffleCategory('GAME',girls)
+ if(fallback.length)return shuffleCategory('SHOOT THE DUCK',fallback[Math.floor(Math.random()*fallback.length)])
+ if(limboSong)return shuffleCategory('SHOOT THE DUCK',limboSong)
+ shuffleCategory('GAME')
+}
+function shuffleCategory(category,first){
  if(category==='ALL SKATE'&&!allSkateSongs.length){
   musicCategory=category
   limbo.reset()
@@ -230,13 +254,31 @@ function shuffleCategory(category){
   refreshStudio()
   return
  }
- const selected=category==='ALL SKATE'?allSkateSongs.slice():catalog.filter(song=>!category||song.category===category)
+ const pool=category==='SHOOT THE DUCK'?'GAME':category
+ const selected=pool==='ALL SKATE'?allSkateSongs.slice():catalog.filter(song=>!pool||song.category===pool)
  if(!selected.length){alert('No playable songs in this music folder.');return}
+ openingPool=null
  player.pause();list=selected;musicCategory=category;failed=0
  past=[];future=[];requests=[]
- shuffle();current=null;next();refreshStudio()
+ shuffle();current=null
+ if(first)spinSong(first,true,category)
+ else next()
+ refreshStudio()
 }
 const speedCourse=new T.Group(),coneInset=4.8
+const racePlan=(()=>{
+ const c=settings.speedCourse
+ if(!c||!Number.isInteger(c.cutoff)||c.cutoff<3||c.cutoff>15)return null
+ if(!Array.isArray(c.cones)||c.cones.length!==4||!c.cones.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&p[0]>=L&&p[0]<=R&&p[1]>=N&&p[1]<=S))return null
+ for(const t of [c.advanced,c.developing]){
+  if(!t||![t.x,t.n,t.s,t.r].every(Number.isFinite)||t.r<2||t.s-t.n<2)return null
+  for(const z of [t.n,t.s]){
+   const dx=Math.max(L+r-t.x,t.x-R+r),dz=Math.max(N+r-z,z-S+r)
+   if(Math.hypot(Math.max(dx,0),Math.max(dz,0))+Math.min(Math.max(dx,dz),0)>r-t.r-.59999)return null
+  }
+ }
+ return c
+})()
 speedCourse.visible=false
 scene.add(speedCourse)
 {
@@ -249,17 +291,19 @@ scene.add(speedCourse)
  cone.add(base,body)
  // Mark the ends of the two straights, leaving the semicircular turns open.
  const turn=(R-L)/2
- for(const X of [L+coneInset,R-coneInset])for(const Z of [N+turn,S-turn]){
+ const markers=racePlan?.cones??[L+coneInset,R-coneInset].flatMap(u=>[N+turn,S-turn].map(v=>[u,v]))
+ for(const [X,Z] of markers){
   const marker=cone.clone()
   marker.position.set(X,-D,Z)
   speedCourse.add(marker)
  }
 }
 function playingCategory(){
+ if(musicCategory==='SHOOT THE DUCK'&&!player.paused&&!player.ended&&!player.error)return 'GAME'
  return musicCategory!=='ALL SKATE'&&!player.paused&&!player.ended&&!player.error?current?.category:null
 }
 function slowSong(){
- return musicCategory!=='ALL SKATE'&&current?.category==='SLOW SKATE'&&!player.ended&&!player.error
+ return musicCategory!=='ALL SKATE'&&musicCategory!=='SHOOT THE DUCK'&&current?.category==='SLOW SKATE'&&!player.ended&&!player.error
 }
 function rinkEvent(){
  return speedCourse.visible||playingCategory()==='GAME'||limbo.active||slowSong()
@@ -270,8 +314,9 @@ function updateHouseLights(){
  house.value=speedCourse.visible?.8:category==='GAME'?1:.1
  mats.get('#a48c70glow')?.color.set('#a48c70').multiplyScalar(house.value)
 }
-function spinSong(song,remember=true){
+function spinSong(song,remember=true,category=musicCategory==='SHOOT THE DUCK'?'GAME':musicCategory){
  if(!song)return
+ musicCategory=category
  friends.slow.end()
  limbo.reset()
  guestPlaying=false
@@ -292,6 +337,11 @@ function next(){
  if(!list.length)return
  if(requests.length)return spinSong(requests.shift())
  if(future.length)return spinSong(future.pop())
+ if(!current&&openingPool){
+  if(!openingPool.length){musicInfo.textContent='No playable songs in JAM SKATE';return}
+  const index=Math.floor(Math.random()*openingPool.length)
+  return spinSong(openingPool.splice(index,1)[0])
+ }
  if(track>=list.length)shuffle()
  if(list[track]===current&&track+1<list.length)track++
  spinSong(list[track++])
@@ -307,8 +357,10 @@ function requestSong(song,now=false){
  }else if(song!==current&&!requests.includes(song))requests.push(song)
  refreshStudio()
 }
-function queue(files,auto=false){
+function queue(files,auto=false,fromLibrary=false){
  if(!files.length)return
+ const jams=files.filter(song=>song.category?.toUpperCase()==='JAM SKATE')
+ openingPool=fromLibrary||jams.length?jams:null
  allSkateSongs=files.filter(song=>song.category?.toUpperCase()==='ALL SKATE')
  player.pause();list=allSkateSongs.length?allSkateSongs.slice():files;current=null;failed=0;musicCategory='ALL SKATE';shuffle()
  past=[];future=[];requests=[]
@@ -320,11 +372,14 @@ function queue(files,auto=false){
 }
 songs.onchange=()=>{queue(Array.from(songs.files),true);songs.value=''}
 player.onended=()=>{updateHouseLights();next()}
-player.onplaying=()=>{failed=0;play.textContent='Pause';updateHouseLights()}
+player.onplaying=()=>{openingPool=null;failed=0;play.textContent='Pause';updateHouseLights()}
 player.onpause=()=>{play.textContent='Play';updateHouseLights()}
 player.onerror=()=>{
  updateHouseLights()
  if(!list.length)return
+ if(openingPool&&current?.category?.toUpperCase()==='JAM SKATE'&&!current.stream){
+  current=null;next();return
+ }
  if(++failed<list.length)next()
  else{current=null;failed=0;musicInfo.textContent='Could not play files';play.textContent='Retry'}
 }
@@ -341,7 +396,7 @@ async function discover(){
   locked=!!data.locked;hostCode=data.pin||''
   pairButton.hidden=!(locked||hostCode)
   pairButton.textContent=locked?'Pair music':'Pair code'
-  if(data.tracks?.length&&!current&&data.tracks.length!==catalog.length)queue(data.tracks)
+  if(data.tracks?.length&&!current&&data.tracks.length!==catalog.length)queue(data.tracks,false,true)
  }catch{}
 }
 pairButton.onclick=async()=>{

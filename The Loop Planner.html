@@ -8,6 +8,7 @@ textarea{width:100%;resize:vertical;padding:8px;font:inherit;color:inherit;borde
 <header><strong>THE LOOP</strong>Floor planner<span></span><button id="undo">Undo</button><button id="redo">Redo</button><button id="openBtn">Open plan</button><input hidden type="file" id="file" accept=".json"><button id="preview" class="primary">Preview 3D</button><button id="png">Export PNG</button><button class="primary" id="save">Save plan</button></header>
 <main><aside><h3>DRAW</h3>
 <button data-mode="Select">↖　Select / move</button>
+<button data-mode="Speed lines"><b style="color:#ff6800">▲</b>　Cones &amp; lines</button>
 <button data-mode="Bench">▰　Bench</button>
 <button data-mode="Locker row">▥　Locker row</button>
 <button data-mode="Text"><b>T</b>　Text</button>
@@ -26,7 +27,25 @@ textarea{width:100%;resize:vertical;padding:8px;font:inherit;color:inherit;borde
 <div class="row"><button id="minus">−</button><button id="fit">Fit</button><button id="plus">+</button></div>
 <hr><small>Main hall 25 × 70 m<br>Entry 7 × 16 m<br>Parking lot on right</small></aside>
 <div id="area"><svg id="board" xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 36 74"></svg></div>
-<aside><h3>SELECTED SHAPE</h3><small id="empty">Drag to draw walls and shapes. Click to place booths, arcade games and doors.</small>
+<aside>
+<section id="racePanel" hidden>
+<h3>SPEED SKATE</h3>
+<div id="raceControls">
+<button id="advanced" style="border-left:6px solid #144acf">Advanced</button>
+<button id="developing" style="border-left:6px solid #ac1984">Developing</button>
+<p><small>Drag the white handles to set the sides and ends. Drag the center cross to move a line. Move the four orange cones separately.</small></p>
+<div id="raceStats"></div>
+<p id="raceWarning" style="color:#943400"></p>
+<label>Advanced at total rating
+<input id="cutoff" type="number" min="3" max="15" step="1"></label>
+<small>Speed + style + smoothness, out of 15. Lower totals follow Developing.</small>
+<p class="row"><button id="swapLines">Swap lines</button><button id="resetLines">Reset</button></p>
+<button id="clearLines">Use original racing paths</button>
+<p><small>Save plan, then use Open plan in the walkthrough. Choose Speed Skate at the DJ booth.</small></p>
+</div>
+<button id="addLines" hidden>Add speed lines</button>
+<hr></section>
+<h3>SELECTED SHAPE</h3><small id="empty">Drag to draw walls and shapes. Click to place booths, arcade games and doors.</small>
 <div id="edit" hidden>
 <div id="textPanel" hidden>
 <label>Room text<textarea id="caption" rows="4" placeholder="Room name or description"></textarea></label>
@@ -60,7 +79,7 @@ textarea{width:100%;resize:vertical;padding:8px;font:inherit;color:inherit;borde
 <footer id="hint"></footer>
 <script>
 const $=id=>document.getElementById(id), B=$('board'), A=$('area'), ns='http://www.w3.org/2000/svg'
-const baseline={"format":"The Loop","version":2,"scene":{"units":"meters","ceiling":3.6576,"step":0.2032,"mirrorBalls":[[10.125,2.95,36.5],[10.125,2.95,57.75]],"spotlights":[[5.3125,3.2676,32.541666666666664],[14.9375,3.2676,32.541666666666664],[5.3125,3.2676,47.125],[14.9375,3.2676,47.125],[5.3125,3.2676,61.708333333333336],[14.9375,3.2676,61.708333333333336]],"gels":["#ff315d","#367aff","#ffbc32","#a54bff","#22e495","#ff52be"],"speakers":[[0.4,2.94,29],[0.4,2.94,39],[0.4,2.94,49],[0.4,2.94,59],[24.6,2.94,29],[24.6,2.94,39],[24.6,2.94,49],[24.6,2.94,59]],"logo":{"source":"images/loop.png","width":2.4384,"center":[0.104,2.05,44],"finish":"silver flake / blue rim"},"blacklights":[[1.2,15.8],[3.8,15.8],[1.2,17.8],[3.8,17.8],[1.2,19.8],[3.8,19.8],[1.2,21.6],[3.8,21.6]],"carpet":"images/carpet.png","rentalTop":[[22,0.948,8.19,0.76,0.067,10.38],[19.31,0.948,13,4.62,0.067,0.76]],"djConsole":[2.48,0.5,24.86],"snackCounter":[12.25,9.5],"ambient":[0.092,0.036],"materials":{"ceiling":"white acoustic tile","walls":"brown two-tone carpet","booths":"orange and pine","bathrooms":"white tile","rink":"worn white epoxy"},"stage":{"corner":"bottom-left","height":1.2192,"finish":"dark brown wall carpet"},"ramp":{"width":1.8288,"run":2.4384,"centerZ":61.875,"cornerRadius":0.3048}},"shapes":[{"kind":"Wall","name":"Full wall 1","height":"full","x":25,"y":16,"u":25,"v":0,"r":0,"c":"#263e56"},{"kind":"Door","name":"Door 2","x":25,"y":2,"u":26,"v":3,"r":0,"angle":270,"flip":false,"c":"#275ac0"},{"kind":"Door","name":"Door 3","x":28.5,"y":16,"u":29.5,"v":17,"r":0,"angle":0,"flip":false,"c":"#275ac0"},{"kind":"Door","name":"Door 4","x":28.25,"y":16,"u":29.25,"v":17,"r":0,"angle":90,"flip":false,"c":"#275ac0"},{"kind":"Door","name":"Door 5","x":25.25,"y":10.25,"u":26.25,"v":11.25,"r":0,"angle":90,"flip":true,"c":"#275ac0"},{"kind":"Door","name":"Door 6","x":25.25,"y":9.75,"u":26.25,"v":10.75,"r":0,"angle":270,"flip":false,"c":"#275ac0"},{"kind":"Wall","name":"Full wall 7","height":"full","x":25,"y":3,"u":20,"v":3,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 8","height":"full","x":20,"y":3,"u":20,"v":11.5,"r":0,"c":"#263e56"},{"kind":"Half wall","name":"3 ft wall 9","height":0.9144,"x":22,"y":3,"u":22,"v":13,"r":0,"c":"#c85a09","feature":"rentalCounter"},{"kind":"Wall","name":"Full wall 10","height":"full","x":20,"y":11.5,"u":17.25,"v":11.5,"r":0,"c":"#263e56"},{"kind":"Half wall","name":"3 ft wall 11","height":0.9144,"x":22,"y":13,"u":17,"v":13,"r":0,"c":"#c85a09","feature":"rentalCounter"},{"kind":"Wall","name":"Full wall 13","height":"full","x":9.25,"y":5,"u":17,"v":10,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 14","height":"full","x":9.25,"y":5,"u":0,"v":5,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 15","height":"full","x":5,"y":5,"u":5,"v":14.75,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 16","height":"full","x":0,"y":14.75,"u":5,"v":14.75,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 17","height":"full","x":0,"y":10,"u":5,"v":10,"r":0,"c":"#263e56"},{"kind":"Door","name":"Door 18","x":20.5,"y":3,"u":21.5,"v":4,"r":0,"angle":0,"flip":false,"c":"#275ac0"},{"kind":"Wall","name":"Full wall 20","height":"full","x":25,"y":65,"u":20,"v":65,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 21","height":"full","x":20,"y":70,"u":20,"v":65,"r":0,"c":"#263e56"},{"kind":"Door","name":"Door 22","x":22,"y":65,"u":23,"v":66,"r":0,"angle":0,"flip":false,"c":"#275ac0"},{"kind":"Rink","name":"Rink 23","x":0,"y":25.25,"u":19.75,"v":70,"r":5,"c":"#215bd2"},{"kind":"Wall","name":"Full wall 24","height":"full","x":0,"y":22,"u":5,"v":22,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 25","height":"full","x":5,"y":25.25,"u":5,"v":22,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 26","height":"full","x":5,"y":25.25,"u":0,"v":27.25,"r":0,"c":"#263e56","feature":"djWindow"},{"kind":"Half wall","name":"3 ft wall 27","height":0.9144,"x":7,"y":25,"u":14.75,"v":25,"r":0,"c":"#c85a09"},{"kind":"Half wall","name":"3 ft wall 28","height":0.9144,"x":20,"y":32,"u":20,"v":30.25,"r":0,"c":"#c85a09"},{"kind":"Door","name":"Door 29","x":5,"y":7.25,"u":6,"v":8.25,"r":0,"angle":90,"flip":false,"c":"#275ac0"},{"kind":"Door","name":"Door 30","x":5,"y":12,"u":6,"v":13,"r":0,"angle":90,"flip":false,"c":"#275ac0"},{"kind":"Door","name":"Door 31","x":5,"y":23,"u":6,"v":24,"r":0,"angle":90,"flip":false,"c":"#275ac0"},{"kind":"Text","name":"Back room","x":6.75,"y":1.5,"u":7.75,"v":2.5,"r":0,"c":"#152944","size":1.5,"angle":0},{"kind":"Text","name":"Mens Bathroom","x":2.25,"y":6,"u":3.25,"v":7,"r":0,"c":"#152944","size":0.5,"angle":0},{"kind":"Text","name":"Womens Bathroom","x":2.5,"y":11,"u":3.5,"v":12,"r":0,"c":"#152944","size":0.5,"angle":0},{"kind":"Text","name":"DJ Booth","x":2,"y":23.25,"u":3,"v":24.25,"r":0,"c":"#152944","size":0.5,"angle":0},{"kind":"Text","name":"Skate Rental ","x":20.75,"y":8.25,"u":21.75,"v":9.25,"r":0,"c":"#152944","size":1,"angle":270},{"kind":"Text","name":"Ticket Booth","x":22.25,"y":0.75,"u":23.25,"v":1.75,"r":0,"c":"#152944","size":0.5,"angle":0},{"kind":"Text","name":"Waiting Area","x":28.75,"y":4,"u":29.75,"v":5,"r":0,"c":"#152944","size":1,"angle":0},{"kind":"Text","name":"Concessions","x":10.5,"y":9.75,"u":11.5,"v":10.75,"r":0,"c":"#152944","size":1,"angle":0},{"kind":"Text","name":"Storage","x":21.25,"y":67.25,"u":22.25,"v":68.25,"r":0,"c":"#152944","size":0.5,"angle":0},{"kind":"Booth","name":"Booth 41","x":8.070725266548646,"y":10.746502758495613,"u":10.070725266548646,"v":12.246502758495613,"r":0,"angle":38,"flip":false,"c":"#087961"},{"kind":"Half wall","name":"3 ft wall 42","height":0.9144,"x":15.25,"y":11.5,"u":9.5,"v":7.75,"r":0,"c":"#c85a09"},{"kind":"Booth","name":"Booth 41 copy","x":10.070725266548646,"y":12.246502758495613,"u":12.070725266548646,"v":13.746502758495613,"r":0,"angle":38,"flip":false,"c":"#087961"},{"kind":"Booth","name":"Booth 41 copy copy","x":12.070725266548646,"y":13.746502758495613,"u":14.070725266548646,"v":15.246502758495613,"r":0,"angle":38,"flip":false,"c":"#087961"},{"kind":"Booth","name":"Booth 41 copy copy copy","x":7.820725266548646,"y":14.246502758495613,"u":9.820725266548646,"v":15.746502758495613,"r":0,"angle":38,"flip":false,"c":"#087961"},{"kind":"Booth","name":"Booth 41 copy copy copy copy","x":11.320725266548646,"y":17.24650275849561,"u":13.320725266548646,"v":18.74650275849561,"r":0,"angle":38,"flip":false,"c":"#087961"},{"kind":"Booth","name":"Booth 41 copy copy copy copy copy","x":9.570725266548646,"y":15.746502758495609,"u":11.570725266548646,"v":17.24650275849561,"r":0,"angle":38,"flip":false,"c":"#087961"},{"kind":"Arcade","name":"Arcade 1","x":23.9,"y":21.68,"u":24.6,"v":22.58,"r":0,"angle":90,"c":"#7538b5"},{"kind":"Arcade","name":"Arcade 2","x":23.9,"y":20.799999999999997,"u":24.6,"v":21.700000000000003,"r":0,"angle":0,"c":"#7538b5"},{"kind":"Arcade","name":"Arcade 3","x":0.1499999999999999,"y":19.049999999999997,"u":0.8499999999999996,"v":19.950000000000003,"r":0,"angle":0,"c":"#7538b5"},{"kind":"Arcade","name":"Arcade 4","x":1.65,"y":14.799999999999997,"u":2.35,"v":15.700000000000003,"r":0,"angle":0,"c":"#7538b5"},{"kind":"Arcade","name":"Arcade 5","x":0.15000000000000036,"y":16.799999999999997,"u":0.8499999999999996,"v":17.700000000000003,"r":0,"angle":0,"c":"#7538b5"},{"kind":"Arcade","name":"Arcade 6","x":3.9000000000000004,"y":14.865,"u":4.6,"v":15.765,"r":0,"angle":0,"c":"#7538b5"},{"kind":"Half wall","name":"Rink corner - 3 ft","height":0.9144,"x":14.75,"y":25,"u":20,"v":30.25,"r":0,"c":"#c85a09","bend":0.20710678118654757},{"kind":"Light bar","name":"Ball 1 Ã‚Â· Bar 1","x":10.605,"y":36.5,"u":13.9578,"v":36.5,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":0},{"kind":"Light bar","name":"Ball 1 Ã‚Â· Bar 2","x":10.365,"y":36.91569219381653,"u":12.041400000000001,"v":39.819302167625,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":1},{"kind":"Light bar","name":"Ball 1 Ã‚Â· Bar 3","x":9.885,"y":36.91569219381653,"u":8.2086,"v":39.819302167625,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":2},{"kind":"Light bar","name":"Ball 1 Ã‚Â· Bar 4","x":9.645,"y":36.5,"u":6.292199999999999,"v":36.5,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":3},{"kind":"Light bar","name":"Ball 1 Ã‚Â· Bar 5","x":9.885,"y":36.08430780618347,"u":8.208599999999999,"v":33.180697832375,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":4},{"kind":"Light bar","name":"Ball 1 Ã‚Â· Bar 6","x":10.365,"y":36.08430780618347,"u":12.041400000000001,"v":33.180697832375,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":5},{"kind":"Light bar","name":"Ball 2 Ã‚Â· Bar 1","x":10.605,"y":57.75,"u":13.9578,"v":57.75,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":0},{"kind":"Light bar","name":"Ball 2 Ã‚Â· Bar 2","x":10.365,"y":58.16569219381653,"u":12.041400000000001,"v":61.069302167625,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":1},{"kind":"Light bar","name":"Ball 2 Ã‚Â· Bar 3","x":9.885,"y":58.16569219381653,"u":8.2086,"v":61.069302167625,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":2},{"kind":"Light bar","name":"Ball 2 Ã‚Â· Bar 4","x":9.645,"y":57.75,"u":6.292199999999999,"v":57.75,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":3},{"kind":"Light bar","name":"Ball 2 Ã‚Â· Bar 5","x":9.885,"y":57.33430780618347,"u":8.208599999999999,"v":54.430697832375,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":4},{"kind":"Light bar","name":"Ball 2 Ã‚Â· Bar 6","x":10.365,"y":57.33430780618347,"u":12.041400000000001,"v":54.430697832375,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":5},{"kind":"Locker row","name":"Locker row 1","x":24.5,"y":59.25,"u":24.5,"v":64.5,"r":0,"c":"#474749","depth":0.4572,"columns":17,"reverse":false},{"kind":"Bench","name":"Bench 1","x":22,"y":58,"u":24.5,"v":58,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Bench","name":"Bench 2","x":24.75,"y":58.5,"u":24.5,"v":32.5,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Bench","name":"Bench 3","x":24.5,"y":53,"u":22,"v":53,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Bench","name":"Bench 4","x":24.5,"y":48,"u":22,"v":48,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Bench","name":"Bench 5","x":24.5,"y":43,"u":22,"v":43,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Locker row","name":"Locker row 2","x":24.5,"y":25,"u":24.5,"v":30.25,"r":0,"c":"#474749","depth":0.4572,"columns":17,"reverse":false},{"kind":"Bench","name":"Bench 6","x":24.25,"y":38,"u":22,"v":38,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Bench","name":"Bench 7","x":24.5,"y":33,"u":22,"v":33,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Arcade","name":"USA vs USSR Hockey","model":"hockey","x":23.795,"u":24.705,"y":18.03,"v":19.97,"r":0,"angle":0,"c":"#326792"},{"kind":"Arcade","name":"Dollar changer","model":"changer","x":23.98,"u":24.86,"y":22.95,"v":23.69,"r":0,"angle":90,"c":"#ae5117"},{"kind":"Half wall","name":"3 ft wall 78","height":0.9144,"x":5,"y":14.75,"u":5,"v":17.5,"r":0,"c":"#c85a09"},{"kind":"Half wall","name":"3 ft wall 79","height":0.9144,"x":5,"y":19,"u":5,"v":22,"r":0,"c":"#c85a09"},{"kind":"Door","name":"Door 80","x":23,"y":3,"u":24,"v":4,"r":0,"angle":0,"flip":false,"c":"#275ac0"},{"kind":"Half wall","name":"3 ft wall 81","height":0.9144,"x":22,"y":2.75,"u":22,"v":0,"r":0,"c":"#c85a09"},{"kind":"Wall","name":"Full wall 80","height":"full","x":17,"y":10,"u":17,"v":11.5,"r":0,"c":"#263e56"},{"kind":"Door","name":"Door 81","x":10.5,"y":5.75,"u":11.5,"v":6.75,"r":0,"angle":-148,"flip":false,"c":"#275ac0"}]}
+const baseline={"format":"The Loop","version":2,"scene":{"units":"meters","ceiling":3.6576,"step":0.2032,"mirrorBalls":[[10.125,2.95,36.5],[10.125,2.95,57.75]],"spotlights":[[5.3125,3.2676,32.541666666666664],[14.9375,3.2676,32.541666666666664],[5.3125,3.2676,47.125],[14.9375,3.2676,47.125],[5.3125,3.2676,61.708333333333336],[14.9375,3.2676,61.708333333333336]],"gels":["#ff315d","#367aff","#ffbc32","#a54bff","#22e495","#ff52be"],"speakers":[[0.4,2.94,29],[0.4,2.94,39],[0.4,2.94,49],[0.4,2.94,59],[24.6,2.94,29],[24.6,2.94,39],[24.6,2.94,49],[24.6,2.94,59]],"logo":{"source":"images/loop.png","width":2.4384,"center":[0.104,2.05,44],"finish":"silver flake / blue rim"},"blacklights":[[1.2,15.8],[3.8,15.8],[1.2,17.8],[3.8,17.8],[1.2,19.8],[3.8,19.8],[1.2,21.6],[3.8,21.6]],"carpet":"images/carpet.png","rentalTop":[[22,0.948,8.19,0.76,0.067,10.38],[19.31,0.948,13,4.62,0.067,0.76]],"djConsole":[2.48,0.5,24.86],"snackCounter":[12.25,9.5],"ambient":[0.092,0.036],"materials":{"ceiling":"white acoustic tile","walls":"brown two-tone carpet","booths":"orange and pine","bathrooms":"white tile","rink":"worn white epoxy"},"stage":{"corner":"bottom-left","height":1.2192,"finish":"dark brown wall carpet"},"ramp":{"width":1.8288,"run":2.4384,"centerZ":61.875,"cornerRadius":0.3048},"speedCourse":{"advanced":{"x":9.25,"n":36.875,"s":58.875,"r":8},"developing":{"x":9.875,"n":37.375,"s":57.625,"r":6.375},"cutoff":12,"cones":[[4.8,35.125],[4.8,60.125],[14.95,35.125],[14.95,60.125]]}},"shapes":[{"kind":"Wall","name":"Full wall 1","height":"full","x":25,"y":16,"u":25,"v":0,"r":0,"c":"#263e56"},{"kind":"Door","name":"Door 2","x":25,"y":2,"u":26,"v":3,"r":0,"angle":270,"flip":false,"c":"#275ac0"},{"kind":"Door","name":"Door 3","x":28.5,"y":16,"u":29.5,"v":17,"r":0,"angle":0,"flip":false,"c":"#275ac0"},{"kind":"Door","name":"Door 4","x":28.25,"y":16,"u":29.25,"v":17,"r":0,"angle":90,"flip":false,"c":"#275ac0"},{"kind":"Door","name":"Door 5","x":25.25,"y":10.25,"u":26.25,"v":11.25,"r":0,"angle":90,"flip":true,"c":"#275ac0"},{"kind":"Door","name":"Door 6","x":25.25,"y":9.75,"u":26.25,"v":10.75,"r":0,"angle":270,"flip":false,"c":"#275ac0"},{"kind":"Wall","name":"Full wall 7","height":"full","x":25,"y":3,"u":20,"v":3,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 8","height":"full","x":20,"y":3,"u":20,"v":11.5,"r":0,"c":"#263e56"},{"kind":"Half wall","name":"3 ft wall 9","height":0.9144,"x":22,"y":3,"u":22,"v":13,"r":0,"c":"#c85a09","feature":"rentalCounter"},{"kind":"Wall","name":"Full wall 10","height":"full","x":20,"y":11.5,"u":17.25,"v":11.5,"r":0,"c":"#263e56"},{"kind":"Half wall","name":"3 ft wall 11","height":0.9144,"x":22,"y":13,"u":17,"v":13,"r":0,"c":"#c85a09","feature":"rentalCounter"},{"kind":"Wall","name":"Full wall 13","height":"full","x":9.25,"y":5,"u":17,"v":10,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 14","height":"full","x":9.25,"y":5,"u":0,"v":5,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 15","height":"full","x":5,"y":5,"u":5,"v":14.75,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 16","height":"full","x":0,"y":14.75,"u":5,"v":14.75,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 17","height":"full","x":0,"y":10,"u":5,"v":10,"r":0,"c":"#263e56"},{"kind":"Door","name":"Door 18","x":20.5,"y":3,"u":21.5,"v":4,"r":0,"angle":0,"flip":false,"c":"#275ac0"},{"kind":"Wall","name":"Full wall 20","height":"full","x":25,"y":65,"u":20,"v":65,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 21","height":"full","x":20,"y":70,"u":20,"v":65,"r":0,"c":"#263e56"},{"kind":"Door","name":"Door 22","x":22,"y":65,"u":23,"v":66,"r":0,"angle":0,"flip":false,"c":"#275ac0"},{"kind":"Rink","name":"Rink 23","x":0,"y":25.25,"u":19.75,"v":70,"r":5,"c":"#215bd2"},{"kind":"Wall","name":"Full wall 24","height":"full","x":0,"y":22,"u":5,"v":22,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 25","height":"full","x":5,"y":25.25,"u":5,"v":22,"r":0,"c":"#263e56"},{"kind":"Wall","name":"Full wall 26","height":"full","x":5,"y":25.25,"u":0,"v":27.25,"r":0,"c":"#263e56","feature":"djWindow"},{"kind":"Half wall","name":"3 ft wall 27","height":0.9144,"x":7,"y":25,"u":14.75,"v":25,"r":0,"c":"#c85a09"},{"kind":"Half wall","name":"3 ft wall 28","height":0.9144,"x":20,"y":32,"u":20,"v":30.25,"r":0,"c":"#c85a09"},{"kind":"Door","name":"Door 29","x":5,"y":7.25,"u":6,"v":8.25,"r":0,"angle":90,"flip":false,"c":"#275ac0"},{"kind":"Door","name":"Door 30","x":5,"y":12,"u":6,"v":13,"r":0,"angle":90,"flip":false,"c":"#275ac0"},{"kind":"Door","name":"Door 31","x":5,"y":23,"u":6,"v":24,"r":0,"angle":90,"flip":false,"c":"#275ac0"},{"kind":"Text","name":"Back room","x":6.75,"y":1.5,"u":7.75,"v":2.5,"r":0,"c":"#152944","size":1.5,"angle":0},{"kind":"Text","name":"Mens Bathroom","x":2.25,"y":6,"u":3.25,"v":7,"r":0,"c":"#152944","size":0.5,"angle":0},{"kind":"Text","name":"Womens Bathroom","x":2.5,"y":11,"u":3.5,"v":12,"r":0,"c":"#152944","size":0.5,"angle":0},{"kind":"Text","name":"DJ Booth","x":2,"y":23.25,"u":3,"v":24.25,"r":0,"c":"#152944","size":0.5,"angle":0},{"kind":"Text","name":"Skate Rental ","x":20.75,"y":8.25,"u":21.75,"v":9.25,"r":0,"c":"#152944","size":1,"angle":270},{"kind":"Text","name":"Ticket Booth","x":22.25,"y":0.75,"u":23.25,"v":1.75,"r":0,"c":"#152944","size":0.5,"angle":0},{"kind":"Text","name":"Waiting Area","x":28.75,"y":4,"u":29.75,"v":5,"r":0,"c":"#152944","size":1,"angle":0},{"kind":"Text","name":"Concessions","x":10.5,"y":9.75,"u":11.5,"v":10.75,"r":0,"c":"#152944","size":1,"angle":0},{"kind":"Text","name":"Storage","x":21.25,"y":67.25,"u":22.25,"v":68.25,"r":0,"c":"#152944","size":0.5,"angle":0},{"kind":"Booth","name":"Booth 41","x":8.070725266548646,"y":10.746502758495613,"u":10.070725266548646,"v":12.246502758495613,"r":0,"angle":38,"flip":false,"c":"#087961"},{"kind":"Half wall","name":"3 ft wall 42","height":0.9144,"x":15.25,"y":11.5,"u":9.5,"v":7.75,"r":0,"c":"#c85a09"},{"kind":"Booth","name":"Booth 41 copy","x":10.070725266548646,"y":12.246502758495613,"u":12.070725266548646,"v":13.746502758495613,"r":0,"angle":38,"flip":false,"c":"#087961"},{"kind":"Booth","name":"Booth 41 copy copy","x":12.070725266548646,"y":13.746502758495613,"u":14.070725266548646,"v":15.246502758495613,"r":0,"angle":38,"flip":false,"c":"#087961"},{"kind":"Booth","name":"Booth 41 copy copy copy","x":7.820725266548646,"y":14.246502758495613,"u":9.820725266548646,"v":15.746502758495613,"r":0,"angle":38,"flip":false,"c":"#087961"},{"kind":"Booth","name":"Booth 41 copy copy copy copy","x":11.320725266548646,"y":17.24650275849561,"u":13.320725266548646,"v":18.74650275849561,"r":0,"angle":38,"flip":false,"c":"#087961"},{"kind":"Booth","name":"Booth 41 copy copy copy copy copy","x":9.570725266548646,"y":15.746502758495609,"u":11.570725266548646,"v":17.24650275849561,"r":0,"angle":38,"flip":false,"c":"#087961"},{"kind":"Arcade","name":"Arcade 1","x":23.9,"y":21.68,"u":24.6,"v":22.58,"r":0,"angle":90,"c":"#7538b5"},{"kind":"Arcade","name":"Arcade 2","x":23.9,"y":20.799999999999997,"u":24.6,"v":21.700000000000003,"r":0,"angle":0,"c":"#7538b5"},{"kind":"Arcade","name":"Arcade 3","x":0.1499999999999999,"y":19.049999999999997,"u":0.8499999999999996,"v":19.950000000000003,"r":0,"angle":0,"c":"#7538b5"},{"kind":"Arcade","name":"Arcade 4","x":1.65,"y":14.799999999999997,"u":2.35,"v":15.700000000000003,"r":0,"angle":0,"c":"#7538b5"},{"kind":"Arcade","name":"Arcade 5","x":0.15000000000000036,"y":16.799999999999997,"u":0.8499999999999996,"v":17.700000000000003,"r":0,"angle":0,"c":"#7538b5"},{"kind":"Arcade","name":"Arcade 6","x":3.9000000000000004,"y":14.865,"u":4.6,"v":15.765,"r":0,"angle":0,"c":"#7538b5"},{"kind":"Half wall","name":"Rink corner - 3 ft","height":0.9144,"x":14.75,"y":25,"u":20,"v":30.25,"r":0,"c":"#c85a09","bend":0.20710678118654757},{"kind":"Light bar","name":"Ball 1 Ã‚Â· Bar 1","x":10.605,"y":36.5,"u":13.9578,"v":36.5,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":0},{"kind":"Light bar","name":"Ball 1 Ã‚Â· Bar 2","x":10.365,"y":36.91569219381653,"u":12.041400000000001,"v":39.819302167625,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":1},{"kind":"Light bar","name":"Ball 1 Ã‚Â· Bar 3","x":9.885,"y":36.91569219381653,"u":8.2086,"v":39.819302167625,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":2},{"kind":"Light bar","name":"Ball 1 Ã‚Â· Bar 4","x":9.645,"y":36.5,"u":6.292199999999999,"v":36.5,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":3},{"kind":"Light bar","name":"Ball 1 Ã‚Â· Bar 5","x":9.885,"y":36.08430780618347,"u":8.208599999999999,"v":33.180697832375,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":4},{"kind":"Light bar","name":"Ball 1 Ã‚Â· Bar 6","x":10.365,"y":36.08430780618347,"u":12.041400000000001,"v":33.180697832375,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":5},{"kind":"Light bar","name":"Ball 2 Ã‚Â· Bar 1","x":10.605,"y":57.75,"u":13.9578,"v":57.75,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":0},{"kind":"Light bar","name":"Ball 2 Ã‚Â· Bar 2","x":10.365,"y":58.16569219381653,"u":12.041400000000001,"v":61.069302167625,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":1},{"kind":"Light bar","name":"Ball 2 Ã‚Â· Bar 3","x":9.885,"y":58.16569219381653,"u":8.2086,"v":61.069302167625,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":2},{"kind":"Light bar","name":"Ball 2 Ã‚Â· Bar 4","x":9.645,"y":57.75,"u":6.292199999999999,"v":57.75,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":3},{"kind":"Light bar","name":"Ball 2 Ã‚Â· Bar 5","x":9.885,"y":57.33430780618347,"u":8.208599999999999,"v":54.430697832375,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":4},{"kind":"Light bar","name":"Ball 2 Ã‚Â· Bar 6","x":10.365,"y":57.33430780618347,"u":12.041400000000001,"v":54.430697832375,"r":0,"c":"#562799","bulbs":11,"colors":["#ff304b","#ffb42b","#22ed8e","#398aff","#da4aff"],"effect":"Chase","phase":5},{"kind":"Locker row","name":"Locker row 1","x":24.5,"y":59.25,"u":24.5,"v":64.5,"r":0,"c":"#474749","depth":0.4572,"columns":17,"reverse":false},{"kind":"Bench","name":"Bench 1","x":22,"y":58,"u":24.5,"v":58,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Bench","name":"Bench 2","x":24.75,"y":58.5,"u":24.5,"v":32.5,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Bench","name":"Bench 3","x":24.5,"y":53,"u":22,"v":53,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Bench","name":"Bench 4","x":24.5,"y":48,"u":22,"v":48,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Bench","name":"Bench 5","x":24.5,"y":43,"u":22,"v":43,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Locker row","name":"Locker row 2","x":24.5,"y":25,"u":24.5,"v":30.25,"r":0,"c":"#474749","depth":0.4572,"columns":17,"reverse":false},{"kind":"Bench","name":"Bench 6","x":24.25,"y":38,"u":22,"v":38,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Bench","name":"Bench 7","x":24.5,"y":33,"u":22,"v":33,"r":0,"c":"#78432c","depth":0.9144,"columns":1,"reverse":false},{"kind":"Arcade","name":"USA vs USSR Hockey","model":"hockey","x":23.795,"u":24.705,"y":18.03,"v":19.97,"r":0,"angle":0,"c":"#326792"},{"kind":"Arcade","name":"Dollar changer","model":"changer","x":23.98,"u":24.86,"y":22.95,"v":23.69,"r":0,"angle":90,"c":"#ae5117"},{"kind":"Half wall","name":"3 ft wall 78","height":0.9144,"x":5,"y":14.75,"u":5,"v":17.5,"r":0,"c":"#c85a09"},{"kind":"Half wall","name":"3 ft wall 79","height":0.9144,"x":5,"y":19,"u":5,"v":22,"r":0,"c":"#c85a09"},{"kind":"Door","name":"Door 80","x":23,"y":3,"u":24,"v":4,"r":0,"angle":0,"flip":false,"c":"#275ac0"},{"kind":"Half wall","name":"3 ft wall 81","height":0.9144,"x":22,"y":2.75,"u":22,"v":0,"r":0,"c":"#c85a09"},{"kind":"Wall","name":"Full wall 80","height":"full","x":17,"y":10,"u":17,"v":11.5,"r":0,"c":"#263e56"},{"kind":"Door","name":"Door 81","x":10.5,"y":5.75,"u":11.5,"v":6.75,"r":0,"angle":-148,"flip":false,"c":"#275ac0"}]}
 let project=structuredClone(baseline),shapes=project.shapes,sel=-1,mode='Select',drag=null,zoom=1,past=[],future=[],saved=JSON.stringify(project)
 function restore(raw){project=JSON.parse(raw);shapes=project.shapes}
 const current=()=>shapes[sel], state=()=>JSON.stringify(project), wall=s=>['Wall','Half wall'].includes(s.kind)
@@ -117,6 +136,94 @@ function labelSVG(s,i,clean){
  return `<g transform="translate(${s.x} ${s.y}) rotate(${s.angle})" data-i="${i}" style="cursor:move;pointer-events:bounding-box">
  <text text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="${s.size}" font-weight="600" fill="${s.c}" stroke="white" stroke-width="${s.size*.18}" stroke-linejoin="round" paint-order="stroke" xml:space="preserve" pointer-events="none" ${!clean&&i===sel?'text-decoration="underline"':''}>${node.innerHTML}</text></g>`
 }
+const tiers=['advanced','developing'],inks=['#144acf','#ac1984']
+let tier='advanced'
+const course=()=>project.scene?.speedCourse
+const raceFloor=()=>shapes.find(s=>s.kind==='Rink')
+const bound=(v,a,b)=>Math.max(a,Math.min(b,v))
+function defaultCourse(f){
+ const x=(f.x+f.u)/2,w=(f.u-f.x)/2,n=f.y+w,s=f.v-w
+ return {advanced:{x,n,s,r:w-3.5},developing:{x,n,s,r:w-1.75},cutoff:12,
+  cones:[x-w+4.8,x+w-4.8].flatMap(u=>[n,s].map(v=>[u,v]))}
+}
+function validCourse(c,f){
+ if(!c||!f||!Number.isInteger(c.cutoff)||c.cutoff<3||c.cutoff>15)return false
+ const inside=(x,y,m)=>{
+  const r=Math.min(f.r,(f.u-f.x)/2,(f.v-f.y)/2)
+  const dx=Math.abs(x-(f.x+f.u)/2)-(f.u-f.x)/2+r,dy=Math.abs(y-(f.y+f.v)/2)-(f.v-f.y)/2+r
+  return Math.hypot(Math.max(dx,0),Math.max(dy,0))+Math.min(Math.max(dx,dy),0)<=r-m+.00001
+ }
+ return tiers.every(k=>{
+  if(!c[k])return false
+  const {x,n,s,r}=c[k]
+  return [x,n,s,r].every(Number.isFinite)&&r>=2&&s-n>=2&&inside(x,n,r+.6)&&inside(x,s,r+.6)
+ })&&Array.isArray(c.cones)&&c.cones.length===4&&c.cones.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&inside(...p,.25))
+}
+function resetCourse(){
+ const f=raceFloor(),c=f&&defaultCourse(f)
+ if(!validCourse(c,f))return alert('Draw a full-size rink first.')
+ change(()=>{project.scene??=structuredClone(baseline.scene);project.scene.speedCourse=c})
+}
+for(const k of tiers)$(k).onclick=()=>{tier=k;render()}
+$('resetLines').onclick=$('addLines').onclick=resetCourse
+$('clearLines').onclick=()=>change(()=>delete project.scene.speedCourse)
+$('swapLines').onclick=()=>change(()=>{const c=course();[c.advanced,c.developing]=[c.developing,c.advanced]})
+$('cutoff').onchange=e=>change(()=>{course().cutoff=bound(Math.round(+e.target.value),3,15)})
+function courseSVG(c,editing){
+ let svg='',controls=''
+ const size=6*74/B.clientHeight
+ for(const [i,key] of tiers.entries()){
+  const {x,n,s,r}=c[key],mid=(n+s)/2,color=inks[i]
+  const path=`M${x+r} ${s} V${n} a${r} ${r} 0 0 0 ${-2*r} 0 V${s} a${r} ${r} 0 0 0 ${2*r} 0 Z`
+  svg+=`<path d="${path}" fill="none" stroke="${color}" stroke-width="${editing&&key===tier?.26:.16}" pointer-events="none"/>`
+  if(editing){
+   svg+=`<circle r=".36" fill="${color}" stroke="white" stroke-width=".1" pointer-events="none"><animateMotion path="${path}" dur="${(2*(s-n)+2*Math.PI*r)/(i?5.5:8)}s" repeatCount="indefinite"/></circle>`
+   if(tier===key){
+    for(const [id,u,v] of [['left',x-r,mid],['right',x+r,mid],['top',x,n-r],['bottom',x,s+r],['move',x,mid]]){
+     controls+=`<g transform="translate(${u} ${v})" data-race="${id}" style="cursor:${id==='move'?'move':u===x?'ns-resize':'ew-resize'}"><circle r="${size}" stroke="${color}" stroke-width=".16" fill="white"/>${id==='move'?'<path d="M-.32 0H.32 M0 -.32V.32" stroke="'+color+'" stroke-width=".13" pointer-events="none"/>':''}</g>`
+    }
+   }
+  }
+ }
+ return svg+controls
+}
+function coneSVG(cones,editing,clean){
+ // Keep the marker legible at Fit zoom without changing its plan coordinates.
+ const size=clean?1:Math.max(.65,Math.min(2.5,15*74/B.clientHeight))
+ return cones.map(([u,v],i)=>`<g data-cone="${i}" transform="translate(${u} ${v}) scale(${size})" ${editing?'data-race="'+i+'" style="cursor:move"':'pointer-events="none"'}>
+ <title>Speed Skate cone ${i+1}</title>
+ <rect x="-.51" y="-.51" width="1.02" height="1.02" rx=".15" fill="#ff6200" stroke="white" stroke-width=".14"/>
+ <rect x="-.51" y="-.51" width="1.02" height="1.02" rx=".15" fill="none" stroke="#892b00" stroke-width=".06"/>
+ <circle r=".38" fill="white" stroke="#bc3800" stroke-width=".06"/><circle r=".23" fill="#ff6200"/>
+ </g>`).join('')
+}
+function racePanel(){
+ const editing=mode==='Speed lines',c=course()
+ $('racePanel').hidden=!editing
+ if(!editing)return
+ $('empty').hidden=true
+ $('raceControls').hidden=!c;$('addLines').hidden=!!c
+ if(!c)return
+ $('cutoff').value=c.cutoff
+ for(const k of tiers)$(k).classList.toggle('active',k===tier)
+ const {x,r,n,s}=c[tier]
+ $('raceStats').textContent=`${(2*r).toFixed(2)} m wide · ${(s-n).toFixed(2)} m straights · ${(2*(s-n)+2*Math.PI*r).toFixed(1)} m lap`
+ const [a,b]=tiers.map(k=>c[k]).sort((a,b)=>a.r-b.r)
+ const clearance=(u,v,t)=>t.r-Math.hypot(u-t.x,v-bound(v,t.n,t.s))
+ $('raceWarning').textContent=!validCourse(c,raceFloor())?'Rink changed. Reset lines to fit.':
+  Math.min(clearance(a.x,a.n,b),clearance(a.x,a.s,b))<a.r+.85?'Lines cross or are close together.':
+  c.cones.some(([u,v])=>clearance(u,v,a)<.5)?'A cone is near or outside the inner line.':''
+ $('hint').textContent='Speed Skate · Blue is Advanced · Pink is Developing · Orange cones move independently'
+}
+function dragCourse(a,b){
+ const {id,x,y,original}=drag,c=structuredClone(original),t=c[tier],dx=a-x,dy=b-y
+ if(id==='move'){t.x+=dx;t.n+=dy;t.s+=dy}
+ else if(id==='left'||id==='right'){t.x+=dx/2;t.r+=(id==='left'?-dx:dx)/2}
+ else if(id==='top')t.n+=dy
+ else if(id==='bottom')t.s+=dy
+ else c.cones[+id]=[a,b]
+ if(validCourse(c,raceFloor())){project.scene.speedCourse=c;B.innerHTML=draw();racePanel()}
+}
 function draw(clean=false){
 let d='M0 0H32V16H25V70H0Z'
 let html='<defs>'+[1,5].map(n=>`<pattern id="p${n}" width="${n}" height="${n}" patternUnits="userSpaceOnUse"><path d="M0 ${n}V0H${n}" fill="none" stroke="${n===1?'#dce4ef':'#a8bdd5'}" stroke-width=".12"/></pattern>`).join('')+'</defs><path d="'+d+'" fill="white"/>'
@@ -168,6 +275,11 @@ if(!clean&&current()&&fixture(current().kind)){
  html+=symbol(current(),sel,true)
 }
 if(!clean&&current()&&current().kind!=='Text'&&!fixture(current().kind))handles(current()).forEach(([x,y],i)=>html+=`<circle data-h="${i}" cx="${x}" cy="${y}" r="${5.5*74/B.clientHeight}" stroke="#1357da" stroke-width=".14" fill="${wall(current())&&i===2?'#ffbf34':'white'}" style="cursor:crosshair"/>`)
+if(floor){
+ const editing=!clean&&mode==='Speed lines'&&!!course()
+ if(course())html+=courseSVG(course(),editing)
+ if(course()||floor.u-floor.x>9.6)html+=coneSVG((course()||defaultCourse(floor)).cones,editing,clean)
+}
 return html}
 function render(){
 B.innerHTML=draw();B.style.cursor=mode==='Select'?'default':'crosshair'
@@ -206,11 +318,17 @@ $('layers').replaceChildren()
 shapes.forEach((a,i)=>{let b=document.createElement('button'),dot=document.createElement('i');dot.style.background=a.c;b.append(dot,a.kind==='Text'?'T · '+a.name:a.name);b.classList.toggle('active',i===sel);b.onclick=()=>{sel=i;mode='Select';render()};$('layers').prepend(b)})
 $('undo').disabled=!past.length;$('redo').disabled=!future.length;$('up').disabled=!s||sel===shapes.length-1;$('down').disabled=sel<1
 $('hint').textContent=run({kind:mode})?'Drag along the center of the row. Use Flip front to change its facing direction.':run(current())?'Drag an endpoint to resize or drag the center to move.':mode==='Light bar'?'Drag from the first bulb toward the end of the bar.':bar(current())?'Drag either endpoint or set the length in feet. Use + to zoom in.':mode==='Text'?'Click where you want the center of the label, then type.':current()?.kind==='Text'?'Edit the text on the right. Drag the label to move it.':mode==='Select'?'Drag a shape to move it or a white handle to resize. Select overlapping shapes in Layers.':mode==='Arcade'?'Click to place an upright arcade game. The gold edge faces the player.':fixture(mode)?'Click to place a '+mode.toLowerCase()+(mode==='Door'?' at its hinge.':'.'):'Drag to draw a '+mode.toLowerCase()+'. You can adjust it afterward.'
+racePanel()
 }
 function point(e){let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(B.getScreenCTM().inverse()),f=n=>$('snap').checked?Math.round(n*4)/4:Math.round(n*100)/100;return [f(p.x),f(p.y)]}
 B.onpointerdown=e=>{
 if(e.button||drag)return
 let [x,y]=point(e),{i,h}=(e.target.closest('[data-i]')||e.target).dataset,before=state(),action='move'
+if(mode==='Speed lines'){
+ const id=e.target.closest('[data-race]')?.dataset.race
+ if(id!=null){drag={action:'race',id,x,y,before,original:course()};B.setPointerCapture(e.pointerId)}
+ return
+}
 if(h==='2'&&wall(current()))action='bend'
 else if(h!=null){action='size';[x,y]=handles(current())[line(current())?1-Number(h):(Number(h)+2)%4]}
 else if(mode!=='Select'){
@@ -245,6 +363,7 @@ drag={x,y,before,action,s:{...current()}};B.setPointerCapture(e.pointerId);rende
 B.onpointermove=e=>{
 if(!drag)return
 let [a,b]=point(e),{x,y,s,action}=drag,t=current()
+if(action==='race')return dragCourse(a,b)
 if(action==='move')Object.assign(t,{x:s.x+a-x,y:s.y+b-y,u:s.u+a-x,v:s.v+b-y})
 else if(action==='bend'){
  const dx=s.u-s.x,dy=s.v-s.y
@@ -257,11 +376,19 @@ if(t.kind==='Locker row'&&action!=='move')t.columns=Math.min(200,Math.max(1,Math
 B.innerHTML=draw()
 $('hint').textContent=action==='bend'?Math.round(720*Math.atan(2*Math.abs(t.bend))/Math.PI)+'° curve':t.kind==='Text'?'Move label':(bar(t)||run(t))?(Math.hypot(t.u-t.x,t.v-t.y)/.3048).toFixed(2)+' ft':wall(t)?Math.hypot(t.u-t.x,t.v-t.y).toFixed(2)+' m':(t.u-t.x).toFixed(2)+' × '+(t.v-t.y).toFixed(2)+' m'}
 B.onpointerup=()=>{if(!drag)return;let t=current()
+if(drag.action==='race'){record(drag.before);drag=null;render();return}
 if(line(t)?t.x===t.u&&t.y===t.v:t.x===t.u||t.y===t.v){cancelDrag();return}
 record(drag.before);drag=null;mode='Select';render()}
 function cancelDrag(){if(drag)restore(drag.before);drag=null;sel=-1;render()}
 B.onpointercancel=cancelDrag
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;sel=-1;render()})
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+ mode=b.dataset.mode;sel=-1;render()
+ if(mode==='Speed lines'){
+  if(!course())resetCourse()
+  $('racePanel').parentElement.scrollTop=0
+  A.scrollTop=A.scrollHeight
+ }
+})
 $('undo').onclick=()=>historyStep(past,future);$('redo').onclick=()=>historyStep(future,past)
 $('grid').onchange=render
 for(let id of ['plus','minus','fit'])$(id).onclick=()=>{zoom=id==='fit'?1:Math.min(6,Math.max(1,zoom*(id==='plus'?1.4:1/1.4)));resize()}
@@ -308,19 +435,39 @@ $('preview').onclick=()=>{
  if(!shapes.some(s=>s.kind==='Rink'))return alert('Draw a rink first.')
  const data=state().replaceAll('<','\\u003c')
  const template=new TextDecoder().decode(Uint8Array.from(atob(previewSource),ch=>ch.charCodeAt(0)))
- const html=template.replace('/*PLAN*/',()=>data)
+ const html=template.replace('/*PLAN*/',()=>data).replace('jump(location.hash==="#benches"?6:0)',()=>course()?`
+ jump(3)
+ {
+ const track=settings.speedCourse
+ for(const [u,v] of track.cones){
+  const marker=new T.Mesh(new T.ConeGeometry(.16,.4,20),new T.MeshBasicMaterial({color:0xff7200}))
+  marker.position.set(u,.2-D,v);scene.add(marker)
+ }
+ for(const key of ['advanced','developing']){
+  const {x,n,s,r}=track[key],points=[]
+  for(const side of [1,-1])for(let i=0;i<=80;i++){
+   const a=i*pi/80
+   points.push(new T.Vector3(x+side*r*cos(a),.025-D,(side>0?n:s)-side*r*sin(a)))
+  }
+  scene.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color:key==='advanced'?0x428aff:0xff4cd2})))
+ }
+ }`:'jump(location.hash==="#benches"?6:0)')
  const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
  const tab=window.open(url+'#benches','_blank')
  if(!tab)alert('Allow pop-ups for the planner to open your preview.')
  setTimeout(()=>URL.revokeObjectURL(url),120000)
 }
 function download(blob,ext){let link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='The Loop - Edited Rink.'+ext;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
-$('save').onclick=()=>{saved=state();download(new Blob([saved],{type:'application/json'}),'json')}
+$('save').onclick=()=>{
+ if(course()&&!validCourse(course(),raceFloor()))return alert('Reset the speed lines to fit the changed rink before saving.')
+ saved=state();download(new Blob([saved],{type:'application/json'}),'json')
+}
 $('openBtn').onclick=()=>$('file').click()
 $('file').onchange=async e=>{try{let doc=JSON.parse(await e.target.files[0].text())
 if(Array.isArray(doc))doc={format:'The Loop',version:2,scene:structuredClone(baseline.scene),shapes:doc}
 let list=doc.shapes
 if(!Array.isArray(list)||!list.every(s=>['Bench','Locker row','Light bar','Text','Door','Arcade','Booth','Half wall','Wall','Rectangle','Rink','Oval'].includes(s.kind)&&(!run(s)||(Number.isFinite(s.depth)&&s.depth>0&&s.depth<=1.22&&Number.isInteger(s.columns)&&s.columns>=1&&s.columns<=200))&&(!bar(s)||(Number.isInteger(s.bulbs)&&s.bulbs>0&&s.bulbs<=100&&Array.isArray(s.colors)&&s.colors.length===5&&s.colors.every(c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c))&&['Steady','Chase','Pulse'].includes(s.effect)&&Number.isFinite(s.phase)))&&(s.bend===undefined||Number.isFinite(s.bend)&&Math.abs(s.bend)<=.5)&&(s.kind!=='Text'||(Number.isFinite(s.angle)&&Number.isFinite(s.size)&&s.size>0))&&(!fixture(s.kind)||(Number.isFinite(s.angle)&&s.u>s.x&&s.v>s.y))&&typeof s.name==='string'&&typeof s.c==='string'&&/^#[a-f0-9]{6}$/i.test(s.c)&&[s.x,s.y,s.u,s.v,s.r].every(Number.isFinite)))throw Error()
+if(doc.scene?.speedCourse&&!validCourse(doc.scene.speedCourse,list.find(s=>s.kind==='Rink')))throw Error()
 for(let obj of list)if(wall(obj))obj.height=obj.kind==='Wall'?'full':0.9144
 change(()=>{project=doc;shapes=list;sel=-1;mode='Select'});saved=state()}catch{alert('Choose a JSON file saved by this planner.')}e.target.value=''}
 $('png').onclick=()=>{let img=new Image();img.onload=()=>{let canvas=document.createElement('canvas');canvas.width=1440;canvas.height=2960;let ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,1440,2960);ctx.drawImage(img,0,0);canvas.toBlob(blob=>download(blob,'png'))}

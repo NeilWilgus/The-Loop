@@ -4,9 +4,9 @@ const demo=(()=>{
  button.title='Watch your skater explore and spend their in-game cash at the snack bar'
  button.setAttribute('aria-pressed','false')
  document.querySelector('#bar').prepend(button)
- const food=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshBasicMaterial({color:0xffcb59}))
+ const food=new T.Group()
  let actor=null,steps=[],path=[],step,elapsed,phase,time,lane,caption,following,onBreak=false
- let gaze=0,interest,lookUntil,lookAgain
+ let gaze=0,interest,lookUntil,lookAgain,entryView=false
  const counter={x:snackView[0],z:snackView[1]}
  function visibleAngle(target){
   const dx=target.x-x,dz=target.z-z,d=Math.hypot(dx,dz)
@@ -17,6 +17,19 @@ const demo=(()=>{
   return angle
  }
  function lookAround(dt,walking){
+  if(step.look){
+   const [u,h,v]=step.look,dx=u-x,dz=v-z
+   const delta=Math.atan2(-dx,-dz)-yaw
+   const focus=T.MathUtils.clamp(Math.atan2(sin(delta),cos(delta)),-1.88,1.88)
+   gaze+=(focus-gaze)*(1-Math.exp(-dt*3.7))
+   pitch+=(Math.atan2(h-actor.height*.86,Math.hypot(dx,dz))-pitch)*(1-Math.exp(-dt*5))
+   // Share a wide look between the shoulders and neck.
+   actor.group.rotation.y+=gaze*.44
+   actor.glance(gaze*.56,pitch*.7)
+   interest=null;lookAgain=time+1
+   return
+  }
+  if(step.forward){interest=null;lookAgain=time+1}
   if(!walking||time>=lookUntil)interest=null
   if(walking&&!interest&&time>=lookAgain){
    const nearby=friends.skaters().filter(g=>g.visible&&Math.hypot(g.position.x-x,g.position.z-z)<9)
@@ -106,22 +119,34 @@ const demo=(()=>{
   actor.bubble.visible=false
   document.body.classList.add('demo')
   button.textContent='Free Roam · T';button.setAttribute('aria-pressed','true')
-  time=phase=gaze=lookAgain=lookUntil=0;step=null;steps=[];interest=null;onBreak=false
+  time=phase=gaze=lookAgain=lookUntil=0;step=null;steps=[];interest=null;onBreak=entryView=false
+  const arrival=needsPass()||wallet.buzz!=null
   if(wallet.pass&&ticketDesk&&(x>25||x>22&&z<2.92)){
    wallet.checkIn=true
    showAdmission()
   }
-  if(needsPass())steps.push(walk(24.18,1.59,'Going to Kim'),wait('Handing over the free pass',1,1.53,'pass'))
+  if(needsPass())steps.push(walk(ticketDesk.X+.68,ticketDesk.Z,'Going to Kim'),
+   {...wait('At the ticket window',.95,pi/2),look:[ticketDesk.X-1,1.49,ticketDesk.Z-.256]},
+   wait('Handing over the free pass',1,pi/2,'pass'))
   if(needsPass()||wallet.buzz!=null){
    const {x:doorX,z:doorZ}=rentalDoor
-   steps.push(wait('Waiting for Kim to buzz you in',0,pi,'buzz'),
+   steps.push(wait('Waiting for Kim to buzz you in',0,pi/2,'buzz'),
     walk(doorX,doorZ-.55,'Kim buzzed you in'),walk(doorX,doorZ+1.4,'Entering Skate Rental'))
   }else if(x>25||x>22&&z<3)steps.push(walk(27,10,'Entering the rink'),wait('Opening the doors',1.7,pi/2,'doors'),walk(23.5,10,'Entering the rink'))
-  if(needsRental())steps.push(walk(23.25,8.19,'Skate rental'),wait('Picking up rentals',1.2,pi/2,'rent'))
+  const tour=needsLocker()&&(arrival||wallet.checkIn||needsRental())&&z<9&&x>22
+  if(tour){
+   const display=[22.08,1.09,8.5]
+   steps.push(
+    {...walk(23.48,6.55,'Looking at the rental shelves'),look:[20.4,1.25,6.8]},
+    {...walk(23.25,8.19,'Skate rental'),look:display},
+    {...wait(needsRental()?'Picking up rentals':'Checking out the speed skates',2.15,1.8,needsRental()?'rent':'display'),look:display},
+    {...walk(23.26,13.92,'Passing Skate Rental'),forward:true},
+    {...walk(22.55,17.35,'Looking over at concessions'),look:[10.92,1.65,9.58]},
+    {...walk(22.25,21.4,'Checking out the arcade'),look:[24.25,1.34,21.9]},
+    {...walk(22.55,24.2,'Heading to the benches'),forward:true})
+  }else if(needsRental())steps.push(walk(23.25,8.19,'Skate rental'),wait('Picking up rentals',1.2,pi/2,'rent'))
   if(needsLocker()){
-   const slot=lockers.nearest()
-   if(!slot){stop();alert('No free lockers available.');return}
-   steps.push(walk(slot.x,slot.z,'Walking to the lockers'),wait('Changing into skates',0,-slot.a,'locker'))
+   steps.push({action:'bench',label:'Finding a bench'})
   }
   caption='Starting Automatic Mode'
  }
@@ -143,6 +168,13 @@ const demo=(()=>{
   food.removeFromParent()
   if(!steps.length)outing()
   step=steps.shift();elapsed=0;caption=step.label
+  if(step.action==='bench'){
+   const choice=lockers.chooseBench()
+   if(!choice)return fail()
+   steps.unshift({...wait('Changing into skates',0,choice.bench.facing,'locker'),choice})
+   step={...walk(choice.bench.x,choice.bench.z,'Walking to the bench'),forward:true}
+   caption=step.label
+  }
   path=step.approach??(step.x===undefined?[]:route(step))
   if(!path)return fail()
   if(step.action==='hockey'){
@@ -150,7 +182,7 @@ const demo=(()=>{
    if(!hockey.start())fail()
   }
   if(step.action==='pass'&&!givePass())fail()
-  if((step.action==='rent'||step.action==='locker')&&!lockers.use())fail()
+  if((step.action==='rent'||step.action==='locker')&&!lockers.use(step.choice))fail()
  }
  function order(){
   if(!inServiceArea())return fail()
@@ -166,8 +198,13 @@ const demo=(()=>{
   }))return
   step.duration=Infinity
   caption='Waiting for '+snackMenu[item][0].toLowerCase()
-  food.scale.set(...[[.068,.085,.015],[.032,.096,.03],[.032,.035,.006]][item])
-  food.material.color.set([0xff9c36,0xc66737,0xffcb59][item])
+  food.clear()
+  if(item===0)food.add(friends.snacks[1].clone())
+  else{
+   const bite=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshBasicMaterial({color:item===1?0xc66737:0xffcb59}))
+   bite.scale.set(...(item===1?[.032,.096,.03]:[.032,.035,.006]))
+   food.add(bite)
+  }
  }
  function recall(){
   if(!onBreak)return
@@ -210,7 +247,7 @@ const demo=(()=>{
    if(done)onBreak=true
   }else if(path.length){
    const p=path[0],dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz)
-   speed=level(x,z)<0?3.65:1.82
+   speed=level(x,z)<0?3.65*skateSpeedScale:1.82
    const fraction=d?Math.min(1,speed*dt/d):1
    if(d)heading=Math.atan2(-dx,-dz)
    if(!free(x+dx*fraction,z+dz*fraction))return fail()
@@ -228,8 +265,13 @@ const demo=(()=>{
    done=step.action==='buzz'?wallet.buzz===0&&rentalDoor.travel===1:elapsed>=step.duration
    if(step.action==='watch'&&(!slowSong()||friends.slow.hasMatch(actor.profile.name)))done=true
   }
-  if(heading!==undefined)yaw+=Math.atan2(sin(heading-yaw),cos(heading-yaw))*(1-Math.exp(-dt*7))
-  pitch+=((step.action==='dj'?-.43:step.label.includes('shirts')?.3:-.12)-pitch)*(1-Math.exp(-dt*5))
+  if(heading!==undefined){
+   const turn=Math.atan2(sin(heading-yaw),cos(heading-yaw))*(1-Math.exp(-dt*7))
+   yaw+=turn
+   // Keep the view steady as the shoulders catch up with a glance.
+   if(entryView&&(step.look||step.forward))gaze-=turn
+  }
+  if(!step.look)pitch+=((step.action==='dj'?-.43:step.label.includes('shirts')?.3:-.12)-pitch)*(1-Math.exp(-dt*5))
   const skating=step.action==='lap'
   if(!skating){
    const walking=level(x,z)>=0
@@ -239,8 +281,13 @@ const demo=(()=>{
   }
   actor.group.position.set(x,level(x,z),z)
   actor.group.rotation.y=skating?lane.yaw:yaw+pi
+  if(step.action==='pass'){
+   const palm=new T.Vector3(ticketDesk.X+.43-.29*T.MathUtils.smoothstep(elapsed,0,.61),1.09,ticketDesk.Z)
+   actor.linkHand(-1,palm)
+  }
   lookAround(dt,speed>0&&level(x,z)>=0)
-  following=!!food.parent||time%18<10
+  entryView=!!(step.look||step.forward)
+  following=!entryView&&(!!food.parent||time%18<10)
   if(done){
    if(skating)jamOrbit.reset()
    if(step.action==='break')takeBreak()
@@ -269,6 +316,7 @@ const demo=(()=>{
   }else{
    cam.position.y=level(x,z)+actor.height*.86-(step?.action==='lap'?.14*lane.boost+.65*(lane.fall||0):0)
    cam.rotation.y=yaw+gaze
+   if(entryView)cam.rotation.x=pitch
   }
  }
  button.onclick=()=>{button.blur();if(actor)stop();else start()}

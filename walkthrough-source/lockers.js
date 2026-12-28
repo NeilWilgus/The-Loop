@@ -47,7 +47,7 @@ function makeStreetGear(body,data,bones){
   target.push(index,original.getX(i+1),original.getX(i+2))
  }
  const barefoot=new T.Uint16BufferAttribute(street,1)
- const pair=new T.Group(),shoes=[],socks=[]
+ const pair=new T.Group(),shoes=[],socks=[],boots=[]
  pair.name='Carried skates';body.add(pair)
  const colors=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
  for(const [i,indices] of feet.entries()){
@@ -56,7 +56,7 @@ function makeStreetGear(body,data,bones){
   geo.setAttribute('color',geometry.attributes.cloth)
   geo.setIndex(indices)
   const boot=new T.Mesh(geo,colors)
-  pair.add(boot)
+  pair.add(boot);boots.push(boot)
   const top=new T.Vector3(-.095,0,.42),base=new T.Vector3(data.rest[data.feet[i][0]][0],0,.19)
   const strap=gearPart(pair,new T.CylinderGeometry(.005,.005,top.distanceTo(base),6),0xe4d9bf,0,0,0)
   strap.position.lerpVectors(base,top,.5)
@@ -74,28 +74,62 @@ function makeStreetGear(body,data,bones){
   for(const shoe of shoes)shoe.visible=false
   for(const sock of socks)sock.visible=false
  }
- function dress(carry,stow=0,lace=0){
+ function dress(carry){
   geometry.setIndex(barefoot)
   for(const [i,shoe] of shoes.entries()){
    const index=data.feet[i][0],matrix=bones[index]
-   shoe.visible=stow<1
+   shoe.visible=true
    shoe.position.set(data.rest[index][0],0,0).applyMatrix4(matrix)
    shoe.quaternion.setFromRotationMatrix(matrix)
-   shoe.scale.setScalar(1-stow)
-   socks[i].visible=stow>0
+   socks[i].visible=false
    socks[i].position.copy(shoe.position)
    socks[i].quaternion.copy(shoe.quaternion)
+   boots[i].position.set(0,0,0)
   }
   pair.visible=carry
   pair.position.set(.277,0,.664).applyMatrix4(bones[data.hand])
   pair.position.x+=.095
   pair.position.z-=.42
-  pair.position.lerp(new T.Vector3(.36,-.34,0),T.MathUtils.smoothstep(lace,0,.55))
-  pair.position.lerp(new T.Vector3(0,-.33,0),T.MathUtils.smoothstep(lace,.55,1))
-  for(const strap of pair.children)if(strap.geometry.type==='CylinderGeometry')strap.visible=lace<.4
+  for(const strap of pair.children)strap.visible=true
+ }
+ function changeFeet(actor,t,ground){
+  dress(true)
+  const ease=(a,b)=>T.MathUtils.smoothstep(t,a,b)
+  const down=ease(.4,1.25)
+  pair.position.multiplyScalar(1-down)
+  for(const strap of pair.children)if(!boots.includes(strap))strap.visible=down<.55
+  for(const [i,shoe] of shoes.entries()){
+   const center=data.rest[data.feet[i][0]][0],side=Math.sign(center)
+   const remove=1.45+i*1.25,fit=4+i*2
+   const off=ease(remove,remove+.8),on=ease(fit,fit+.85)
+   const foot=socks[i].position
+   socks[i].visible=off>.08&&on<.89
+   shoe.position.lerp(new T.Vector3(side*.37,-.18,ground),off)
+   shoe.position.y-=.14*sin(pi*off)
+   shoe.position.z+=.095*sin(pi*off)
+   shoe.quaternion.slerp(new T.Quaternion(),off)
+   const boot=boots[i].position
+   boot.set(side*.35-center,-.58,ground).multiplyScalar(down)
+   boot.lerp(foot,on);boot.x-=center*on
+   boot.z+=.13*sin(pi*on)
+   // Follow the heel out, guide the boot on, then cinch the laces twice.
+   const pull=ease(remove-.32,remove)-ease(remove+.74,remove+1)
+   const reach=ease(fit-.38,fit)-ease(fit+1.59,fit+1.91)
+   if(!pull&&!reach)continue
+   const tension=sin(pi*2*ease(fit+.85,fit+1.64))**2
+   for(const hand of [-1,1]){
+    const palm=new T.Vector3(hand*.277,0,.665).applyMatrix4(bones[hand<0?6:9])
+    const goal=pull?shoe.position.clone():boot.clone()
+    if(!pull)goal.x+=center
+    goal.x+=hand*(.045+.09*tension)
+    goal.y-=.04
+    goal.z+=pull?.105:.17+.105*tension
+    actor.linkHand(hand,body.localToWorld(palm.lerp(goal,pull||reach)))
+   }
+  }
  }
  wearSkates()
- return {dress,wearSkates}
+ return {dress,wearSkates,changeFeet}
 }
 
 const lockers=(()=>{
@@ -108,7 +142,7 @@ const lockers=(()=>{
  gearPart(key,new T.BoxGeometry(.015,.085,.012),0xffcd56,0,-.064,0)
  gearPart(key,new T.BoxGeometry(.03,.015,.012),0xffcd56,.011,-.1,0)
  let slot=null,time=0,actor=null,phase=0,lastX,lastZ
- let follow
+ let follow,bodyYaw
  const cameraButton=document.createElement('button')
  cameraButton.title='Switch between first-person and follow cameras'
  document.querySelector('#bar').prepend(cameraButton)
@@ -145,31 +179,44 @@ const lockers=(()=>{
   }
   return best
  }
- function use(){
+ function chooseBench(){
+  let choice,shortest=Infinity
+  for(const s of lockerSlots){
+   if(s.taken)continue
+   const b=benchFor(s)
+   if(!b)continue
+   const distance=Math.hypot(x-b.x,z-b.z)+b.distance
+   if(distance<shortest){choice={slot:s,bench:b};shortest=distance}
+  }
+  return choice
+ }
+ function use(choice){
   if(!needsLocker()||needsPass()||seat||slot)return false
   if(needsRental()){
    if(!nearRental())return false
    wallet.carrying=true;welcomeUntil=0
    return true
   }
-  const s=nearby()
-  if(!s||wallet.cents<25)return false
-  bench=benchFor(s)
+  const s=choice?.slot??nearby()
+  if(!s||s.taken||wallet.cents<25)return false
+  bench=choice?.bench??benchFor(s)
   if(!bench){alert('No clear path to a bench. Try another locker.');return true}
   bench.seat.reserved=true
   const walkTime=Math.max(.55,bench.distance/1.9)
-  arrive=1.5+walkTime;depart=arrive+4.7;back=depart+walkTime
+  arrive=choice?0:walkTime;depart=arrive+10;back=depart+walkTime
   slot=s;time=0
   keys.clear();dragging=false;glideX=glideZ=0;detailZoom(1)
   document.body.classList.add('changing')
   slot.root.add(coin,key)
-  x=slot.x;z=slot.z;yaw=-slot.a;pitch=-.15
+  if(!choice){x=slot.x;z=slot.z;yaw=-slot.a}
+  pitch=-.15
   return true
  }
  function hint(){
-  if(slot)return time<1.5?'Inserting a quarter':time<arrive?'Walking to the bench':
-   time<arrive+2.1?'Taking off shoes':time<depart?'Putting on skates':
-   time<back?'Returning to locker '+slot.number:time<back+1.5?'Storing shoes in locker '+slot.number:'Pocketing locker key #'+slot.number
+  if(slot)return time<arrive?'Walking to the bench':time<arrive+1.2?'Sitting down':
+   time<arrive+3.7?'Taking off shoes':time<arrive+8?'Putting on skates':time<depart?'Picking up shoes':
+   time<back?'Returning to locker '+slot.number:time<back+.85?'Inserting a quarter':
+   time<back+2.5?'Storing shoes in locker '+slot.number:'Pocketing locker key #'+slot.number
   if(!needsLocker()||needsPass()||seat)return ''
   if(needsRental())return nearRental()?'E · Pick up rental skates':'Pick up your skates at Skate Rental, across from the lobby doors'
   const s=nearby()
@@ -182,6 +229,7 @@ const lockers=(()=>{
   actor.streetGear().wearSkates()
   if(!demo.active&&!friends.jamming&&!friends.slow.joined&&!limbo.joined&&actor.profile===desk.skater())actor.group.visible=false
   actor=null
+  bodyYaw=undefined
  }
  function update(dt){
   cameraButton.hidden=demo.active||friends.jamming||friends.slow.joined
@@ -189,7 +237,9 @@ const lockers=(()=>{
   if(cameraButton.textContent!==action)cameraButton.textContent=action
   const status=!wallet||slot?'':wallet.key?'Key #'+wallet.key:needsRental()?'Street shoes':needsLocker()?'Shoes · Carrying skates':''
   if(label.textContent!==status)label.textContent=status
-  const manualFollow=wallet&&following()&&!demo.active&&!friends.jamming&&!friends.slow.joined&&!limbo.joined
+  // The mirror needs the same dressed, animated player even in first person.
+  const inRoom=restrooms.inside(x,z)
+  const manualFollow=wallet&&(following()||inRoom)&&!demo.active&&!friends.jamming&&!friends.slow.joined&&!limbo.joined
   if(actor&&(actor.profile!==desk.skater()||!needsLocker()&&!manualFollow))release()
   if((!needsLocker()&&!manualFollow)||desk.visible())return
   if(!actor){
@@ -205,7 +255,16 @@ const lockers=(()=>{
   bubble.visible=false
   if(!demo.active||slot){
    group.position.set(x,level(x,z),z);group.rotation.y=yaw+pi
-   pose(phase,travel>.0001?1:0,0,dt,0,{walking:onFoot})
+   const motion=!slot&&!onFoot&&!tricks.active&&level(x,z)===-D?skating.state:null
+   actor.skatePose(motion?.phase??phase,travel>.0001?1:0,dt,onFoot,glideX*dt,glideZ*dt,0,motion)
+   if(inRoom&&!following()){
+    // Let the head lead the shoulders. Use the shortest angle across the yaw wrap.
+    const delta=yaw-(bodyYaw??yaw)
+    const glance=T.MathUtils.clamp(Math.atan2(sin(delta),cos(delta)),-.78,.78)*Math.exp(-dt*(travel>.0001?9:2.8))
+    bodyYaw=yaw-glance
+    group.rotation.y=bodyYaw+pi
+    actor.glance(glance,T.MathUtils.clamp(pitch,-.48,.42))
+   }else bodyYaw=undefined
   }
   const gear=actor.streetGear()
   if(!slot){
@@ -216,49 +275,82 @@ const lockers=(()=>{
   const previous=time
   time+=dt
   const ease=(a,b)=>T.MathUtils.smoothstep(time,a,b)
-  if(previous<.85&&time>=.85){
+  if(previous<back+.85&&time>=back+.85){
+   ambience.play('unlock',slot.x,slot.z)
    wallet.cents-=25
    document.querySelector('#balance').textContent=priceText(wallet.cents)
   }
   const t=time-arrive
-  const sitting=ease(arrive,arrive+.8)-ease(depart-.8,depart)
-  const lean=ease(arrive+.8,arrive+1.35)-ease(arrive+1.65,arrive+2.1)
-   +ease(arrive+2.1,arrive+2.7)-ease(arrive+3.45,arrive+3.9)
-  const progress=clamp01((time-1.5)/(arrive-1.5))-clamp01((time-depart)/(back-depart))
+  const sitting=ease(arrive+.32,arrive+1.15)-ease(depart-.92,depart)
+  const pulse=(a,b,c,d)=>ease(arrive+a,arrive+b)-ease(arrive+c,arrive+d)
+  const lean=pulse(1.15,1.43,2.16,2.49)+pulse(2.49,2.7,3.43,3.77)
+   +pulse(3.77,4.04,5.62,5.92)+pulse(5.92,6.06,7.62,7.99)+pulse(7.99,8.34,8.85,9.08)
+  const progress=(arrive?clamp01(time/arrive):1)-clamp01((time-depart)/(back-depart))
   x=T.MathUtils.lerp(slot.x,bench.x,progress);z=T.MathUtils.lerp(slot.z,bench.z,progress)
   changingLight.value.set(x,z,1-house.value)
-  const walking=time>1.5&&time<arrive,returning=time>depart&&time<back
+  const walking=time<arrive,returning=time>depart&&time<back
   const heading=Math.atan2(slot.x-bench.x,slot.z-bench.z)
-  yaw=walking?heading:returning?heading+pi:time>=arrive&&time<=depart?bench.facing:-slot.a
-  // The player stays on the clear aisle tile while the model sits back onto the cushion.
-  group.position.set(x+.49*sitting*sin(yaw),(.4655-.351*actor.body.scale.x)*sitting,z+.49*sitting*cos(yaw))
+  const face=walking?heading:returning?heading+pi:time<depart?bench.facing:-slot.a
+  yaw+=Math.atan2(sin(face-yaw),cos(face-yaw))*(1-Math.exp(-dt*10))
+  const scale=actor.body.scale.x
+  const at=(a,b)=>ease(back+a,back+b)
+  const offset=.49*sitting-.42*(at(0,.45)-at(3.05,3.7))
+  group.position.set(x+offset*sin(yaw),(.4655-.351*scale)*sitting,z+offset*cos(yaw))
   group.rotation.y=yaw+pi
-  if(sitting)actor.lace((sitting+lean)*.5)
-  else if(walking||returning)pose(phase,1,0,dt,0,{walking})
-  else pose(0,0,ease(0,.7)-ease(1.2,1.5)+ease(back,back+.6)-ease(back+1.6,back+2.45),dt,0)
-  if(t<3.4)gear.dress(true,ease(arrive+1.25,arrive+1.65),.55*ease(arrive+.6,arrive+1.2)+.45*ease(arrive+2.6,arrive+3.4))
+  if(sitting){
+   const lifts=[0,1].map(i=>.46*pulse(1.2+i*1.25,1.6+i*1.25,1.91+i*1.25,2.37+i*1.25)
+    +.42*pulse(3.8+i*2,4.34+i*2,5.52+i*2,5.94+i*2))
+   actor.lace((sitting+lean)*.5,lifts)
+  }else if(walking||returning)pose(phase,1,0,dt,0,{walking})
+  else pose(0,0,ease(back,back+.6)-ease(back+2.8,back+3.6),dt,0)
+  const ground=-group.position.y/scale
+  if(t<8)gear.changeFeet(actor,t,ground)
   else gear.wearSkates()
   const lockX=slot.width*.3
-  slot.hinge.rotation.y=-1.65*(ease(.88,1.5)-ease(back+1,back+1.5))
-  coin.visible=time<.85
-  coin.position.set(lockX+.14*(1-ease(0,.8)),-.035,.04+.62*(1-ease(0,.85)))
-  key.visible=time>=back+1.5
-  key.position.set(lockX+.09*ease(back+1.6,back+2.4),-.07-.34*ease(back+1.7,back+2.45),.05+.73*ease(back+1.6,back+2.45))
-  if(t>=1.25&&!slot.shoes){
+  slot.hinge.rotation.y=-1.65*(at(.88,1.45)-at(2.16,2.65))
+  if(previous<back+2.61&&time>=back+2.61)ambience.play('latch',slot.x,slot.z)
+  coin.visible=time>=back&&time<back+.85
+  coin.position.set(lockX+.14*(1-at(.15,.8)),-.035,.04+.62*(1-at(.15,.85)))
+  key.visible=time>=back+2.65
+  const draw=at(2.82,3.34),pocket=at(3.27,3.97)
+  key.position.set(lockX+.17*draw-.085*pocket,-.07+.06*draw-.48*pocket,.05+.29*draw+.46*pocket)
+  key.rotation.y=.85*draw
+  key.rotation.z=.32*sin(pi*draw)-.24*sin(pi*pocket)
+  if(time>=back){
+   const target=coin.visible?coin.position:key.position
+   const handle=new T.Vector3(lockX+slot.width/2,0,.055)
+   const door=slot.hinge.localToWorld(handle)
+   const prop=slot.root.localToWorld(target.clone())
+   if(key.visible)prop.y+=.045
+   actor.linkHand(-1,door.lerp(prop,1-at(.85,.98)+at(2.55,2.65)))
+   const push=at(.88,1.49)-at(2.04,2.48)
+   const palm=new T.Vector3(.277,0,.664).applyMatrix4(actor.hand)
+   actor.linkHand(1,actor.body.localToWorld(palm).lerp(slot.root.localToWorld(new T.Vector3(0,.01,.04)),push))
+  }
+  if(t>=8&&!slot.shoes){
    slot.shoes=[sneaker(),sneaker()]
    slot.root.add(...slot.shoes)
   }
   slot.shoes?.forEach((shoe,i)=>{
-   shoe.rotation.x=-pi/2
-   shoe.scale.setScalar(ease(arrive+1.25,arrive+1.65))
+   const side=i?1:-1
+   const gather=ease(arrive+8.35,arrive+9.07),store=at(1.45,2.1)
+   const grip=new T.Vector3(side*.37,-.18,ground)
    const hand=new T.Vector3(.277,0,.664).applyMatrix4(actor.hand)
-   hand.x+=i?.075:-.065;hand.z-=.16
-   const resting=new T.Vector3(.43+(i?.07:-.07),-.1,.35)
-   resting.lerp(hand,ease(arrive+3.4,arrive+4.15))
-   shoe.position.copy(slot.root.worldToLocal(actor.body.localToWorld(resting)))
-   shoe.position.lerp(new T.Vector3(i?.067:-.067,-slot.pitch/2+.01,-.23),ease(back,back+.95))
+   hand.x+=side*.068;hand.z-=.145
+   grip.lerp(hand,gather);grip.z+=.1*sin(pi*gather)
+   if(t<9.07){
+    const palm=new T.Vector3(side*.277,0,.664).applyMatrix4(actor.hand)
+    const target=grip.clone();target.z+=.13
+    actor.linkHand(side,actor.body.localToWorld(palm.lerp(target,pulse(8,8.35,8.8,9.07))))
+   }
+   shoe.position.copy(slot.root.worldToLocal(actor.body.localToWorld(grip)))
+   shoe.position.lerp(new T.Vector3(side*.067,-slot.pitch/2+.01,-.23),store)
+   shoe.scale.setScalar(scale)
+   shoe.quaternion.copy(slot.root.getWorldQuaternion(new T.Quaternion()).invert())
+    .multiply(actor.body.getWorldQuaternion(new T.Quaternion()))
+    .slerp(new T.Quaternion().setFromEuler(new T.Euler(-pi/2,pi,0,'YXZ')),store)
   })
-  if(time>=back+2.6){
+  if(time>=back+4){
    bench.seat.reserved=false
    wallet.key=slot.number;wallet.carrying=false
    changingLight.value.z=0
@@ -271,12 +363,16 @@ const lockers=(()=>{
   if(!actor)return
   if(slot){
    actor.group.visible=true
-   if(time>1.5&&time<back){
-    cam.position.set(x-2.15,1.35,z-1.32*cos(bench.facing))
-    cam.lookAt(x,.75,z)
+   if(time<back){
+    const f=bench.facing
+    const close=T.MathUtils.smoothstep(time-arrive,.25,1.5)-T.MathUtils.smoothstep(time-depart,-1.45,-.2)
+    const d=1.85-.77*close
+    const side=.76-1.62*T.MathUtils.smoothstep(time-depart,-1.4,0)
+    cam.position.set(x-d*sin(f)+side*cos(f),1.45-.74*close,z-d*cos(f)-side*sin(f))
+    cam.lookAt(x+.22*sin(f),.86-.37*close,z+.22*cos(f))
    }else{
-    cam.position.copy(slot.root.localToWorld(new T.Vector3(1.7,.38,2.05)))
-    cam.lookAt(slot.root.localToWorld(new T.Vector3(0,-.37,.49)))
+    cam.position.copy(slot.root.localToWorld(new T.Vector3(.88,.28,.92)))
+    cam.lookAt(slot.root.localToWorld(new T.Vector3(0,-.03,.24)))
    }
   }else if(!demo.active){
    let d=0
@@ -288,11 +384,14 @@ const lockers=(()=>{
    }
    actor.group.visible=d>1
    if(actor.group.visible){
-    cam.position.set(x+sin(yaw)*d,level(x,z)+1.83,z+cos(yaw)*d)
-    cam.rotation.set(pitch-.41,yaw,0,'YXZ')
+    // Look over the skater's shoulder at Kim while crossing the lobby threshold.
+    const entry=(1-T.MathUtils.smoothstep(Math.hypot(x-ticketEntry[0],z-ticketEntry[1]),.25,1.3))*
+     T.MathUtils.smoothstep(cos(yaw-ticketEntry[2]),.65,.98)
+    cam.position.set(x+sin(yaw)*d,level(x,z)+1.83+.49*entry,z+cos(yaw)*d)
+    cam.rotation.set(pitch-.41+.09*entry,yaw,0,'YXZ')
    }
   }
  }
  msg.addEventListener('click',()=>{if(!demo.active)use()})
- return {use,update,hint,camera,toggleCamera,nearest,get active(){return !!slot}}
+ return {use,update,hint,camera,toggleCamera,nearest,chooseBench,get active(){return !!slot}}
 })()
