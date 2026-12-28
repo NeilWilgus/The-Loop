@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import IPv4Address,IPv4Network
-import socket, subprocess, re, shutil
+import socket, subprocess, re, shutil, ssl, threading, os
 from urllib.parse import urlsplit
 root=Path(__file__).resolve().parent.parent
 stop=root/'walkthrough-source'/'stop-server.flag'
@@ -22,9 +22,9 @@ def network():
     if not mask:raise RuntimeError('No local IPv4 subnet mask found.')
     return addr,IPv4Network(addr+'/'+mask.group(1),strict=False)
 site=root/'web-dist'
-asset=re.compile(r'/(?:data|models|images|audio|css|js)/[a-z0-9-]+-[0-9a-f]{16}\.(?:json|bin|png|jpeg|webp|wav|css|js)')
+asset=re.compile(r'/(?:data|models|images|audio|css|js)/[a-z0-9-]+-[0-9a-f]{16}\.(?:json|bin|png|jpeg|webp|wav|mp3|css|js)')
 mime={'js':'text/javascript','css':'text/css','html':'text/html; charset=utf-8','bin':'application/octet-stream',
-      'png':'image/png','jpeg':'image/jpeg','webp':'image/webp','wav':'audio/wav','json':'application/json'}
+      'png':'image/png','jpeg':'image/jpeg','webp':'image/webp','wav':'audio/wav','mp3':'audio/mpeg','json':'application/json'}
 class Page(Library,BaseHTTPRequestHandler):
     rink=Rink()
     def log_message(self,*args):pass
@@ -33,7 +33,7 @@ class Page(Library,BaseHTTPRequestHandler):
         return super().paired() or bool(token and self.rink.active_dj(token))
     def do_POST(self):
         if self.path!='/rink':return super().do_POST()
-        if not self.trusted_host() or self.headers.get('Origin')!='http://'+self.headers['Host']:
+        if not self.same_origin():
             return self.reply(403,{})
         size=self.headers.get('Content-Length','')
         if not re.fullmatch(r'[0-9]{1,5}',size) or int(size)>65536:return self.reply(400,{})
@@ -82,15 +82,43 @@ class Page(Library,BaseHTTPRequestHandler):
                 shutil.copyfileobj(stream,self.wfile)
                 if extra:self.wfile.write(extra)
     do_HEAD=do_GET
+class SecurePage(Page):
+    scheme='https'
+
 class LocalServer(ThreadingHTTPServer):
     allow_reuse_address=False
     def verify_request(self, request, client_address):
         return IPv4Address(client_address[0]) in subnet
+
+class SecureServer(LocalServer):
+    def __init__(self,address,directory):
+        self.context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        self.context.load_cert_chain(directory/'rink.pem',directory/'rink.key')
+        super().__init__(address,SecurePage)
+    def finish_request(self,request,client_address):
+        # Negotiate TLS on the request thread, after the subnet check.
+        request.settimeout(15)
+        try:
+            with self.context.wrap_socket(request,server_side=True) as connection:
+                super().finish_request(connection,client_address)
+                connection.shutdown(socket.SHUT_WR)
+        except (ssl.SSLError,TimeoutError) as error:
+            print('HTTPS connection failed:',error,flush=True)
+
+def certificate_directory(addr):
+    return Path(os.environ.get('LOCALAPPDATA',Path.home()))/'The Loop'/'TLS'/addr
+
 if __name__=='__main__':
     if shutil.which('node') or not (site/'index.html').exists():
         subprocess.run(['node',str(root/'walkthrough-source'/'after-hours.cjs'),'--web'],check=True)
     addr,subnet=network()
     with LocalServer((addr,8080),Page) as server:
+        directory=certificate_directory(addr)
+        secure=None
+        if (directory/'rink.pem').exists():
+            secure=SecureServer((addr,8443),directory)
+            threading.Thread(target=secure.serve_forever,daemon=True).start()
+            print('VR: https://'+addr+':8443/',flush=True)
         stop.unlink(missing_ok=True)
         print('The Loop is available at http://'+addr+':8080/ on '+str(subnet),flush=True)
         print('Press Ctrl+C or use Stop Loop Server to stop sharing.',flush=True)
@@ -98,4 +126,8 @@ if __name__=='__main__':
         try:
             while not stop.exists():server.handle_request()
         except KeyboardInterrupt:pass
+        finally:
+            if secure:
+                secure.shutdown()
+                secure.server_close()
 

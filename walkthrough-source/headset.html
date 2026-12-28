@@ -1,3 +1,39 @@
+<script type="text/javascript">
+// Firefox Reality predates these methods. Install them before the web loader runs.
+if(!AbortSignal.timeout)AbortSignal.timeout=function(ms){
+ const controller=new AbortController()
+ setTimeout(()=>controller.abort(),ms)
+ return controller.signal
+}
+if(!Object.hasOwn)Object.hasOwn=(object,key)=>Object.prototype.hasOwnProperty.call(object,key)
+if(!CanvasRenderingContext2D.prototype.roundRect){
+ // The rink's badges and speech bubbles use a single circular corner radius.
+ Object.defineProperty(CanvasRenderingContext2D.prototype,'roundRect',{configurable:true,writable:true,value:function(x,y,w,h,r){
+  r=Math.min(r,w/2,h/2)
+  this.moveTo(x+r,y)
+  this.arcTo(x+w,y,x+w,y+h,r)
+  this.arcTo(x+w,y+h,x,y+h,r)
+  this.arcTo(x,y+h,x,y,r)
+  this.arcTo(x,y,x+w,y,r)
+  this.closePath()
+ }})
+}
+if(!Array.prototype.at)Object.defineProperty(Array.prototype,'at',{configurable:true,writable:true,value:function(index){
+ return this[index<0?this.length+index:index]
+}})
+if(!Array.prototype.findLastIndex)Object.defineProperty(Array.prototype,'findLastIndex',{configurable:true,writable:true,value:function(test,receiver){
+ for(let i=this.length-1;i>=0;i--)if(test.call(receiver,this[i],i,this))return i
+ return -1
+}})
+function showStartupError(event){
+ const boot=document.getElementById('boot')
+ if(!boot)return
+ const detail=document.createElement('p')
+ detail.textContent=event.message+' ('+event.filename.split('/').pop()+':'+event.lineno+')'
+ boot.append(detail)
+}
+window.addEventListener('error',showStartupError,{once:true})
+</script>
 <style id="headsetStyle">
 #foot,#dot{display:none}
 #goNav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#171126ed;padding:7px;display:flex;gap:5px;border-radius:14px;white-space:nowrap}
@@ -12,6 +48,149 @@ body.lock #goNav{display:none}
 <button id="lookUp">Look up</button><button id="lookDown">Look down</button><button id="act">Use</button>
 </div>
 <script>
+;(()=>{
+ window.removeEventListener('error',showStartupError)
+ const button=document.createElement('button')
+ button.id='enterVR'
+ button.textContent='Enter VR'
+ button.style.cssText='position:fixed;right:14px;bottom:65px;z-index:80;padding:12px 20px;font-size:18px;background:#18665d;color:white;pointer-events:auto'
+ function offer(){
+  const deskPanel=document.getElementById('desk')
+  const refresh=()=>{button.hidden=!deskPanel.hidden}
+  new MutationObserver(refresh).observe(deskPanel,{attributes:true,attributeFilter:['hidden']})
+  refresh()
+  document.body.append(button)
+ }
+ if(!window.isSecureContext){
+  if(headsetMode&&location.port==='8080'){
+   button.textContent='VR needs HTTPS'
+   button.onclick=()=>alert('Open https://'+location.hostname+':8443/ with the rink certificate trusted on your headset.')
+   offer()
+  }
+  return
+ }
+ if(!navigator.xr){
+  if(headsetMode){
+   button.textContent='WebXR unavailable'
+   button.onclick=()=>alert('This browser did not provide WebXR. Check the certificate and VR permissions.')
+   offer()
+  }
+  return
+ }
+ async function supported(){
+  if(!await navigator.xr.isSessionSupported('immersive-vr')){
+   if(!headsetMode)return
+   button.textContent='Immersive VR unavailable'
+   button.disabled=true
+  }
+  offer()
+ }
+ supported().catch(error=>{
+  console.error('Cannot check VR support:',error)
+  if(headsetMode){
+   button.textContent='Check VR permissions'
+   button.onclick=()=>alert(error.message)
+   offer()
+  }
+ })
+
+ // Window animation frames can stop completely in immersive mode. Keep one
+ // pending desktop callback at most, and run the lighter tour on the XR clock.
+ const desktopFrame=frame
+ let suspended=false,immersive=false,tourView,stereo=false
+ frame=()=>{
+  suspended=immersive
+  if(!immersive)desktopFrame()
+ }
+ const rig=new T.Group(),eyes=new T.PerspectiveCamera(71,1,.05,110)
+ rig.add(eyes)
+ let firstFrame,lastFrame,frames
+ function tour(){
+  lastFrame=performance.now()
+  if(!frames)firstFrame=lastFrame
+  frames++
+  const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05)
+  const prevX=x,prevZ=z
+  swingDoors(dt)
+  if(typeof restrooms!=='undefined')restrooms.tick(dt)
+  limbo.update(dt)
+  if(demo.active&&!limbo.joined)demo.update(dt)
+  attendant?.update(dt)
+  if(limbo.active)friends.passLimbo(dt)
+  else friends.update(dt)
+  lockers.update(dt)
+  if(hockey.open)hockey.update(dt)
+  spin.value=(clock.elapsedTime*.106)%(2*pi)
+  for(const ball of balls)ball.rotation.y=-spin.value
+  if(level(x,z)>-D+.00001||lockers.active||seat)skateAudio.stop()
+  else skateAudio.update(dt?Math.hypot(x-prevX,z-prevZ)/dt:0,false,dt)
+  eye=level(x,z)+(seat||lockers.active?1.17:1.62)
+  interiorProps.visible=true
+  rig.position.set(x,eye,z);rig.rotation.y=yaw
+  rig.updateMatrixWorld()
+  cam.position.copy(rig.position);cam.quaternion.copy(rig.quaternion)
+  if(!stereo&&analyser&&systemNodes.length){
+   // Use one stereo path instead of a separate panner for every simulated speaker.
+   analyser.disconnect()
+   analyser.connect(roomFilter)
+   stereo=true
+  }
+  if(clock.elapsedTime-lastLights>=.1){
+   const interval=clock.elapsedTime-lastLights
+   lastLights=clock.elapsedTime
+   sampleMusic(interval);driveProps(clock.elapsedTime);followBeat(clock.elapsedTime,interval)
+   updateMix();sweepSpots(clock.elapsedTime);lightFrame(clock.elapsedTime)
+  }
+  tourView.update()
+  const body=friends.actorFor(desk.skater()).group
+  const visible=body.visible
+  body.visible=false
+  try{renderer.render(scene,eyes)}finally{body.visible=visible}
+ }
+ let lastLights=0
+ function resume(){
+  renderer.setAnimationLoop(null)
+  renderer.xr.enabled=false
+  tourView?.restore()
+  tourView=null
+  if(frames>1&&lastFrame-firstFrame>=2000){
+   const fps=1000*(frames-1)/(lastFrame-firstFrame)
+   button.textContent='Enter VR · Last tour: '+fps.toFixed(1)+' FPS'
+  }
+  if(stereo){
+   analyser.disconnect(roomFilter)
+   for(const node of systemNodes)analyser.connect(node.gain)
+   stereo=false
+  }
+  immersive=false
+  button.disabled=false
+  size()
+  if(suspended)frame()
+ }
+ button.onclick=async()=>{
+  button.disabled=true
+  frames=0
+  let session
+  try{
+   session=await navigator.xr.requestSession('immersive-vr')
+   immersive=true
+   keys.clear()
+   renderer.xr.enabled=true
+   renderer.xr.setReferenceSpaceType('local')
+   renderer.xr.setFramebufferScaleFactor(.45)
+   await renderer.xr.setSession(session)
+   tourView=headsetTour()
+   lastLights=clock.elapsedTime-.1
+   session.addEventListener('end',resume,{once:true})
+   renderer.xr.setAnimationLoop(tour)
+  }catch(error){
+   if(session)await session.end().catch(e=>console.error('Cannot close VR session:',e))
+   resume()
+   alert('Could not enter VR: '+error.message)
+  }
+ }
+})()
+;
 (function(){
  var nav=document.getElementById('goNav')
  if(!headsetMode){document.getElementById('headsetStyle').remove();nav.remove();return}

@@ -40,6 +40,9 @@ def listing():
                  'category':f.relative_to(folder).parts[0] if f.parent!=folder else ''} for f in paths]
 
 class Library:
+    scheme='http'
+    def same_origin(self):
+        return self.trusted_host() and self.headers.get('Origin')==self.scheme+'://'+self.headers['Host']
     def owns_library(self):
         return self.client_address[0]==self.server.server_address[0]
     def cookie(self,name):
@@ -57,13 +60,14 @@ class Library:
         self.send_header('Cache-Control','no-store')
         self.send_header('Content-Type','application/json')
         self.send_header('Cross-Origin-Resource-Policy','same-origin')
-        if set_cookie:self.send_header('Set-Cookie','loop_pair='+session+'; HttpOnly; SameSite=Strict; Path=/')
-        if dj:self.send_header('Set-Cookie','loop_dj='+dj+'; HttpOnly; SameSite=Strict; Path=/')
+        flags='; HttpOnly; SameSite=Strict; Path=/'+('; Secure' if self.scheme=='https' else '')
+        if set_cookie:self.send_header('Set-Cookie','loop_pair='+session+flags)
+        if dj:self.send_header('Set-Cookie','loop_dj='+dj+flags)
         self.send_header('Content-Length',str(len(b)))
         self.end_headers()
         if self.command!='HEAD':self.wfile.write(b)
     def do_POST(self):
-        if self.path!='/pair' or not self.trusted_host() or self.headers.get('Origin')!='http://'+self.headers['Host']:
+        if self.path!='/pair' or not self.same_origin():
             return self.reply(403,{})
         if self.headers.get('Content-Length')!='6':return self.reply(400,{})
         code=self.rfile.read(6)
