@@ -32,6 +32,8 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     const rolls=admission?[.1,.8,.95]:[.05,.5,.2],random=Math.random
     let breaks=0,leaving=false,filed=false
     const drawer=scene.getObjectByName('Kim • cash drawer'),ticket=scene.getObjectByName('Kim • free pass')
+    const pair=scene.getObjectByName('Jim C • rentals')
+    let offered=false
     for(let i=0;i<12000&&demo.active;i++){
      const a=x,b=z
      swingDoors(.05)
@@ -40,6 +42,7 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
      if(leaving)Math.random=()=>rolls[breaks]
      try{demo.update(.05)}finally{Math.random=random}
      attendant?.update(.05);friends.update(.05);lockers.update(.05)
+     if(pair.visible&&needsRental()&&pair.position.z>.56)offered=true
      if(!demo.active)throw Error('Demo stopped at '+demo.caption+' '+x+','+z)
      if(!clearFloor(x,z)||Math.hypot(x-a,z-b)>.46)throw Error('Blocked or jumped at '+x+','+z)
      if(!visits.has('Skating')&&level(x,z)<0&&z>40)throw Error('Unexpected detour to '+z)
@@ -80,6 +83,7 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
      if(breaks===rolls.length&&demo.caption.startsWith('Stepping onto the rink'))break
     }
     if(!closed)throw Error('Demo did not enter through the rental door and let it close')
+    if(offered!==admission||pair.visible)throw Error('Jim should hand skates only to a rental customer')
     const tour=['Looking at the rental shelves',admission?'Picking up rentals':'Checking out the speed skates',
      'Looking over at concessions','Checking out the arcade','Heading to the benches','Walking to the bench']
     if([...visits].filter(v=>tour.includes(v)).join()!==tour.join())throw Error('Incomplete arrival '+[...visits])

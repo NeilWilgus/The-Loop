@@ -7,7 +7,7 @@ const {pathToFileURL}=require('url'),path=require('path')
  p.setDefaultTimeout(18000)
  p.on('pageerror',e=>console.log('ERROR',e.message,e.stack.slice(0,250)))
  p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,350))})
- await p.goto(pathToFileURL(path.resolve(__dirname,'../The Loop Walkthrough.html')).href,{timeout:60000})
+ await p.goto(pathToFileURL(path.resolve(__dirname,process.argv.includes('--preview')?'preview.html':'../The Loop Walkthrough.html')).href,{timeout:60000})
  await p.waitForTimeout(2000)
  const snap=async n=>p.screenshot({path:path.join(__dirname,n+'.jpg'),quality:90,timeout:30000})
  const assert=require('assert')
@@ -23,13 +23,14 @@ const {pathToFileURL}=require('url'),path=require('path')
  const cards=await p.locator('#cards button').allInnerTexts()
  console.log(cards)
  const names=['Neil','Billy','Scott','Mike','Styan','Michelle','Rhonda','Stephanie']
- const guests=['Jeff B','Brad S','Steve K','Aaron H','Jeff R','Crissy R','Michelle J.']
+ const guests=['Jeff B','Brad S','Steve K','Aaron H','Jeff R','Crissy R','Michelle J.',
+  'Aaron W','Eric S','Bren M','Robin Y','Shannon M','Jamie B','Jodie B','Debbie P','Chris R','Scott L','Shannon C','Darcy C','Bubba']
  assert.equal(cards.length,names.length)
  for(const [i,name] of names.entries()){
   assert(cards[i].toLowerCase().includes(name==='Michelle'?'michelle s.':name.toLowerCase()))
   assert(cards[i].toLowerCase().includes(name==='Mike'?'rental':'speed'))
  }
- await snap('updated-roster')
+ if(!process.argv.includes('--preview'))await snap('updated-roster')
  await p.keyboard.press('1');assert(await p.evaluate(()=>desk.skater().name==='Neil'&&wallet.name==='Neil'))
  for(const [i,name] of names.entries()){
   if(i){await p.keyboard.press('c');await p.keyboard.press(String(i+1))}
@@ -47,6 +48,7 @@ const {pathToFileURL}=require('url'),path=require('path')
  const results=await p.evaluate(ankles=>{
   const jeff=scene.getObjectByName('Jeff B')
   const crowd=friends.skaters()
+  const twins=['Jamie B','Jodie B'].map(name=>scene.getObjectByName(name))
   const people=crowd.filter(c=>desk.roster.some(r=>r.name===c.name))
   const diners=new Set(),players=new Set(),orders=new Set(),shared=new Set(),rested=new Set()
   const chairs=seats.filter(s=>!s.bench)
@@ -59,18 +61,26 @@ const {pathToFileURL}=require('url'),path=require('path')
   let warned=false
   let warmed=false,cooled=false
   function checkSpacing(){
+   const [a,b]=twins
+   const delta=b.position.clone().sub(a.position)
+   if(Math.abs(delta.length()-.82)>.01||Math.abs(delta.dot(a.getWorldDirection(new T.Vector3())))>.01)
+    throw Error('The Bach twins separated or fell into single file')
    for(const [i,c] of crowd.entries())for(let j=0;j<i;j++){
     const d=c.position.distanceTo(crowd[j].position)
     if(d<.6)throw Error(`${c.name} and ${crowd[j].name} overlapped by ${.62-d} at ${c.position.toArray()}`)
    }
   }
-  for(let step=0;step<20000;step++){
+  const breaks=new Set()
+  for(let step=0;step<40000;step++){
    const prev=people.map(c=>c.position.clone())
+   attendant?.update(.05)
    friends.update(.05)
    checkSpacing()
+   if(!step&&crowd.filter(c=>c.userData.activity==='Skating').length>14)throw Error('Crowded opening skate')
    const seated=new Map()
    for(const c of crowd){
     const {activity}=c.userData
+    breaks.add(activity)
     if(activity==='Resting'&&seats.some(s=>s.bench&&s.reserved&&Math.hypot(s.x-c.position.x,s.z-c.position.z)<.01))
      rested.add(c.name)
     if(activity==='Arcade')players.add(c.name)
@@ -105,7 +115,7 @@ const {pathToFileURL}=require('url'),path=require('path')
      falls[i]++;down.add(c)
     }else if(!c.userData.fall)down.delete(c)
     const sitting=seats.some(s=>s.reserved&&activity===(s.bench?'Resting':'Eating')&&Math.hypot(s.x-X,s.z-Z)<=1.06)
-    if(!sitting&&(!clearFloor(X,Z)||Math.abs(Y-level(X,Z))>.001)||prev[i].distanceTo(c.position)>.27)
+    if(!sitting&&(!clearFloor(X,Z)||Math.abs(Y-level(X,Z))>.001)||Math.hypot(X-prev[i].x,Z-prev[i].z)>.27*skateSpeedScale)
      throw Error(`${c.name} left the route at ${X},${Z}`)
     visits[i].add(activity)
     if(activity==='Skating'){
@@ -115,10 +125,12 @@ const {pathToFileURL}=require('url'),path=require('path')
     }
    }
   }
-  for(const c of crowd)if(!diners.has(c.name)||!shared.has(c.name)||!players.has(c.name))
+  for(const stop of ['Concessions','Arcade','Resting','Restroom'])if(!breaks.has(stop))throw Error('Missing break: '+stop)
+  const visitors=crowd.filter(c=>!twins.includes(c))
+  for(const c of visitors)if(!diners.has(c.name)||!shared.has(c.name)||!players.has(c.name))
    throw Error(c.name+' missed a shared meal or arcade stop')
   if(orders.size!==3)throw Error('Missing snacks: '+[...orders])
-  for(const c of crowd)if(!rested.has(c.name))throw Error(c.name+' never rested on a bench')
+  for(const c of visitors)if(!rested.has(c.name))throw Error(c.name+' never rested on a bench')
   if(!cooled)throw Error('Rhonda’s shirt did not warm up on the rink and cool off at the mixer')
   if(!warned||duties.size!==3)throw Error('Incomplete skate guard patrol: '+[...duties])
   const rentals=falls[people.findIndex(c=>c.name==='Mike')]
@@ -141,14 +153,23 @@ const {pathToFileURL}=require('url'),path=require('path')
    if(guard.getObjectByName('Guard warning').visible)throw Error('Guard interrupted Speed Skate')
    for(const [i,c] of people.entries()){
     const {x,z}=c.position,pace=prev[i].distanceTo(c.position)/.05
-    if((!clearFloor(x,z)&&c.userData.activity!=='Standing up')||pace>9)throw Error(`${c.name} jumped or left the route at step ${step}: ${pace} m/s`)
+    if((!clearFloor(x,z)&&c.userData.activity!=='Standing up')||pace>9*skateSpeedScale)throw Error(`${c.name} jumped or left the route at step ${step}: ${pace} m/s`)
     if(!['Skating','Rolling','Standing up'].includes(c.userData.activity))throw Error(c.name+' stayed on break during Speed Skate')
     if(step<60)continue
     if(c.userData.activity!=='Skating'){
      if(step>600)throw Error(`${c.name} missed the speed skate`)
      continue
     }
-    const clearance=Math.hypot(Math.max(0,Math.abs(x-(L+R)/2)-insideEdge),Math.max(0,north-z,z-south))
+    if(step<120)continue
+    if(racePlan){
+     const p=desk.roster.find(r=>r.name===c.name)
+     const track=racePlan[p.speed+p.style+p.smoothness>=racePlan.cutoff?'advanced':'developing']
+     const radius=Math.hypot(x-track.x,z-T.MathUtils.clamp(z,track.n,track.s))
+     if(Math.abs(radius-track.r)>.62)throw Error(`${c.name} missed the planned racing line at step ${step}: ${radius} vs ${track.r}`)
+     if(step>2400)lines[i].distance+=pace*.05
+     continue
+    }
+    const clearance=Math.hypot(x-(L+R)/2,Math.max(0,north-z,z-south))-insideEdge
     if(clearance<.9||clearance>3.25)throw Error(`${c.name} missed the racing line at ${x},${z}`)
     if(step>2400&&(z<north||z>south)&&Math.abs(x-(L+R)/2)>insideEdge){
      lines[i].min=Math.min(lines[i].min,clearance)
@@ -165,18 +186,24 @@ const {pathToFileURL}=require('url'),path=require('path')
     if(step>2400)lines[i].distance+=pace*.05
    }
   }
-  if(lines.some(line=>line.min>1.5||line.max<2.7))
+  if(!racePlan&&lines.some(line=>line.min>1.5||line.max<2.7))
    throw Error('Expected varied inside and outside turns: '+JSON.stringify(lines))
-  if(feet.some(f=>!f.left||Math.max(...f.right)-Math.min(...f.right)<.2))throw Error('Missing outside push on a bend')
-  for(const a of lines)for(const b of lines){
-   if(a.rating>b.rating&&a.distance-b.distance<30*(a.rating-b.rating))
-    throw Error(`Expected a clear speed advantage for ${a.name} over ${b.name}: ${JSON.stringify(lines)}`)
+  if(!racePlan&&feet.some(f=>!f.left||Math.max(...f.right)-Math.min(...f.right)<.2))throw Error('Missing outside push on a bend')
+  // Compare rating groups so one fall or a blocked pass doesn't decide the result.
+  const ratings=[...new Set(lines.map(l=>l.rating))]
+  const average=rating=>{
+   const group=lines.filter(l=>l.rating===rating)
+   return group.reduce((sum,l)=>sum+l.distance,0)/group.length
+  }
+  for(const a of ratings)for(const b of ratings){
+   if(a>b&&average(a)-average(b)<30*(a-b))
+    throw Error(`Expected a clear speed advantage for rating ${a} over ${b}: ${JSON.stringify(lines)}`)
   }
   speedCourse.visible=false
   for(let i=0;i<60;i++)friends.update(.05)
   const before=people.map(c=>c.position.clone())
   friends.update(.05)
-  if(people.some((c,i)=>before[i].distanceTo(c.position)>.27))throw Error('Speed boost persisted after the song')
+  if(people.some((c,i)=>before[i].distanceTo(c.position)>.27*skateSpeedScale))throw Error('Speed boost persisted after the song')
   return people.map((c,i)=>({
    name:c.name,stops:[...visits[i]],turns:angles[i]/(2*Math.PI),
    animated:c.children[0].material.uniforms.bones.value.some((m,j)=>!m.equals(poses[i][j]))

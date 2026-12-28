@@ -25,7 +25,7 @@ function shootTheDuck(practice,place,score){
  const lane={radius,length},skaters=[]
  let time=0,me,manual=false,correction=0
  function add(actor){
-  const index=roster.indexOf(actor.profile)
+  const index=actor.profile.bachTwin?roster.findIndex(r=>r.bachTwin):roster.indexOf(actor.profile)
   const p={actor,offset:index*length/roster.length,best:0,elapsed:0,lean:0,
    down:false,ready:1+index*.18,fall:0,phase:index*1.7}
   skaters.push(p)
@@ -79,7 +79,8 @@ function shootTheDuck(practice,place,score){
   const fall=p.fall?T.MathUtils.smoothstep(since,0,.48)*(1-T.MathUtils.smoothstep(since,1.35,2.4)):0
   if(p.down)p.actor.duckPose(depth,p.lean)
   else p.actor.pose((time+p.offset)%1,1,0,dt,0,{fall})
-  place(p.actor,u-(L+R)/2,v-(N+S)/2,angle,p.actor.height-.48*depth-.6*fall)
+  const side=p.actor.profile.name==='Jodie B'?.82:0
+  place(p.actor,u-(L+R)/2+side*cos(angle),v-(N+S)/2-side*sin(angle),angle,p.actor.height-.48*depth-.6*fall)
  }
  const seconds=t=>t.toFixed(1)+'s'
  function update(dt){

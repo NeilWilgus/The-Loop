@@ -14,11 +14,11 @@ function makeAttendant(source,makeSkater,bytes){
   }
   if(next!==undefined)v.set([next>>16,next>>8,next],i+15)
  }
- const actor=makeSkater({name:'Amy',color:'ffbf58'},{...source,vertices,scale:1.015,tee:null})
+ const actor=makeSkater({name:'April',color:'ffbf58'},{...source,vertices,scale:1.015,tee:null})
  actor.bubble.visible=false
  const badge=new T.Mesh(new T.PlaneGeometry(.105,.043),new T.MeshBasicMaterial({map:texture(256,104,g=>{
   g.fillStyle='#ffcd58';g.beginPath();g.roundRect(0,0,256,104,24);g.fill()
-  g.fillStyle='#721a17';g.font='italic bold 82px Georgia';g.textAlign='center';g.fillText('Amy',128,73)
+  g.fillStyle='#721a17';g.font='italic bold 82px Georgia';g.textAlign='center';g.fillText('April',128,73,240)
  })}))
  badge.position.set(.048,1.06,.125);actor.group.add(badge);actor.badge=badge
  return actor
@@ -192,7 +192,7 @@ function createService(friends){
   if(activity==='idle'||activity==='greet'||activity==='register')enter(jobs[job][0])
  }
  function update(dt){
-  amySpeech.update(dt)
+  counterSpeech.update(dt)
   if(owner!==wallet){owner=wallet;ready=0}
   time+=dt;ready=Math.max(0,ready-dt)
   choose()
@@ -289,8 +289,8 @@ function createService(friends){
  }
  return {camera,update,request,order,get busy(){return !!paid},get state(){return activity},
   get message(){
-   if(!paid)return ready?'Amy · Enjoy!   ·   E to order again':''
+   if(!paid)return ready?'April · Enjoy!   ·   E to order again':''
    const name=snackMenu[paid.list[0]][0]
-   return 'Amy · '+(paid!==active||activity==='register'?'Ringing up your order':activity==='give'&&timer>.1?'Here’s your '+name.toLowerCase():'Preparing '+name.toLowerCase())+(paid.list.length>1?'   ·   '+paid.list.length+' items':'')
+   return 'April · '+(paid!==active||activity==='register'?'Ringing up your order':activity==='give'&&timer>.1?'Here’s your '+name.toLowerCase():'Preparing '+name.toLowerCase())+(paid.list.length>1?'   ·   '+paid.list.length+' items':'')
   }}
 }

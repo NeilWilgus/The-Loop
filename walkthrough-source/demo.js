@@ -72,7 +72,7 @@ const demo=(()=>{
   const roll=Math.random()
   const bathroom=['Michelle','Rhonda','Stephanie'].includes(actor.profile.name)?12.5:7.75
   if(roll<.1)steps.push(walk(22.67,18.12,'Heading to the arcade'),wait('Bubble hockey',25,-2.079,'hockey'))
-  else if(roll<.4)steps.push(walk(10.92,9.58,'Visiting Amy'),wait('At the counter',3,places[10][2],'order'))
+  else if(roll<.4)steps.push(walk(10.92,9.58,'Visiting April'),wait('At the counter',3,places[10][2],'order'))
   else if(roll<.7)steps.push(walk(7,23.5,'Heading to the DJ booth'),walk(2.9,24.03,'Visiting the DJ booth'),wait('At the mixer',6,-2.76,'dj'))
   else if(roll<.85)steps.push(walk(3.12,bathroom,'Restroom break'),wait('Restroom break',4,-pi/2))
   else steps.push(walk(7.2,8.35,'Browsing the showcase'),wait('Checking out the shirts',4,0))
@@ -135,7 +135,7 @@ const demo=(()=>{
   }else if(x>25||x>22&&z<3)steps.push(walk(27,10,'Entering the rink'),wait('Opening the doors',1.7,pi/2,'doors'),walk(23.5,10,'Entering the rink'))
   const tour=needsLocker()&&(arrival||wallet.checkIn||needsRental())&&z<9&&x>22
   if(tour){
-   const display=[22.08,1.09,8.5]
+   const display=needsRental()?[21.32,1.35,7.15]:[22.08,1.09,8.5]
    steps.push(
     {...walk(23.48,6.55,'Looking at the rental shelves'),look:[20.4,1.25,6.8]},
     {...walk(23.25,8.19,'Skate rental'),look:display},
@@ -187,7 +187,7 @@ const demo=(()=>{
  function order(){
   if(!inServiceArea())return fail()
   const options=[0,1,2].filter(i=>snackMenu[i][1]<=wallet.cents)
-  if(!options.length){caption='Out of cash · Just saying hi to Amy';return}
+  if(!options.length){caption='Out of cash · Just saying hi to April';return}
   const item=options[Math.floor(Math.random()*options.length)]
   const visit=step
   if(!buySnacks(snackMenu.map((_,i)=>Number(i===item)),()=>{

@@ -323,8 +323,9 @@ function installProps(data){
   instances.forEach((M,i)=>rack.setMatrixAt(i,M))
   rack.computeBoundingSphere()
  }
+ return rentalMeshes
 }
-installProps(/*ASSET_DATA*/)
+const rentalStock=installProps(/*ASSET_DATA*/)
 bakeLights()
 const meterTransform=new T.Matrix4()
 function driveProps(t){

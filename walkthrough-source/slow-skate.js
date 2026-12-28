@@ -13,6 +13,10 @@ const slow=(()=>{
  const gate=[21,59.5]
  const pick=items=>items[Math.floor(Math.random()*items.length)]
  function outing(lane,index){
+  if(lane===jamie){
+   lane.slowBreak='wall'
+   return [[21,56,'Watching',R,56,Infinity]]
+  }
   const used=new Set(racers.map(l=>l.slowBreak))
   const options=['meal','bench','arcade','hockey','restroom','wall'].filter(kind=>!used.has(kind))
   lane.slowBreak=online[lane.actor.profile.name]?'wall':pick(options.length?options:['bench','arcade','wall'])
@@ -32,18 +36,13 @@ const slow=(()=>{
   }
   const duration=10+Math.random()*15
   if(lane.slowBreak==='arcade'||lane.slowBreak==='hockey'){
-   const game=lane.slowBreak==='hockey'?[22.67,18.12,'Arcade',23.5,18.6,duration]:pick(games)
+   const game=lane.slowBreak==='hockey'?hockeyStop:pick(games)
    const path=game[0]>20?[hall]:[hall,crossing,aisle,[2,18.12]]
    return [...path,game,...path.reverse()]
   }
-  if(lane.slowBreak==='restroom'){
-   const girls=['Michelle','Rhonda','Stephanie','Crissy R','Michelle J.'].includes(lane.actor.profile.name)
-   const path=girls?[hall,[14.25,23.5],[5.5,12.75]]:[hall,[10,23.5],[6,10.5],[5.5,8]]
-   const doorZ=girls?12.5:7.75
-   return [...path,[3.12,doorZ,'Restroom',2,doorZ,5],...path.reverse()]
-  }
+  if(lane.slowBreak==='restroom')return restroomRoute(lane.actor.profile)
   lane.slowBreak='wall'
-  const spot=32+index*2+Math.random()
+  const spot=32+index*24/racers.length+Math.random()*.2
   return [[20.25,spot,'Watching',R,spot,duration]]
  }
  function watch(lane,index){
@@ -325,7 +324,7 @@ const slow=(()=>{
    if(pair.members.length)movePair(pair,dt)
   }
   racers.forEach((lane,i)=>{
-   if(!lane.paired)watch(lane,i)
+   if(!lane.paired&&lane!==jodie)watch(lane,i)
   })
   if(!demo.active&&!manual&&level(x,z)<0)guideToExit(dt)
   showInvite()

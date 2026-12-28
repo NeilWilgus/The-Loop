@@ -34,20 +34,34 @@ function staffMesh(x,z,angle){
  }
  return {oval,cord,panel,finish,skin,hair,polo,denim}
 }
+function staffPolo({oval,panel,polo},rise){
+ oval(polo,0,1.071+rise,.023,.198,.304,.144)
+ oval(polo,0,1.239+rise,.025,.223,.113,.132)
+ for(const s of [-1,1])
+  panel('#985b3b',[0,1.275+rise,.162],[s*.078,1.343+rise,.096],[s*.116,1.314+rise,.128],[s*.061,1.228+rise,.179])
+ for(let j=0;j<3;j++)oval('#e5c9a6',0,1.251+rise-j*.036,.169,.005,.005,.005)
+}
+function embroiderPolo(torso,name,x,y,z,angle){
+ function stitch(u,w,h,map){
+  const g=new T.PlaneGeometry(w,h).rotateY(u*3).translate(u,0,.158).rotateY(angle).translate(x,y,z)
+  torso.add(new T.Mesh(g,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})))
+ }
+ stitch(-.09,.074,.036,texture(256,128,g=>staffName(g,name)))
+ return map=>stitch(.09,.085,.053,map)
+}
+const poloLogos=[]
 function seatKim(x,z){
- const {oval,cord,panel,finish,skin,hair,polo,denim}=staffMesh(x,z,pi/2)
+ const mesh=staffMesh(x,z,pi/2)
+ const {oval,cord,finish,skin,hair,polo,denim}=mesh
  oval(denim,0,.825,0,.197,.105,.145)
- oval(polo,0,1.071,.023,.198,.304,.144)
- oval(polo,0,1.239,.025,.223,.113,.132)
+ staffPolo(mesh,0)
  oval(skin,0,1.355,.029,.074,.108,.075)
  for(const s of [-1,1]){
   oval(denim,s*.093,.814,.177,.086,.076,.224)
   oval(denim,s*.093,.551,.336,.067,.278,.069,0,.11)
   oval('#452d27',s*.093,.292,.359,.069,.05,.126)
-  panel('#985b3b',[0,1.275,.162],[s*.078,1.343,.096],[s*.116,1.314,.128],[s*.061,1.228,.179])
  }
- for(let j=0;j<3;j++)oval('#e5c9a6',0,1.251-j*.036,.169,.005,.005,.005)
- const torso=finish('Kim Capron • Owner')
+ const torso=finish('Kim C • Owner')
  for(const s of [-1,1]){
   oval(skin,s*.125,1.49,.043,.026,.043,.026)
   oval('#ffd281',s*.136,1.457,.058,.011,.013,.011)
@@ -81,12 +95,11 @@ function seatKim(x,z){
   mouth.scale.set(.006,.003+.011*sin(t*17)**2,.027)
  }
  animateCashier(torso,head,x,z,skin,polo)
- function stitch(u,w,h,map){
-  const g=new T.PlaneGeometry(w,h).rotateY(pi/2+u*3).translate(x+.158,1.19,z-u)
-  torso.add(new T.Mesh(g,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})))
+ poloLogos.push(embroiderPolo(torso,'Kim C',x,1.19,z,pi/2))
+ ticketDesk.logo=art=>{
+  const map=texture(512,320,g=>staffLogo(g,art))
+  for(const stitch of poloLogos)stitch(map)
  }
- stitch(-.09,.074,.036,texture(256,128,g=>staffName(g,'Kim')))
- ticketDesk.logo=art=>stitch(.09,.085,.053,texture(512,320,g=>staffLogo(g,art)))
 }
 // Positions below are in metres relative to the ticket slot.
 function animateCashier(torso,head,x,z,skin,polo){

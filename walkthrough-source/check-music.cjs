@@ -224,7 +224,7 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    advance(1)
    if(limbo.joined||!limbo.active||neil.visible)throw Error('Escape failed to leave the game')
    approach()
-   const entered=friends.guests.map(r=>scene.getObjectByName(r.name)).filter(c=>c.position.z>(N+S)/2+7)
+   const entered=friends.guests.map(r=>scene.getObjectByName(r.name)).filter(c=>Math.abs(c.position.x-(L+R)/2)<1&&c.position.z>(N+S)/2+7)
    const guestCount=entered.length
    if(guestCount>3)throw Error('Too many skaters in the Limbo queue')
    advance(196+38*guestCount);limbo.camera()
@@ -316,8 +316,11 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     advance(1)
    }
    game(.75)
+   const twins=['Jamie B','Jodie B'].map(n=>scene.getObjectByName(n))
+   if(twins[0].position.distanceTo(twins[1].position)>1)throw Error('Twins separated during Shoot the Duck')
    if(!score.textContent.includes('SHOOT THE DUCK')||current.name!=='Regular.mp3'||house.value!==1)throw Error('Missing Girls forced Limbo')
    game(.25)
+   if(twins[0].position.distanceTo(twins[1].position)>1.45)throw Error('Twins separated during Limbo')
    if(!scene.getObjectByName('Limbo pole').visible||current.name!=='Limbo.mp3')throw Error('Game did not select Limbo')
    const girls='Beasty Boys- girls.mp3'
    queue([{name:girls,category:'GAME',url:'https://loop.test/music-fixture/girls'},
@@ -366,19 +369,22 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
    for(let i=0;i<1600;i++)friends.update(.05)
    const solo=scene.getObjectByName('Jeff B')
    const lines=[]
+   const jamie=scene.getObjectByName('Jamie B'),jodie=scene.getObjectByName('Jodie B')
    for(const c of friends.skaters()){
     const {jam,jamLine,jamSlot}=c.userData
     if(!!jam===['Styan','Mike','Michelle J.'].includes(c.name))throw Error('Wrong jam participation: '+c.name)
     if(c===solo||!jam){
      if(jamLine!==-1)throw Error('Unexpected group assignment: '+c.name)
-    }else (lines[jamLine]??=[])[jamSlot]=c
+    }else if(c!==jodie)(lines[jamLine]??=[])[jamSlot]=c
    }
-   if(lines.length!==3||lines.some(team=>team.length>4||!team.some(c=>friends.guests.some(g=>g.name===c.name))))
-    throw Error('Expected three lines with guests and room for a player')
+   if(lines.length!==6||lines.some(team=>team.length>4||!team.some(c=>friends.guests.some(g=>g.name===c.name))))
+    throw Error('Expected six lines with guests and room for a player')
+   if(!['Bren M','Robin Y','Shannon M'].every(name=>lines.some(team=>team[0].name===name)))throw Error('Missing jam leaders')
    const line=lines[0]
    const start=line[0].position.clone()
    for(let i=0;i<20;i++){
     friends.update(.05)
+    if(jamie.position.distanceTo(jodie.position)>1||jamie.userData.jamLine!==jodie.userData.jamLine)throw Error('Twins separated during Jam Skate')
     if(lines.slice(1).some(team=>team[0].position.distanceTo(line[0].position)<12))throw Error('Jam lines too close')
     for(const team of lines)for(let j=1;j<team.length;j++){
      const gap=team[j].position.distanceTo(team[j-1].position)
@@ -410,7 +416,12 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     throw Error('Expected wide swings alternating with mostly front crossovers: '+moves)
    jump(3)
    const tail=line.at(-1),me=scene.getObjectByName('Neil')
-   for(let i=0;i<500&&!(tail.position.x>16&&tail.position.z>48&&tail.position.z<53);i++)friends.update(.05)
+   // Don't teleport into a passing skater and start the join attempt knocked down.
+   for(let i=0;i<1000;i++){
+    const {x,z}=tail.position
+    if(x>16&&z>48&&z<53&&!friends.skaters().some(g=>Math.hypot(g.position.x-x-2,g.position.z-z-2)<1.2))break
+    friends.update(.05)
+   }
    keys.add('KeyW')
    x=tail.position.x+2;z=tail.position.z+2;glideZ=-5
    friends.update(.05)
@@ -498,7 +509,9 @@ const {chromium}=require(path.join(require('node:os').homedir(),'.cache','codex-
     }
     if(!asked)throw Error('Missing invitation bubble')
     const singles=friends.skaters().filter(g=>!g.userData.partner)
-    if(singles.length!==7||singles.some(g=>level(g.position.x,g.position.z)<0))
+    if(scene.getObjectByName('Jamie B').position.distanceTo(scene.getObjectByName('Jodie B').position)>1)
+     throw Error('Twins separated during Slow Skate')
+    if(singles.length!==friends.guests.length||singles.some(g=>level(g.position.x,g.position.z)<0))
      throw Error('An unpaired skater stayed on the floor')
     const beforeStep=pairs.map(names=>names.map(n=>scene.getObjectByName(n).position.clone()))
     friends.update(.05)

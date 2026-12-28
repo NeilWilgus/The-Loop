@@ -83,7 +83,9 @@ return read('after-hours.html').replace('/*BOOTH_GEOMETRY*/',()=>read('booths.js
  .replace('/*RESTROOMS*/',()=>read('restrooms.js').replace('/*FIXTURES*/',()=>JSON.stringify(bathrooms)))
  .replace('<!--FRONT_DESK-->',()=>read('front-desk.html')+read('arcade/display.html'))
  .replace('/*FRONT_DESK*/',()=>split+read('front-desk.js').replace('/*ROSTER*/[]',()=>web?'loopAssets.roster':JSON.stringify(roster).replaceAll('<','\\u003c')))
- .replace('/*FRIENDS*/',()=>split+read('friends.js').replace('/*SLOW_SKATE*/',()=>read('slow-skate.js'))
+ .replace('/*FRIENDS*/',()=>split+read('background-skaters.js').replace('/*BACH_SHIRT*/',()=>JSON.stringify(
+  web?emit('images','bach-twins','webp',fs.readFileSync('../images/bach-twins.webp')):photo('bach-twins')
+ ))+'\n'+read('friends.js').replace('/*SLOW_SKATE*/',()=>read('slow-skate.js'))
   .replace('/*GUARD_CALLS*/{}',()=>web?'loopAssets.guard':JSON.stringify({
    default:'data:audio/wav;base64,'+fs.readFileSync('slow-down.wav').toString('base64'),
    ...Object.fromEntries(Object.entries(guardClips).map(([id,clip])=>[id,'data:audio/mpeg;base64,'+clip.toString('base64')]))

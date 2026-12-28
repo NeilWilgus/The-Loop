@@ -124,10 +124,12 @@ const limbo=(()=>{
   holders=girls
   // Leave enough queue space for the player's last slot inside the south wall.
   spectators=friends.guests.map(friends.actorFor)
-  const count=Math.floor(Math.random()*(Math.min(3,spectators.length)+1))
+  const available=spectators.filter(a=>!a.profile.bachTwin)
+  const count=Math.floor(Math.random()*(Math.min(3,available.length)+1))
   for(let i=0;i<count;i++){
-   const index=Math.floor(Math.random()*spectators.length)
-   actors.push(spectators.splice(index,1)[0])
+   const [actor]=available.splice(Math.floor(Math.random()*available.length),1)
+   spectators.splice(spectators.indexOf(actor),1)
+   actors.push(actor)
   }
   players=actors.filter(a=>!holders.includes(a)).map(competitor)
   startRound()
@@ -249,7 +251,7 @@ const limbo=(()=>{
   time+=dt;flash=Math.max(0,flash-dt)
   hold(bar+radius+(round===1?0:.1*(1-T.MathUtils.smoothstep(time,0,1))))
   spectators.forEach((actor,i)=>{
-   const v=(i-(spectators.length-1)/2)*1.45
+   const v=(i-(spectators.length-1)/2)*Math.min(1.45,22/spectators.length)
    place(actor,-7.4,v,Math.atan2(7.4,-v))
    actor.pose(0,0,0,dt,0)
   })

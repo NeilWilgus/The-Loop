@@ -129,7 +129,7 @@ function installPizzaOvens(matrix){
   box(.337,-.366,.027,.003,.002,.014,0xf2ecde)
  }
 }
-const amySpeech=(()=>{
+const counterSpeech=(()=>{
  let visitor,away=0,current,pending
  function say(id){
   const src=concessionAssets.amy[id]
@@ -189,7 +189,7 @@ function updateOrder(){
  shopEl('cash').textContent='Cash '+priceText(wallet.cents)+(needsLocker()?' · 25¢ reserved for locker':'')
  shopEl('due').textContent='Total '+priceText(total)
  shopEl('buy').disabled=!total||left<0
- shopEl('reply').textContent=spendingCash()<Math.min(...snackMenu.map(([,cost])=>cost))?'Amy: “That’s all your cash for tonight!”':total?'Cash after purchase   '+priceText(wallet.cents-total):'Amy: “Hey, '+wallet.name+'! What’ll it be?”'
+ shopEl('reply').textContent=spendingCash()<Math.min(...snackMenu.map(([,cost])=>cost))?'April: “That’s all your cash for tonight!”':total?'Cash after purchase   '+priceText(wallet.cents-total):'April: “Hey, '+wallet.name+'! What’ll it be?”'
  shopEl('receipt').textContent=wallet.orders.length?'Your purchases tonight\n'+wallet.orders.join('\n'):''
 }
 function buySnacks(order,delivered){
@@ -197,7 +197,7 @@ function buySnacks(order,delivered){
  if(!attendant||attendant.busy||!due||due>spendingCash())return false
  const items=order.map((count,i)=>count?count+' × '+snackMenu[i][0]:'').filter(Boolean).join(', ')
  attendant.order(order,delivered)
- amySpeech.total(due)
+ counterSpeech.total(due)
  wallet.cents-=due;wallet.orders.push(items+'  ·  '+priceText(due))
  document.querySelector('#balance').textContent=priceText(wallet.cents)
  return true
@@ -214,13 +214,13 @@ function inServiceArea(){
  const dx=x-snackLine[0],dz=z-snackLine[1],u=dx*cos(counterAngle)+dz*sin(counterAngle),d=dz*cos(counterAngle)-dx*sin(counterAngle)
  return u>0&&u<counterLength&&d>.25&&d<2.15&&cos(yaw+counterAngle)>.42
 }
-function snackHint(){return inServiceArea()?attendant?.message||'E  ·  Order from Amy   /   '+priceText(wallet.cents):''}
+function snackHint(){return inServiceArea()?attendant?.message||'E  ·  Order from April   /   '+priceText(wallet.cents):''}
 function orderSnacks(e){
  if(!inServiceArea()||attendant?.busy)return false
  if(e&&!document.pointerLockElement&&Math.hypot(e.clientX-innerWidth*.5,e.clientY-innerHeight*.5)>innerHeight*.27)return false
  dragging=false;keys.clear();welcomeUntil=0
  if(document.pointerLockElement)document.exitPointerLock()
- amySpeech.greet()
+ counterSpeech.greet()
  cart.fill(0);updateOrder();shop.showModal();return true
 }
 msg.addEventListener('click',()=>orderSnacks())

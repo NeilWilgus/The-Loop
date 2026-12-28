@@ -158,7 +158,7 @@ const friends=(()=>{
     cloth.setXYZ(i,.07,.17,.36)
    }
   }
-  const art=jacket?denimJacket():profile.name==='Dick'?guardStitching():data.tee?new T.TextureLoader().load(data.tee.art):print
+  const art=data.customPrint??(jacket?denimJacket():profile.name==='Dick'?guardStitching():data.tee?new T.TextureLoader().load(data.tee.art):print)
   if(data.tee)art.colorSpace=T.SRGBColorSpace
   const warmth={value:0},focus={value:0}
   const material=new T.ShaderMaterial({
@@ -183,6 +183,7 @@ const friends=(()=>{
      worldN=mat3(modelMatrix)*mat3(skin)*normal;
      colorV=cloth;
      design=vec3(pattern==3.?position.xy:uv,pattern>=6.?0.:pattern);
+     if(pattern==9.)design.z=9.+position.y;
      gl_Position=projectionMatrix*viewMatrix*p;
     }`,
    fragmentShader:arcadeUVShader+`
@@ -192,7 +193,11 @@ const friends=(()=>{
     uniform vec3 warmColor;
     void main(){
      vec3 base=colorV;
-     if(design.z>3.5){
+     if(design.z>8.){
+      // Project each side separately; the shirt shares vertices at the seams.
+      float u=design.z<9.?.25+design.x:.75-design.x;
+      base=texture2D(printMap,vec2(u,design.y)).rgb;
+     }else if(design.z>3.5){
       base=mix(base,warmColor,warmth);
       if(design.z<4.5){
        vec4 ink=texture2D(printMap,design.xy);
@@ -538,7 +543,7 @@ const friends=(()=>{
  const canJoinJam=p=>p.name!=='Styan'&&!p.soloJam
  let jamLines=[],jamRoster=null
  function arrangeJam(){
-  const available=racers.filter(l=>!l.actor.group.userData.online)
+  const available=racers.filter(l=>l!==jodie&&!l.actor.group.userData.online)
    .map(l=>l.actor.profile).filter(p=>canJoinJam(p)&&p.skates==='Speed')
   if(jamRoster&&available.length===jamRoster.length&&available.every((p,i)=>p===jamRoster[i]))return
   if(rider)leaveJam()
@@ -546,8 +551,10 @@ const friends=(()=>{
   // Leave one place at each tail for a player. Spread guests across the lines.
   const count=Math.ceil(available.length/(jamLimit-1))
   jamLines=Array.from({length:count},()=>[])
+  const leaders=available.filter(p=>p.jamLeader)
   let slot=0
-  for(const pool of [available.filter(p=>desk.roster.includes(p)),available.filter(p=>!desk.roster.includes(p))]){
+  for(const leader of leaders)jamLines[slot++].push(leader)
+  for(const pool of [available.filter(p=>desk.roster.includes(p)),available.filter(p=>!desk.roster.includes(p)&&!p.jamLeader)]){
    while(pool.length)jamLines[slot++%count].push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])
   }
  }
@@ -599,6 +606,7 @@ const friends=(()=>{
  }
  models[michelleJ.name]={...base,guest:michelleJ,vertices:blonde.buffer,scale:.88}
  guests.push(michelleJ)
+ addBackgroundSkaters(models,guests,bytes)
  // Stagger guests between the Regulars' routes, starting near the middle.
  const guestLanes=guests.map((profile,i)=>{
   const slot=((i+Math.floor(guests.length/2))%guests.length+.5)*(lanes.length-1)/guests.length
@@ -607,6 +615,9 @@ const friends=(()=>{
   return lane
  })
  const racers=[...lanes,...guestLanes],crowd=[...racers,guard]
+ const [jamie,jodie]=guestLanes.filter(l=>l.profile.bachTwin)
+ jamie.canVisit=jodie.canVisit=false
+ const twinGap=.82
  const dining=seats.filter(s=>!s.bench)
  const games=[[1.3,19.38,'Arcade',.5,19.5,18],[1.34,17.25,'Arcade',.5,17.25,18],
   [2,16.07,'Arcade',2,15.25,18],[23.45,21.25,'Arcade',24.25,21.25,18]]
@@ -653,7 +664,7 @@ const friends=(()=>{
   if(clearPath(route[0],approach)&&clearPath(approach,edge))rests.push({chair,approach,edge})
  }
  function rest(lane){
-  if(racers.filter(l=>l.chair?.bench).length>=2)return
+  if(racers.filter(l=>l.chair?.bench).length>=4)return
   const free=rests.filter(({chair})=>!chair.reserved&&chair!==seat&&
    !seats.some(s=>(s===seat||s.reserved)&&Math.hypot(s.x-chair.x,s.z-chair.z)<1.2))
   if(!free.length)return
@@ -663,14 +674,45 @@ const friends=(()=>{
    approach,route[0],lane.path.at(-1)]
   lane.point=0
  }
+ function restroomRoute(profile){
+  const girls=profile.gender==='female'||['Michelle','Rhonda','Stephanie','Crissy R'].includes(profile.name)
+  const path=girls?[hall,[14.25,23.5],[5.5,12.75]]:[hall,[10,23.5],[6,10.5],[5.5,8]]
+  const doorZ=girls?12.5:7.75
+  return [...path,[3.12,doorZ,'Restroom',2,doorZ,5],...path.reverse()]
+ }
+ const hockeyStop=[22.67,18.12,'Arcade',23.5,18.6,22]
+ const floorTarget=14
+ function crowdBreak(lane){
+  if(racers.filter(l=>l.point<0).length<=floorTarget)return
+  const options=[]
+  function offer(path){
+   const stop=path.find(p=>p[2])
+   if(racers.some(l=>(l.point>=0||l.table)&&l.path.some(p=>p[2]&&p[0]===stop[0]&&p[1]===stop[1])))return
+   const trip=[route[0],...path,route[0]]
+   if(trip.every((p,i)=>!i||clearPath(trip[i-1],p)))options.push(trip)
+  }
+  offer(restroomRoute(lane.actor?.profile??lane.profile))
+  offer([hall,hockeyStop,hall])
+  for(const game of games){
+   const way=game[0]>20?[hall]:[hall,crossing,aisle,[2,18.12]]
+   offer([...way,game,...way.reverse()])
+  }
+  if(!options.length||Math.random()<.4)rest(lane)
+  if(lane.chair)return
+  const spot=32+racers.indexOf(lane)*24/racers.length
+  if(!options.length)offer([[20.25,spot,'Watching',R,spot,16]])
+  if(!options.length)return
+  lane.path=[...options[Math.floor(Math.random()*options.length)],lane.path.at(-1)]
+  lane.point=0
+ }
  function endVisit(lane){
+  if(lane.chair?.bench)lane.stamina=180+Math.random()*140
   if(lane.chair)lane.chair.reserved=false
   if(lane.table)lane.table.members=lane.table.members.filter(m=>m!==lane)
   if(lane===visitor)visitor=null
   lane.table=lane.chair=null
   lane.path=[...route,lane.path.at(-1)]
   lane.carrying=lane.returning=lane.watching=false
-  lane.stamina=180+Math.random()*140
  }
  function recall(lane,dt){
   if(lane.point<0){
@@ -848,6 +890,14 @@ const friends=(()=>{
    lane.yaw=lane.facing;lane.stride=0
   }
  })
+ for(const lane of guestLanes){
+  if(!lane.canVisit||lane.point>=0||lane.table)continue
+  crowdBreak(lane)
+  if(lane.point<0)continue
+  lane.point=lane.path.findIndex(p=>p[2])
+  arrive(lane)
+  lane.yaw=lane.facing;lane.stride=0
+ }
  function changeLane(lane,offset){
   // Preserve the turn angle while blending out to a lane beyond the cones.
   const half=lane.length/2,second=lane.distance>=half,d=lane.distance%half
@@ -916,7 +966,7 @@ const friends=(()=>{
    if(solo||!lane.jam)pace*=skateSpeedScale
    const run=lane.track?.run??straight
    const onStraight=lane.distance%(lane.length/2)<run-5
-   lane.fall=stumble(profile,dt,lane!==guard&&(!racing||onStraight))
+   lane.fall=stumble(profile,dt,lane!==guard&&!team&&(!racing||onStraight))
    if(lane.fall)pace*=1-lane.fall
    let travel=pace*dt
    if(merging){
@@ -940,7 +990,10 @@ const friends=(()=>{
     else if(!visitor&&lane===lanes[turn]){
      turn=(turn+1)%lanes.length
      if(lane.canVisit){visitor=lane;lane.point=0}
-    }else if(lane!==guard&&!lane.demo&&lane!==lanes[turn]&&lane.stamina<=0&&lane.canVisit)rest(lane)
+    }else if(lane!==guard&&!lane.demo&&lane!==lanes[turn]&&lane.canVisit){
+     if(lane.stamina<=0)rest(lane)
+     if(lane.point<0)crowdBreak(lane)
+    }
    }
    lane.distance=next%lane.length
    if(racing&&lane.boost){
@@ -989,15 +1042,19 @@ const friends=(()=>{
   if(lane.carrying)gesture=.79
   if(lane.activity==='Arcade')gesture=.82+.18*sin(lane.stop*9)
   lane.reach+=(gesture-lane.reach)*(1-Math.exp(-dt*6))
-  const {group,pose,bubble,height}=lane.actor
+  const {pose}=lane.actor
   if(lane.demo)return pose(lane.phase,lane.stride,lane.reach,dt,lane.boost,{banking,jam:lane.jam,fall:lane.fall})
   lane.banking=banking
-  group.rotation.y=lane.yaw
   lane.pace=pace
+  showLane(lane,team)
+ }
+ function showLane(lane,team){
+  const {group,bubble,height,profile}=lane.actor
+  group.rotation.y=lane.yaw
   group.userData.fall=lane.fall
   group.userData.jam=lane.jam
   group.userData.jamLine=lane.jam&&team?jamLines.indexOf(team):-1
-  group.userData.jamSlot=lane.jam&&team?team.indexOf(profile):-1
+  group.userData.jamSlot=lane.jam&&team?team.indexOf(lane===jodie?jamie.profile:profile):-1
   if(lane===guard)group.userData.duty=lane.activity
   else group.userData.activity=lane.activity
   const distance=Math.hypot(x-lane.x,z-lane.z)
@@ -1009,6 +1066,16 @@ const friends=(()=>{
    bubble.position.y=Math.max(1.52,height-.08*lane.stride)-.14*lane.boost-.6*(lane.fall||0)
    bubble.scale.set(width,width*112/256,1)
   }
+ }
+ // Both sisters use one route and one jam slot, including the trip to the wall for Slow Skate.
+ function skateBesideJamie(){
+  const p=jamie.actor.group.position
+  jodie.prevX=jodie.bodyX??p.x;jodie.prevZ=jodie.bodyZ??p.z
+  for(const key of ['yaw','phase','stride','reach','banking','boost','jam','fall','activity','pace'])jodie[key]=jamie[key]
+  jodie.x=p.x+twinGap*cos(jamie.yaw)
+  jodie.z=p.z-twinGap*sin(jamie.yaw)
+  jodie.actor.group.position.set(jodie.x,level(jodie.x,jodie.z),jodie.z)
+  showLane(jodie,jamLines[jamie.actor.group.userData.jamLine])
  }
  const actors=new Map()
  function actorFor(profile){
@@ -1135,7 +1202,7 @@ const friends=(()=>{
   push(lane,X-p.x,Z-p.z)
  }
  function push(lane,dx,dz){
-  if(lane.paired)return
+  if(lane.paired||lane.seated)return
   const p=lane.actor.group.position
   let X=p.x+dx,Z=p.z+dz
   if(lane.offset===coneOffset&&lane.point<0){
@@ -1153,8 +1220,8 @@ const friends=(()=>{
    Z=lane.prevZ+(Z-lane.prevZ)*lane.limit/travel
   }
   if(clearFloor(X,Z)&&!onDeck(X,Z,.19))p.set(X,level(X,Z),Z)
-  else if(clearFloor(X,p.z)&&!onDeck(X,p.z,.19))p.set(X,level(X,p.z),p.z)
-  else if(clearFloor(p.x,Z)&&!onDeck(p.x,Z,.19))p.set(p.x,level(p.x,Z),Z)
+  else if(Math.hypot(X-lane.prevX,p.z-lane.prevZ)<=lane.limit&&clearFloor(X,p.z)&&!onDeck(X,p.z,.19))p.set(X,level(X,p.z),p.z)
+  else if(Math.hypot(p.x-lane.prevX,Z-lane.prevZ)<=lane.limit&&clearFloor(p.x,Z)&&!onDeck(p.x,Z,.19))p.set(p.x,level(p.x,Z),Z)
  }
  function slidePlayer(nx,nz,gap,slide){
   if(arcade.active)return
@@ -1202,27 +1269,45 @@ const friends=(()=>{
   if(lane!==guard&&!lane.paired)knockdown()
   if(closing>=5.5)balance.set(chosen,{remaining:0,elapsed:dt})
  }
+ function nudge(lane,dx,dz){
+  if(lane!==jamie)return push(lane,dx,dz)
+  const a=jamie.actor.group.position,b=jodie.actor.group.position
+  const u=b.x-a.x,v=b.z-a.z
+  push(jamie,dx,dz)
+  b.set(a.x+u,level(a.x+u,a.z+v),a.z+v)
+ }
  function brush(a,b,dt){
+  if(a===jodie||b===jodie)return false
   if(a.paired&&(b?.paired||!b&&slow.joined))return false
   const p=a.actor.group.position,q=b?b.actor.group.position:{x,z}
+  const clearance=b&&speedCourse.visible?spacing+.04:spacing
   let dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz)
-  if(d>=spacing)return false
-  const oldX=a.prevX-(b?b.prevX:x),oldZ=a.prevZ-(b?b.prevZ:z)
+  // Treat the space between the twins as solid, so nobody wedges between them.
+  let ox=0,oz=0
+  if(a===jamie||b===jamie){
+   const u=cos(jamie.yaw),v=-sin(jamie.yaw)
+   const side=a===jamie?1:-1
+   const offset=side*T.MathUtils.clamp(-side*(dx*u+dz*v),0,twinGap)
+   ox=u*offset;oz=v*offset
+   dx+=ox;dz+=oz;d=Math.hypot(dx,dz)
+  }
+  if(d>=clearance)return false
+  const oldX=a.prevX-(b?b.prevX:x)+ox,oldZ=a.prevZ-(b?b.prevZ:z)+oz
   if(dx*oldX+dz*oldZ<=0){dx=oldX;dz=oldZ}
   const len=Math.hypot(dx,dz)
   const nx=len?dx/len:1,nz=len?dz/len:0
   // Give square hits a sideways component so following skaters can pass.
   const side=Math.sign(oldX*nz-oldZ*nx)||1
-  const slide=side*Math.min(dt*1.5,spacing-d)
-  const share=b ? .5 : rider||slow.joined||demo.active||seat||pulling||hockey.open||arcade.active||lockers.active ? 1 : .55
+  const slide=side*Math.min(dt*1.5,clearance-d)
+  const share=b ? b.seated?1:a.seated?0:.5 : rider||slow.joined||demo.active||seat||pulling||hockey.open||arcade.active||lockers.active ? 1 : .55
   if(!b&&share<1)impact(a,nx,nz,dt)
-  const gap=spacing-(p.x-q.x)*nx-(p.z-q.z)*nz
-  push(a,(nx*gap-nz*slide)*share,(nz*gap+nx*slide)*share)
-  const left=spacing-(p.x-q.x)*nx-(p.z-q.z)*nz
-  if(b)push(b,-nx*left+nz*slide*.5,-nz*left-nx*slide*.5)
+  const gap=clearance-(p.x-q.x+ox)*nx-(p.z-q.z+oz)*nz
+  nudge(a,(nx*gap-nz*slide)*share,(nz*gap+nx*slide)*share)
+  const left=clearance-(p.x-q.x+ox)*nx-(p.z-q.z+oz)*nz
+  if(b)nudge(b,-nx*left+nz*slide*.5,-nz*left-nx*slide*.5)
   else if(share<1)slidePlayer(nx,nz,left,slide*.45)
-  const rest=spacing-(p.x-(b?q.x:x))*nx-(p.z-(b?q.z:z))*nz
-  if(rest>0)push(a,nx*rest,nz*rest)
+  const rest=clearance-(p.x-(b?q.x:x)+ox)*nx-(p.z-(b?q.z:z)+oz)*nz
+  if(rest>0)nudge(a,nx*rest,nz*rest)
   return true
  }
  const guardProfile={name:'Dick',age:20,color:'ffdf86'}
@@ -1267,11 +1352,26 @@ const friends=(()=>{
   slow.update(dt)
   const moving=offDuty?racers:crowd
   for(const lane of moving)if(!lane.paired){
+   if(lane===jodie)continue
    if(lane!==guard||!pursue(dt))move(lane,dt)
+   lane.seated=false
    follow(lane,dt)
+   if(lane.activity==='Standing up')lane.sitting=Math.max(0,lane.sitting-dt)
+   else lane.sitting=lane.activity==='Eating'||lane.activity==='Resting'?Math.min(1,(lane.sitting||0)+dt,lane.stop):0
+   if(lane.sitting){
+    // Keep the aisle position for standing up, but steer passers around the actual seat.
+    const {group,body}=lane.actor,sitting=T.MathUtils.smoothstep(lane.sitting,0,1)
+    lane.bodyX=group.position.x;lane.bodyZ=group.position.z
+    lane.seated=true
+    group.position.x+=sitting*(lane.chair.x-group.position.x)
+    group.position.z+=sitting*(lane.chair.z-group.position.z)
+    group.position.y=sitting*(.45-.35*body.scale.z)
+   }
   }
+  skateBesideJamie()
   rideJam(dt)
-  for(let pass=0;pass<8;pass++){
+  const passes=16
+  for(let pass=0;pass<passes;pass++){
    let contact=false
    for(const [i,a] of moving.entries()){
     for(let j=0;j<i;j++)if(brush(a,moving[j],dt))contact=true
@@ -1285,7 +1385,9 @@ const friends=(()=>{
   }
   for(const lane of moving){
    if(lane.paired)continue
-   lane.bodyX=lane.actor.group.position.x;lane.bodyZ=lane.actor.group.position.z
+   if(!lane.seated){
+    lane.bodyX=lane.actor.group.position.x;lane.bodyZ=lane.actor.group.position.z
+   }
    // A brush can carry the body across a bend boundary before its route does.
    let banking=lane.banking
    if(lane.boost&&lane.point<0&&lane.offset===coneOffset){
@@ -1294,16 +1396,8 @@ const friends=(()=>{
    }
    const rearCross=lane.actor.profile.soloJam?!!lane.rearCross:backCross
    const eating=lane.activity==='Eating'
-   if(lane.activity==='Standing up')lane.sitting=Math.max(0,lane.sitting-dt)
-   else lane.sitting=eating||lane.activity==='Resting'?Math.min(1,(lane.sitting||0)+dt,lane.stop):0
    const sitting=T.MathUtils.smoothstep(lane.sitting,0,1)
    const bite=eating?sitting*(.81+.19*cos(lane.stop*2.5)):0
-   if(sitting){
-    const {group,body}=lane.actor
-    group.position.x+=sitting*(lane.chair.x-group.position.x)
-    group.position.z+=sitting*(lane.chair.z-group.position.z)
-    group.position.y=sitting*(.45-.35*body.scale.z)
-   }
    lane.actor.pose(lane.phase,lane.stride,lane.reach,dt,lane.boost,{banking,jam:lane.jam,rearCross,fall:lane.fall,sitting,bite})
    if(lane.carrying||lane.food)serveSnack(lane)
   }

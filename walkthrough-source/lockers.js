@@ -132,7 +132,60 @@ function makeStreetGear(body,data,bones){
  return {dress,wearSkates,changeFeet}
 }
 
+function rentalOwner(){
+ const mesh=staffMesh(0,0,0)
+ const {oval,cord,finish,skin,polo,denim}=mesh
+ const grey='#424047'
+ oval(denim,0,.87,0,.22,.19,.15)
+ staffPolo(mesh,.12)
+ oval(skin,0,1.48,0,.09,.14,.09)
+ oval(grey,0,1.655,-.024,.128,.188,.145)
+ oval(skin,0,1.625,.03,.118,.175,.149)
+ oval('#56535a',0,1.499,.073,.079,.053,.092)
+ oval(skin,0,1.626,.179,.022,.032,.021)
+ for(const s of [-1,1]){
+  oval(denim,s*.105,.43,0,.096,.46,.12)
+  oval(skin,s*.116,1.62,.016,.021,.04,.026)
+  oval('#716e72',s*.107,1.693,.04,.019,.073,.054)
+  oval('#fff6e7',s*.044,1.659,.162,.019,.014,.01)
+  oval('#302526',s*.044,1.659,.17,.009,.011,.006)
+  cord(grey,.006,[s*.023,1.69,.166],[s*.045,1.696,.155],[s*.072,1.685,.135])
+  cord('#625e60',.008,[-s*.004,1.583,.175],[s*.025,1.58,.17],[s*.048,1.562,.156])
+  cord('#56535a',.01,[s*.106,1.62,.09],[s*.087,1.554,.113],[s*.057,1.51,.132],[0,1.49,.15])
+ }
+ cord('#662f28',.004,[-.035,1.556,.163],[0,1.55,.17],[.035,1.556,.163])
+ const jim=finish('Jim C • Owner')
+ jim.position.set(longTop[0]-.68,0,longTop[2]-1.04);jim.rotation.y=pi/2
+ poloLogos.push(embroiderPolo(jim,'Jim C',0,1.31,0,0))
+ const pair=new T.Group()
+ pair.name='Jim C • rentals';jim.add(pair)
+ const arms=[]
+ for(const s of [-1,1]){
+  for(const rack of rentalStock){
+   const boot=new T.Mesh(rack.geometry,rack.material)
+   boot.rotation.order='YXZ';boot.rotation.set(-pi/2,-pi/2,0)
+   boot.position.x=s*.083;pair.add(boot)
+  }
+  oval(polo,0,-.104,0,.09,.179,.094)
+  oval(skin,0,-.265,.067,.064,.078,.118)
+  oval(skin,0,-.266,.21,.051,.061,.166)
+  oval(skin,0,-.265,.356,.058,.05,.077)
+  const arm=finish('Jim C • arm')
+  arm.position.set(s*.201,1.352,0);jim.add(arm);arms.push(arm)
+ }
+ let reach=0,delivery=0
+ function update(dt,waiting){
+  delivery=Math.max(0,delivery-dt)
+  reach+=((waiting||delivery?1:0)-reach)*(1-Math.exp(-dt*6))
+  for(const arm of arms)arm.rotation.x=-reach*.4+.5*(1-reach)
+  pair.position.set(0,1.02+.07*reach,.39+.21*reach)
+  pair.visible=waiting||delivery>0
+ }
+ update(0,false)
+ return {update,handOver(){delivery=.65},get delivering(){return delivery>0}}
+}
 const lockers=(()=>{
+ const jim=rentalOwner()
  const label=document.querySelector('#gear')
  const coin=new T.Mesh(new T.CylinderGeometry(.038,.038,.007,32),new T.MeshBasicMaterial({color:0xe4e9f1}))
  coin.rotation.x=pi/2;coin.name='Locker quarter'
@@ -194,6 +247,7 @@ const lockers=(()=>{
   if(!needsLocker()||needsPass()||seat||slot)return false
   if(needsRental()){
    if(!nearRental())return false
+   jim.handOver()
    wallet.carrying=true;welcomeUntil=0
    return true
   }
@@ -218,7 +272,7 @@ const lockers=(()=>{
    time<back?'Returning to locker '+slot.number:time<back+.85?'Inserting a quarter':
    time<back+2.5?'Storing shoes in locker '+slot.number:'Pocketing locker key #'+slot.number
   if(!needsLocker()||needsPass()||seat)return ''
-  if(needsRental())return nearRental()?'E · Pick up rental skates':'Pick up your skates at Skate Rental, across from the lobby doors'
+  if(needsRental())return nearRental()?'E · Get rental skates from Jim C':'Pick up your skates from Jim C at Skate Rental, across from the lobby doors'
   const s=nearby()
   if(s)return wallet.cents<25?'You need a quarter for the locker':'E · Locker '+s.number+' · Store shoes and put on skates · 25¢'
   const next=nearest()
@@ -232,6 +286,7 @@ const lockers=(()=>{
   bodyYaw=undefined
  }
  function update(dt){
+  jim.update(dt,needsRental()&&!needsPass()&&nearRental())
   cameraButton.hidden=demo.active||friends.jamming||friends.slow.joined
   const action=following()?'First person · V':'Follow cam · V'
   if(cameraButton.textContent!==action)cameraButton.textContent=action
@@ -268,7 +323,7 @@ const lockers=(()=>{
   }
   const gear=actor.streetGear()
   if(!slot){
-   if(needsLocker())gear.dress(wallet.carrying)
+   if(needsLocker())gear.dress(wallet.carrying&&!jim.delivering)
    else gear.wearSkates()
    return
   }

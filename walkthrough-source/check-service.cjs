@@ -14,6 +14,7 @@ const assert=require('node:assert/strict'),path=require('path')
   await p.waitForFunction(()=>!document.querySelector('#boot'))
  }else await p.goto(require('url').pathToFileURL(path.resolve(__dirname,process.argv[2]||'../The Loop Walkthrough.html')).href)
  await p.click('#startRink');await p.click('#cards button:first-child')
+ await p.waitForFunction(()=>!desk.visible()&&wallet&&!document.body.classList.contains('changing'))
  await p.evaluate(()=>{
   jump(10);welcomeUntil=0
   document.body.classList.add('lock')
@@ -30,6 +31,7 @@ const assert=require('node:assert/strict'),path=require('path')
  const snap=async name=>{await p.waitForTimeout(180);await p.screenshot({path:path.join(__dirname,'service-'+name+'.jpg')})}
  await snap('greet')
  await p.keyboard.press('e')
+ assert.equal(await p.locator('#buy').textContent(),'Pay April')
  for(const name of ['Pizza','Popcorn','Pop - Small'])await p.click('[aria-label="Add '+name+'"]')
  await p.click('#buy')
  assert.deepEqual(await p.evaluate(()=>[wallet.cents,wallet.orders.length,shop.open]),[125,1,false])
@@ -39,7 +41,7 @@ const assert=require('node:assert/strict'),path=require('path')
   if(i===1)await snap('soda')
   await p.evaluate(()=>{
    let n=0
-   while(scene.getObjectByName('Amy').position.z<-.35&&n++<500)tickService(.025)
+   while(scene.getObjectByName('April').position.z<-.35&&n++<500)tickService(.025)
    for(let j=0;j<37;j++)tickService(.025)
   })
   await snap('serve'+i)
